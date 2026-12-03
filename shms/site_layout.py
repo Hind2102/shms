@@ -22,6 +22,7 @@ from .settings import PACKAGE_DIR
 CONFIG_FILE = PACKAGE_DIR / "config" / "site_zones.json"
 _CFG = json.loads(CONFIG_FILE.read_text())
 MAP_URL = _CFG["image"]["url"]
+EQUIPMENT_MAP_URL = "/static/site_map/equipment_plan.svg"
 VIEW_W, VIEW_H = _CFG["image"]["width"], _CFG["image"]["height"]
 TITLE_STRIP_H = _CFG["image"]["title_strip_h"]  # the image's own title strip; hidden, the page heading names the site
 # Zoom cap: beyond this many screen pixels per image pixel the image looks blurred (no larger source exists).

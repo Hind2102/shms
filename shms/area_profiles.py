@@ -5,6 +5,7 @@ card. The required PPE in the database (``Area.required_ppe``) is seeded from he
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from functools import lru_cache
 
 from . import taxonomy
@@ -29,3 +30,17 @@ def typical_hazards(code: str) -> list[taxonomy.Category]:
 def summary(code: str) -> str:
     profile = _all().get(code)
     return profile["summary"] if profile else ""
+
+
+@lru_cache(maxsize=1)
+def _known() -> dict:
+    return json.loads((PACKAGE_DIR / "config" / "known_area_hazards.json").read_text())
+
+
+def known_hazards(code: str) -> list[dict]:
+    """Conditional area guidance, deliberately separate from report taxonomy and database rows."""
+    data = _known()
+    if code not in data["areas"]:
+        return []
+    keys = [*data["areas"][code], *data["outdoor_guidance"]]
+    return [{"code": key, **deepcopy(data["definitions"][key])} for key in dict.fromkeys(keys)]

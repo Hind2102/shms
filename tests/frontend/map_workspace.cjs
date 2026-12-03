@@ -16,24 +16,29 @@ class Element {
   focus() { this.focused = true; }
   scrollIntoView() { this.scrolled = true; }
 }
-const ids = ['plan','map-workbench','asset-search','asset-results','asset-selection','clear-asset','expand-map','asset-result-count','asset-empty','toggle-equipment','equipment-layer','toggle-heat','toggle-pins','heat-opacity','heat-layer','zoom-level'];
+const ids = ['plan','map-workbench','asset-search','asset-results','asset-selection','clear-asset','expand-map','asset-result-count','asset-empty','toggle-equipment','equipment-layer','toggle-heat','toggle-pins','heat-opacity','heat-layer','zoom-level','unit','whole-site','map-base','equipment-base','illustration-base','map-focus-title','map-focus-help','area-focus-summary','area-focus-name','equipment-explorer','guidance-explorer','explorer-title','guidance-area-list','show-area-controls','toggle-known','known-area-layer'];
 const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
-const assets = [{id:'HYD-PU210',x:508,y:767,search:'hyd-pu210 pump 210 hydrate filtration demo-p13'}, {id:'DIG-TK110',x:268,y:425,search:'dig-tk110 digestion vessel 110 demo-t01'}];
-const markers = assets.map(a => new Element({asset:a.id,x:String(a.x),y:String(a.y)}));
+const assets = [{id:'HYD-PU210',area:'HYD',x:508,y:767,search:'hyd-pu210 pump 210 hydrate filtration demo-p13'}, {id:'DIG-TK110',area:'DIG',x:268,y:425,search:'dig-tk110 digestion vessel 110 demo-t01'}];
+const markers = assets.map(a => new Element({asset:a.id,area:a.area,x:String(a.x),y:String(a.y)}));
 const links = assets.map(a => new Element({asset:a.id}));
-const rows = assets.map(a => new Element({row:a.id,search:a.search}));
+const rows = assets.map(a => new Element({row:a.id,area:a.area,search:a.search}));
 const cards = assets.map(a => new Element({detail:a.id}));
 const pins = new Element();
+const areas = [new Element({focusArea:'HYD',areaName:'Hydrate filtration',x:'434',y:'710',w:'500',h:'85'}),new Element({focusArea:'DIG',areaName:'Digestion',x:'92',y:'300',w:'315',h:'487'})];
+const guidance = ['HYD','DIG'].map(guidanceCard => new Element({guidanceCard}));
+const guides = ['HYD','DIG'].map(guidanceArea => new Element({guidanceArea}));
+const returns = ['HYD','DIG'].map(returnEquipment => new Element({returnEquipment}));
+const modes = ['equipment','guidance'].map(inspectorMode => new Element({inspectorMode}));
 const zoomButtons = ['in','out','reset'].map(zoom => new Element({zoom}));
 const plan = elements.plan;
 plan.viewBox = {baseVal:{x:0,y:64,width:1672,height:877}}; plan.clientWidth = 850;
-plan.dataset.maxZoomPx = '2';
+plan.dataset.maxZoomPx = '4';
 plan.querySelectorAll = () => markers;
 const document = new Element(); document.body = new Element();
 document.getElementById = id => elements[id];
-document.querySelectorAll = selector => ({'[data-row]':rows,'[data-detail]':cards,'[data-asset]':[...markers,...links],'[data-zoom]':zoomButtons,'[data-pan]':[],'.case-pins':[pins],'#heat-layer':[elements['heat-layer']],'#equipment-layer':[elements['equipment-layer']]}[selector] ?? []);
+document.querySelectorAll = selector => ({'[data-focus-area]':areas,'[data-guidance-card]':guidance,'[data-inspector-mode]':modes,'[data-guidance-area]':guides,'[data-return-equipment]':returns,'#known-area-layer':[elements['known-area-layer']],'[data-row]':rows,'[data-detail]':cards,'[data-asset]':[...markers,...links],'[data-zoom]':zoomButtons,'[data-pan]':[],'.case-pins':[pins],'#heat-layer':[elements['heat-layer']],'#equipment-layer':[elements['equipment-layer']]}[selector] ?? []);
 const window = new Element(); window.location = {search:'?asset=HYD-PU210'}; window.matchMedia = () => ({matches:false});
-const context = vm.createContext({document,window,URLSearchParams,CustomEvent:class {constructor(type,options){this.type=type;this.detail=options.detail;}}});
+const context = vm.createContext({document,window,URLSearchParams,CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail;}}});
 for (const file of ['site-plan.js','map-workspace.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'../../shms/static',file),'utf8'),context);
 assert.equal(cards[0].hidden,false); assert.equal(cards[1].hidden,true); assert.equal(elements['asset-results'].hidden,true);
 let view = plan.attrs.viewBox.split(' ').map(Number); assert.equal(view[2],650); assert(view[1]+view[3] <= 941);
@@ -55,4 +60,36 @@ zoomButtons[0].fire('click'); assert(Number(plan.attrs.viewBox.split(' ')[2]) < 
 plan.fire('keydown',{key:'Home'}); assert.equal(plan.attrs.viewBox,'0 64 1672 877');
 elements['expand-map'].fire('click'); assert(elements['map-workbench'].classList.contains('is-expanded')); assert.equal(elements['expand-map'].attrs['aria-expanded'],'true');
 document.fire('keydown',{key:'Escape'}); assert(!elements['map-workbench'].classList.contains('is-expanded')); assert(!document.body.classList.contains('map-expanded')); assert(elements['expand-map'].focused);
-console.log('PASS: deep link, bounded locate/zoom/reset, search by alias and multiple terms, keyboard selection, empty results, modified/prevented clicks, layer toggles, opacity, expanded-view escape.');
+
+// Expanding an area narrows equipment choices without changing report/heat layers.
+elements['whole-site'].fire('click'); assert.equal(plan.attrs.viewBox,'0 64 1672 877');
+assert(rows.every(row=>!row.hidden)); assert(elements['area-focus-summary'].hidden);
+const heatBefore = {...elements['heat-layer'].attrs};
+areas[0].fire('click'); assert.equal(elements.unit.value,'HYD');
+assert(!rows[0].hidden && rows[1].hidden); assert(!elements['area-focus-summary'].hidden);
+view = plan.attrs.viewBox.split(' ').map(Number);
+assert(view[2] < 1672 && view[2] >= 580); assert(view[0] <= 434 && view[0]+view[2] >= 934);
+assert.equal(elements['map-focus-title'].textContent,'Hydrate filtration');
+elements['show-area-controls'].fire('click'); assert(elements['equipment-explorer'].hidden);
+assert(!elements['guidance-explorer'].hidden && !guidance[0].hidden && guidance[1].hidden);
+assert.equal(modes[1].attrs['aria-pressed'],'true');
+assert.deepEqual(elements['heat-layer'].attrs,heatBefore);
+elements['toggle-known'].checked=true; elements['toggle-known'].fire('change'); assert.equal(elements['known-area-layer'].style.display,'');
+elements['whole-site'].fire('click'); assert(!elements['guidance-area-list'].hidden && guidance.every(card=>card.hidden));
+guides[1].fire('click'); assert(!guidance[1].hidden && guidance[1].focused); assert.equal(elements.unit.value,'DIG');
+returns[1].fire('click'); assert(!elements['equipment-explorer'].hidden && elements['guidance-explorer'].hidden);
+assert(rows[0].hidden && !rows[1].hidden);
+elements.unit.value='HYD'; elements.unit.fire('change'); assert(!rows[0].hidden && rows[1].hidden);
+// Search is deliberately site-wide, even after expanding a different area.
+elements['asset-search'].value='digestion'; elements['asset-search'].fire('input');
+assert.equal(elements.unit.value,''); assert(rows[0].hidden && !rows[1].hidden);
+elements['asset-search'].fire('keydown',{key:'Enter'}); assert(!cards[1].hidden);
+// Both bases share the coordinate frame, but the raster has a stricter zoom cap.
+for(let i=0;i<20;i++) zoomButtons[0].fire('click');
+assert.equal(Number(plan.attrs.viewBox.split(' ')[2]),850/4);
+elements['map-base'].value='illustration'; elements['map-base'].fire('change');
+assert.equal(elements['equipment-base'].style.display,'none'); assert.equal(elements['illustration-base'].style.display,'');
+assert.equal(Number(plan.attrs.viewBox.split(' ')[2]),850/2);
+elements['map-base'].value='equipment'; elements['map-base'].fire('change');
+assert.equal(elements['equipment-base'].style.display,''); assert(elements['map-workbench'].classList.contains('equipment-plan-mode'));
+console.log('PASS: equipment selection/search, area zoom and list filtering, independent guidance, source switching and zoom caps, report layer controls, keyboard and expanded-view controls.');

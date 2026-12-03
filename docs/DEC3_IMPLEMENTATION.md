@@ -87,3 +87,14 @@ PYTHONPATH=. python scripts/export_preview.py --out preview
 The new Python regression tests cover illustration aliases/geometry, report and history links, and forward/backward migration with custom pins. The Node harness exercises deep links, search, selection, zoom/reset bounds, toggles, opacity and Escape from expanded view. It is a unit-level DOM/event harness, not a browser. The local server/browser restriction remains, so visual layout and full browser interaction still need human review in a running app. Exported previews include a prominent non-saving notice, and intercept direct filter form submissions as well as submit events.
 
 Revision check result: all 592 Python tests passed, Ruff check and format passed (150 Python files), both Node harnesses passed, and the offline export succeeded. The map export has unique element IDs and balanced section/details containers. Live-browser appearance and interaction remain unverified here.
+
+
+## Primary equipment selection and area controls, 3 December
+
+The author requested clearer, selectable primary equipment and accepted the example area controls. The default map now uses a new vector equipment plan; the previous detailed illustration remains selectable as a reference. Both use the same 36 registered points, aliases and polygons. No equipment records, coordinates, historical pins, AI settings or risk rules changed in this revision.
+
+Expanding an area zooms its equipment and narrows the list. Selecting equipment shows case counts and the existing prefilled reporting action. Global search, Whole site, keyboard zoom and the expanded view remain available. A separate Area hazards inspector and optional information badges show conditional process exposures and controls from the new `known_area_hazards.json`; they are not reports and do not affect heat intensity. Existing PPE assumptions are unchanged. The new configuration implements author-requested examples, with site verification explicitly pending.
+
+New tests cover deterministic SVG generation and register alignment, guidance coverage, real report links and a spill-to-verified-closure lifecycle which leaves guidance intact and removes the closed report from the active heat layer. The DOM harness additionally exercises area selection, guidance, source switching and zoom limits. Browser rendering remains unverified because of the previously recorded environment restrictions.
+
+Revision result: all **596 Python tests passed**; Ruff lint and format passed (152 Python files); both Node harnesses and JavaScript syntax checks passed. The new generator's description was then made dependent on the register size, regenerated, and all four equipment-plan tests passed again. Offline previews were re-exported from the final templates. The map export contains all 36 selectable assets, unique HTML IDs and balanced section/article/aside/details/SVG containers. These checks do not validate visual rendering in a browser.

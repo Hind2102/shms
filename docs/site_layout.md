@@ -1,18 +1,34 @@
-# Site layout — illustrated refinery workspace (3 December 2026)
+# Site layout — primary equipment workspace (3 December 2026)
 
-The active base map is the owner's selected `shms/static/site_map/al_taweelah_map.webp`, the same detailed 1672 × 941 illustration supplied again on 3 December. It is shown unchanged. The simpler `refinery_schematic.svg` is retained as an alternative source asset, not the active base. Its generator is not used for the active illustration.
+The default base is `shms/static/site_map/equipment_plan.svg`: a scalable plan containing only the 36 registered equipment items, with distinct tank/pump symbols, readable tags, process areas and roads. **Expand an area** or select its outline to zoom and filter the equipment list. Select a tank/pump, then **Report new hazard here** to prefill its equipment ID, area and initial map pin. The form lets the reporter refine the location; no photo recognition or real-world GPS is invented by this interaction.
 
-The application uses a Samsara-inspired blue/white operations workspace with equipment search, a selection panel, bounded zoom/pan, an expanded map view, and independent heat/equipment/hazard-pin toggles. Search accepts equipment IDs, names, area names and printed DEMO aliases. Selecting a result locates it and shows filtered counts; real links open equipment history and preselect the report form. Native links and area filtering remain available without JavaScript. The selection panel states when counts reflect current filters rather than full history.
+The blue/white operations workspace has a separate equipment inspector, search, bounded zoom/pan, an expanded view and independent heat/equipment/report/known-area toggles. Search is intentionally site-wide: typing clears the area filter. **Whole site** resets the area filter and viewport. Equipment counts follow the report filters; the equipment history page includes other dates/statuses. Native equipment links and submitted area filters still work without JavaScript.
 
-Equipment positions in `shms/config/equipment.json` are aligned to recognizable features in the illustration. Printed labels are aliases: for example, `HYD-PU210` (Pump 210) maps to `DEMO-P13`. These are demonstration associations, not actual site tags. Assets without printed DEMO labels are still searchable by their application ID and name. All 36 points lie within their existing reporting polygons.
+**Illustrated reference** switches to the owner's unchanged `al_taweelah_map.webp` (1672 × 941). Both bases use exactly the same coordinate frame, equipment points and reporting polygons. The vector plan allows more zoom; the raster reference retains the two-screen-pixels-per-source-pixel cap. Pump 210 (`HYD-PU210`) remains at `(508, 767)` and its DEMO-P13 illustration alias remains searchable. These are demonstration associations, not surveyed equipment tags.
 
-Migration `0014_illustrated_asset_pins` moves equipment-linked report pins only when they exactly equal that asset's former default coordinates. Manually offset pins, unlinked pins, risk scores, timestamps and workflow state are preserved. The frozen old/new mapping makes upgrades reproducible. Back up an existing database before `alembic upgrade head`.
+Regenerate the vector plan with:
 
-The weather-style layer still sums recorded risk weights with the previously documented method; repeated locations accumulate. The opacity slider changes only visibility, not the calculation or risk score. The selected image is a raster, so zoom is capped at two screen pixels per source pixel. It is not a surveyed layout or an entry-clearance system.
+```bash
+python scripts/generate_equipment_plan.py
+```
 
-Real-photo GPS matching requires configured latitude/longitude for equipment. All shipped GPS fields remain null. No transform from real coordinates into this synthetic map is invented, and a later upload location never substitutes for photo GPS. Area information, required PPE and recorded hazards remain available; no walking-route recommendation is offered.
+This generator reads `config/equipment.json` and `config/site_zones.json`; it writes only the SVG. To expand the register, add a unique equipment ID, type, area and an in-zone position to `equipment.json`, then regenerate and run the tests. New registered assets automatically get map targets, explorer entries and reporting options. The legacy `generate_schematic.py` writes a different coordinate register and must not be used to regenerate this plan.
 
-Verification: Python integration/migration tests and a Node DOM/event harness cover links, metadata consistency, search, selection, layer controls and zoom bounds. These do not constitute a live-browser visual or accessibility audit; that remains to be completed on the running application. Offline exported pages are design previews, and reporting/filter forms intentionally do not submit.
+Migration `0014_illustrated_asset_pins` is still the latest migration. It moves only equipment-linked pins that exactly equal that asset's former default. Custom pins, timestamps, risk assessments and workflow states are preserved. The primary equipment view introduces **no further coordinate migration**. Back up an existing database before `alembic upgrade head`.
+
+## Known area hazards and controls
+
+`config/known_area_hazards.json` holds conditional process exposures and controls, accepted as academic examples by the author; site verification remains pending. Every reporting zone has a profile. Outdoor heat guidance applies only to relevant outdoor tasks, not all occupancy. Controls are examples for site assessment rather than evidence of installed measures. Equipment noise is not inferred from a photograph or a live noise measurement.
+
+The **Area hazards** inspector and optional information badges show these profiles. They never create database hazard rows, enter report counts, add heat weights or imply entry clearance. A new spill, leak, failed guard or other defect is recorded against equipment through the normal report/assess/close/verify workflow. Closing that case does not erase the area's process-exposure guidance or equipment history. Existing `area_profiles.json` PPE assumptions remain unchanged.
+
+The heat overlay continues to sum recorded risk weights. Repeated equipment reports accumulate intensity but never automatically choose likelihood or produce a probability of harm. Opacity changes display only. There is no route recommendation.
+
+Real-photo GPS matching requires configured equipment latitude/longitude; all supplied synthetic assets have null GPS. A later upload location never substitutes for photo GPS. The plan is illustrative and not to scale.
+
+## Verification and preview limits
+
+Python tests check one-to-one SVG/register alignment and deterministic generation, all-area guidance coverage, preselected reporting links, preserved historical coordinates, and a complete spill/closure lifecycle in which known guidance never enters the heat layer. The Node DOM/event harness checks area expansion, global search, equipment selection, guidance switching, layer controls and per-base zoom caps. These are not a browser visual/accessibility audit. Offline pages are generated from real server templates; reporting/filter forms intentionally do not save or submit. Live browser review remains to be completed on the running app.
 
 ## Previous site layout (v1.7.0) — historical record
 

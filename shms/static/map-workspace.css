@@ -80,3 +80,28 @@
 @media (min-width:1500px) { .map-workbench { grid-template-columns:minmax(0,1fr) 340px; min-height:650px; } }
 @media (max-width:1150px) and (min-width:801px) { .map-workbench { grid-template-columns:minmax(0,1fr) 280px; } .map-layer-bar { gap:12px; } .map-stage,.map-workspace #plan { min-height:400px; } }
 @media (max-width:800px) { .workspace.map-workspace main { padding:20px 12px 100px; } .map-page-header { margin-bottom:16px; } .map-page-header .btn { display:none; } .workspace .map-filter-bar { grid-template-columns:1fr 1fr; gap:12px; } .map-workbench { grid-template-columns:1fr; } .map-stage,.map-workspace #plan { min-height:360px; } .map-inspector { border-left:0; border-top:1px solid var(--line); max-height:480px; } .map-canvas-heading { padding:14px 12px; } .map-canvas-heading span { font-size:.75rem; } .map-layer-bar { padding:12px; } .map-layer-options { gap:12px; } .map-workbench.is-expanded { overflow:auto; inset:8px; } .map-workbench.is-expanded .map-inspector { max-height:420px; } .map-page-header p { font-size:.875rem; } }
+
+/* Primary equipment selection and independent process-hazard guidance. */
+.map-view-bar { display:flex; align-items:center; flex-wrap:wrap; gap:10px 14px; padding:10px 16px; border-bottom:1px solid var(--line); background:#f8fafc; }
+.workspace .map-view-bar label { display:flex; align-items:center; gap:8px; margin:0; font-size:.8125rem; white-space:nowrap; }
+.workspace .map-view-bar select { width:auto; min-height:38px; padding:8px 30px 8px 10px; font-size:.8125rem; }
+.map-view-bar .map-expand { min-height:38px; font-size:.8125rem; }
+.map-view-bar > span { margin-left:auto; font-size:.75rem; }
+.equipment-plan-mode .equipment-dot { display:none; }
+.equipment-plan-mode .equipment-target { stroke:#477b9f; stroke-opacity:.35; stroke-width:1.5; stroke-dasharray:3 4; }
+.equipment-plan-mode .equipment-link:hover .equipment-target,.equipment-plan-mode .equipment-link:focus .equipment-target,.equipment-plan-mode .equipment-link.selected .equipment-target { stroke-dasharray:none; stroke-opacity:1; }
+.guidance-marker { fill:#245c91; font-family:Georgia,serif; font-size:23px; font-weight:700; pointer-events:none; }
+#known-area-layer a:hover circle,#known-area-layer a:focus circle { fill:#e3effa; stroke-width:3; }
+.inspector-mode { display:grid; grid-template-columns:1fr 1fr; gap:3px; padding:3px; border:1px solid #dce5ed; border-radius:6px; background:#f2f6fa; margin-bottom:16px; }
+.inspector-mode button { border:0; border-radius:4px; background:transparent; color:#5a6f85; padding:9px 5px; font:600 .8125rem var(--display); min-height:40px; cursor:pointer; }
+.inspector-mode button[aria-pressed=true] { color:#175f9e; background:#fff; box-shadow:0 1px 4px #21354d18; }
+.area-focus-summary { border-left:3px solid #3983bf; background:#f0f6fc; padding:12px; margin-bottom:14px; border-radius:0 5px 5px 0; }
+.area-focus-summary > strong { font-size:.9375rem; }
+.area-focus-summary p { margin:6px 0; }
+.text-action { display:inline-block; border:0; background:transparent; color:#1769c2; font:600 .8125rem var(--display); padding:8px 0; cursor:pointer; text-align:left; }
+.area-guide-choice { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid #e3eaf1; background:#fff; padding:13px 6px; font:500 .875rem var(--display); color:#2d4d6c; cursor:pointer; }
+.area-guide-choice:hover { background:#eef5fc; }
+.guidance-detail { outline:none; }
+.guidance-detail h2 { font-size:1.125rem; margin:0 0 14px; }
+.guidance-detail .btn { white-space:normal; font-size:.875rem; margin:12px 0 4px; }
+@media (max-width:800px) { .map-view-bar { padding:10px 12px; } .map-view-bar > span { width:100%; margin:0; } }

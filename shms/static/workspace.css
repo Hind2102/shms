@@ -140,3 +140,11 @@ body.workspace { font:16px/1.55 var(--display); background:var(--bg); color:var(
 .workspace .kpi { padding:20px; border-radius:8px; }
 .workspace .kpi .l { font-size:.875rem; }
 .workspace .kpi .v { font-size:2rem; font-family:var(--display); }
+
+/* Shared area controls appear on the map inspector and area boards. */
+.known-control { padding:12px 0; border-bottom:1px solid var(--line); }
+.known-control summary { font-weight:600; font-size:.875rem; color:#294b70; cursor:pointer; }
+.known-control .control-applies { font-size:.8125rem; color:#5d7187; line-height:1.5; margin:10px 0 6px; }
+.known-control ul { padding-left:18px; font-size:.8125rem; line-height:1.6; margin:0; }
+.known-control li { margin:6px 0; }
+.known-controls > p { font-size:.75rem; line-height:1.5; margin:12px 0; }

@@ -1,26 +1,59 @@
-/* Progressive enhancement: equipment links still open history without JavaScript. */
+/* Progressive enhancement: equipment/area links remain usable without JavaScript. */
 (() => {
-  const plan = document.getElementById('plan');
+  const $ = id => document.getElementById(id);
+  const plan = $('plan');
   if (!plan) return;
-  const workbench = document.getElementById('map-workbench');
-  const search = document.getElementById('asset-search');
-  const results = document.getElementById('asset-results');
-  const selection = document.getElementById('asset-selection');
+  const workbench = $('map-workbench');
+  const search = $('asset-search');
+  const results = $('asset-results');
+  const selection = $('asset-selection');
   const rows = [...document.querySelectorAll('[data-row]')];
   const cards = [...document.querySelectorAll('[data-detail]')];
   const markers = [...plan.querySelectorAll('[data-asset]')];
-  const clear = document.getElementById('clear-asset');
-  const expand = document.getElementById('expand-map');
+  const areas = [...document.querySelectorAll('[data-focus-area]')];
+  const guidance = [...document.querySelectorAll('[data-guidance-card]')];
+  const modes = [...document.querySelectorAll('[data-inspector-mode]')];
+  const clear = $('clear-asset');
+  const expand = $('expand-map');
+  let activeArea = '';
+  let mode = 'equipment';
 
+  const areaByCode = code => areas.find(area => area.dataset.focusArea === code);
+  function setArea(code) {
+    const area = areaByCode(code);
+    activeArea = area ? code : '';
+    $('unit').value = activeArea;
+    $('area-focus-summary').hidden = !area;
+    $('area-focus-name').textContent = area ? area.dataset.areaName : '';
+    $('map-focus-title').textContent = area ? area.dataset.areaName : 'Primary equipment map';
+    $('map-focus-help').textContent = area ? 'Select equipment to report a new hazard or review its history.' : 'Select an area to enlarge its tanks and pumps.';
+    clear.textContent = area ? 'Back to area equipment' : 'All equipment';
+    areas.forEach(item => item.classList.toggle('selected', item === area));
+    const serverDetail = $('unit-detail');
+    if (serverDetail) serverDetail.hidden = serverDetail.dataset.areaDetail !== activeArea;
+    renderGuidance();
+  }
+  function renderGuidance() {
+    $('guidance-area-list').hidden = Boolean(activeArea);
+    guidance.forEach(card => { card.hidden = card.dataset.guidanceCard !== activeArea; });
+  }
+  function setMode(value) {
+    mode = value;
+    $('equipment-explorer').hidden = mode !== 'equipment';
+    $('guidance-explorer').hidden = mode !== 'guidance';
+    $('explorer-title').textContent = mode === 'equipment' ? 'Find equipment' : 'Area hazards and controls';
+    modes.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.inspectorMode === mode)));
+    renderGuidance();
+  }
   function filter() {
     const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     let visible = 0;
     rows.forEach(row => {
-      row.hidden = !terms.every(term => row.dataset.search.includes(term));
+      row.hidden = Boolean(activeArea && row.dataset.area !== activeArea) || !terms.every(term => row.dataset.search.includes(term));
       if (!row.hidden) visible++;
     });
-    document.getElementById('asset-result-count').textContent = `${visible} of ${rows.length} equipment records`;
-    document.getElementById('asset-empty').hidden = visible !== 0;
+    $('asset-result-count').textContent = activeArea ? `${visible} equipment items in this area` : `${visible} of ${rows.length} equipment records`;
+    $('asset-empty').hidden = visible !== 0;
   }
   function clearSelection() {
     selection.hidden = true;
@@ -29,43 +62,89 @@
     markers.forEach(marker => marker.classList.remove('selected'));
     filter();
   }
+  function focusArea(code, targetMode = mode) {
+    const area = areaByCode(code);
+    if (!area) return wholeSite();
+    search.value = '';
+    setArea(code);
+    clearSelection();
+    setMode(targetMode);
+    plan.dispatchEvent(new CustomEvent('shms:focus-area', {detail: {x: Number(area.dataset.x), y: Number(area.dataset.y), width: Number(area.dataset.w), height: Number(area.dataset.h)}}));
+  }
+  function wholeSite() {
+    search.value = '';
+    setArea('');
+    clearSelection();
+    plan.dispatchEvent(new CustomEvent('shms:reset-map'));
+  }
   function selectAsset(id) {
     const marker = markers.find(item => item.dataset.asset === id);
     const card = cards.find(item => item.dataset.detail === id);
     if (!marker || !card) return;
+    setArea(marker.dataset.area);
+    setMode('equipment');
     cards.forEach(item => { item.hidden = item !== card; });
     markers.forEach(item => item.classList.toggle('selected', item === marker));
     selection.hidden = false;
     results.hidden = true;
-    document.getElementById('asset-empty').hidden = true;
-    document.getElementById('toggle-equipment').checked = true;
-    document.getElementById('equipment-layer').style.display = '';
+    $('asset-empty').hidden = true;
+    $('asset-result-count').textContent = 'Selected equipment';
+    $('toggle-equipment').checked = true;
+    $('equipment-layer').style.display = '';
     plan.dispatchEvent(new CustomEvent('shms:focus-asset', {detail: {x: Number(marker.dataset.x), y: Number(marker.dataset.y)}}));
     card.focus({preventScroll: true});
-    // On narrow screens the inspector is below the map. Make the selected details visible.
+    // On narrow screens the inspector sits below the map.
     if (window.matchMedia('(max-width: 800px)').matches) card.scrollIntoView({block: 'nearest'});
   }
-  document.querySelectorAll('[data-asset]').forEach(link => link.addEventListener('click', event => {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return;
+  function enhancedClick(event) {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return false;
     event.preventDefault();
-    selectAsset(link.dataset.asset);
+    return true;
+  }
+  document.querySelectorAll('[data-asset]').forEach(link => link.addEventListener('click', event => {
+    if (enhancedClick(event)) selectAsset(link.dataset.asset);
   }));
-  clear.addEventListener('click', () => { clearSelection(); search.focus(); });
-  search.addEventListener('input', () => { clearSelection(); });
+  areas.forEach(area => area.addEventListener('click', event => {
+    if (enhancedClick(event)) focusArea(area.dataset.focusArea, 'equipment');
+  }));
+  $('unit').addEventListener('change', event => focusArea(event.target.value));
+  $('whole-site').addEventListener('click', wholeSite);
+  clear.addEventListener('click', () => { search.value = ''; clearSelection(); search.focus(); });
+  search.addEventListener('input', () => { setArea(''); clearSelection(); });
   search.addEventListener('keydown', event => {
     if (event.key === 'Enter') {
       const first = rows.find(row => !row.hidden);
       if (first) { event.preventDefault(); selectAsset(first.dataset.row); }
     }
   });
-  [['toggle-heat', '#heat-layer'], ['toggle-equipment', '#equipment-layer'], ['toggle-pins', '.case-pins']].forEach(([id, selector]) => {
-    document.getElementById(id).addEventListener('change', event => {
+  modes.forEach(button => button.addEventListener('click', () => setMode(button.dataset.inspectorMode)));
+  $('show-area-controls').addEventListener('click', () => setMode('guidance'));
+  document.querySelectorAll('[data-guidance-area]').forEach(link => link.addEventListener('click', event => {
+    if (!enhancedClick(event)) return;
+    focusArea(link.dataset.guidanceArea, 'guidance');
+    const card = guidance.find(item => item.dataset.guidanceCard === activeArea);
+    if (card) {
+      card.focus({preventScroll: true});
+      if (window.matchMedia('(max-width: 800px)').matches) card.scrollIntoView({block: 'nearest'});
+    }
+  }));
+  document.querySelectorAll('[data-return-equipment]').forEach(button => button.addEventListener('click', () => focusArea(button.dataset.returnEquipment, 'equipment')));
+  [['toggle-heat', '#heat-layer'], ['toggle-equipment', '#equipment-layer'], ['toggle-pins', '.case-pins'], ['toggle-known', '#known-area-layer']].forEach(([id, selector]) => {
+    $(id).addEventListener('change', event => {
       document.querySelectorAll(selector).forEach(layer => { layer.style.display = event.target.checked ? '' : 'none'; });
-      if (id === 'toggle-heat') document.getElementById('heat-opacity').disabled = !event.target.checked;
+      if (id === 'toggle-heat') $('heat-opacity').disabled = !event.target.checked;
     });
   });
-  document.getElementById('heat-opacity').addEventListener('input', event => {
-    document.getElementById('heat-layer').setAttribute('opacity', Number(event.target.value) / 100);
+  $('heat-opacity').addEventListener('input', event => {
+    $('heat-layer').setAttribute('opacity', Number(event.target.value) / 100);
+  });
+  $('map-base').addEventListener('change', event => {
+    const equipment = event.target.value === 'equipment';
+    $('equipment-base').style.display = equipment ? '' : 'none';
+    $('illustration-base').style.display = equipment ? 'none' : '';
+    workbench.classList.toggle('equipment-plan-mode', equipment);
+    plan.dataset.maxZoomPx = equipment ? '4' : '2';
+    plan.dispatchEvent(new CustomEvent('shms:map-base-changed'));
   });
   function setExpanded(value) {
     workbench.classList.toggle('is-expanded', value);
@@ -77,7 +156,8 @@
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && workbench.classList.contains('is-expanded')) { setExpanded(false); expand.focus(); }
   });
-  // Deep links from an equipment history page retain the map interaction.
-  const requested = new URLSearchParams(window.location.search).get('asset');
-  if (requested) selectAsset(requested);
+  // Server-rendered deep links retain filters and no-JavaScript fallback pages.
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('unit')) focusArea(params.get('unit'));
+  if (params.get('asset')) selectAsset(params.get('asset'));
 })();

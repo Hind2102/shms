@@ -25,9 +25,9 @@ Two local AI back-ends are compared: **YOLO** detectors trained on SH17 and a **
 
 ## December update (v1.8.0)
 
-The application now has a shared blue/white operations workspace, the owner-selected detailed refinery illustration with 36 selectable equipment records, asset-linked reporting and recurrence history, editable capture context, and independently assessed initial/residual likelihood. The AI remains an experimental PPE assistant. Report volume is not an incident probability; neither a photo nor a software workflow establishes regulatory compliance.
+The application now has a shared blue/white operations workspace, a clear primary equipment plan with 36 selectable equipment records and an optional detailed refinery illustration, asset-linked reporting and recurrence history, editable capture context, and independently assessed initial/residual likelihood. The AI remains an experimental PPE assistant. Report volume is not an incident probability; neither a photo nor a software workflow establishes regulatory compliance.
 
-- Map controls: search by equipment/area/DEMO label, click to locate, inspect filtered counts, switch heat/pin/equipment layers, and open a preselected report. See [map implementation](docs/site_layout.md). Existing databases need migration 0014; custom report pins and assessments are preserved.
+- Map controls: expand an area to see its labelled pumps and tanks, select equipment, and open a preselected report. Search works across the whole site by equipment/area/DEMO label. Switch between the equipment plan and illustrated reference, and independently toggle heat, report pins, equipment markers and known area hazards. Known hazards have conditional controls and never add to report counts or heat weights. See [map implementation](docs/site_layout.md). Existing databases need migration 0014; custom report pins and assessments are preserved.
 - Changes and evidence: [December implementation notes](docs/DEC3_IMPLEMENTATION.md).
 - Three independent reviewers: [study instructions](docs/independent_review.md). Results are **pending human annotations**.
 - Reference mapping: [17 categories](docs/hazard_category_mapping.md), with [reference review](docs/REFERENCE_REVIEW_DEC3.md).

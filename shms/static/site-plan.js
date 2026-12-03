@@ -15,8 +15,7 @@
   }
   // Zoom cap: stop where one image pixel would cover more than data-max-zoom-px screen pixels (the image has no
   // larger source, so further zoom would only blur it).
-  const maxPx = Number(svg.dataset.maxZoomPx || 2);
-  const minWidth = () => Math.min(width, Math.max(width * 0.05, svg.clientWidth / maxPx));
+  const minWidth = () => Math.min(width, Math.max(width * 0.05, svg.clientWidth / Number(svg.dataset.maxZoomPx || 2)));
   function zoom(factor, cx = x + w / 2, cy = y + h / 2) {
     const next = Math.max(minWidth(), Math.min(width, w * factor));
     x = cx - (cx - x) * next / w;
@@ -32,6 +31,17 @@
     render();
   }
   function reset() { w = width; h = height; x = x0; y = y0; render(); }
+  svg.addEventListener('shms:reset-map', reset);
+  svg.addEventListener('shms:map-base-changed', () => zoom(1));
+  svg.addEventListener('shms:focus-area', event => {
+    const target = event.detail;
+    if (![target.x, target.y, target.width, target.height].every(Number.isFinite) || target.width <= 0 || target.height <= 0) return;
+    w = Math.min(width, Math.max(minWidth(), target.width + 80, (target.height + 80) * width / height));
+    h = w * height / width;
+    x = target.x + target.width / 2 - w / 2;
+    y = target.y + target.height / 2 - h / 2;
+    render();
+  });
   svg.addEventListener('shms:focus-asset', event => {
     const target = event.detail;
     if (!Number.isFinite(target.x) || !Number.isFinite(target.y)) return;
