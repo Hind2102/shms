@@ -102,7 +102,7 @@ def export(out: Path) -> None:
                 page = page.replace("<main ", notice + "<main ", 1)
                 page = page.replace(
                     "</body>",
-                    '<script>document.querySelectorAll("form").forEach(f=>f.addEventListener("submit",e=>{e.preventDefault();alert("Open the live SHMS app to save or filter records.");}));</script></body>',
+                    '<script>document.querySelectorAll("form").forEach(f=>{const notice=()=>alert("This is an offline design preview. Open the live SHMS app to save or filter records.");f.addEventListener("submit",e=>{e.preventDefault();notice();});f.submit=notice;});</script></body>',
                 )
                 (out / filename).write_text(page, encoding="utf-8")
     print(out.resolve() / "index.html")

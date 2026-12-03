@@ -1,11 +1,11 @@
 {
-  "_note": "Synthetic alumina-refinery equipment plan. Reporting polygons retained for existing records. Equipment positions are illustrative; GPS locations must be separately surveyed and configured.",
+  "_note": "Owner-selected detailed refinery illustration. Existing 1672 x 941 reporting polygons retained. Equipment positions and labels are illustrative; GPS locations must be separately surveyed and configured.",
   "image": {
-    "url": "/static/site_map/refinery_schematic.svg",
+    "url": "/static/site_map/al_taweelah_map.webp",
     "width": 1672,
     "height": 941,
     "title_strip_h": 64,
-    "max_zoom_px_per_image_px": 4.0
+    "max_zoom_px_per_image_px": 2.0
   },
   "gate": [
     1320,

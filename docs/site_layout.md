@@ -1,12 +1,18 @@
-# Site layout (synthetic equipment schematic, v1.8.0)
+# Site layout — illustrated refinery workspace (3 December 2026)
 
-The active map is `shms/static/site_map/refinery_schematic.svg`: an original 1672 × 941 vector plan with clear roads, 16 reporting areas and 36 registered pumps, tanks and other assets. Generate it with `python scripts/generate_schematic.py`. Asset IDs, aliases and positions are in `shms/config/equipment.json`; for example, `HYD-PU210` is Pump 210. No company branding, confidential plan or surveyed coordinates are used.
+The active base map is the owner's selected `shms/static/site_map/al_taweelah_map.webp`, the same detailed 1672 × 941 illustration supplied again on 3 December. It is shown unchanged. The simpler `refinery_schematic.svg` is retained as an alternative source asset, not the active base. Its generator is not used for the active illustration.
 
-The December redesign preserves the previous polygon coordinate system so old pins remain valid. Asset selection gives a default map point; reporters can still place a more precise pin within the selected area. The weather-style layer sums recorded risk weights; duplicate locations accumulate. It is a prioritisation display, not an injury probability. Equipment badges and history link the contributing cases.
+The application uses a Samsara-inspired blue/white operations workspace with equipment search, a selection panel, bounded zoom/pan, an expanded map view, and independent heat/equipment/hazard-pin toggles. Search accepts equipment IDs, names, area names and printed DEMO aliases. Selecting a result locates it and shows filtered counts; real links open equipment history and preselect the report form. Native links and area filtering remain available without JavaScript. The selection panel states when counts reflect current filters rather than full history.
 
-Real-photo GPS matching requires configured latitude/longitude for the equipment register. All shipped GPS fields are null. The system never invents a transform from real coordinates into this synthetic map and never substitutes a later upload location for a photo's original GPS. Overlapping match radii require the reporter to choose. Set conservative, site-reviewed radii because phone GPS cannot uniquely identify closely spaced pumps.
+Equipment positions in `shms/config/equipment.json` are aligned to recognizable features in the illustration. Printed labels are aliases: for example, `HYD-PU210` (Pump 210) maps to `DEMO-P13`. These are demonstration associations, not actual site tags. Assets without printed DEMO labels are still searchable by their application ID and name. All 36 points lie within their existing reporting polygons.
 
-The application no longer offers suggested entry routes. Area profiles and recorded hazards remain accessible, but entry decisions depend on the site's approved procedures. Older source images and routing utilities below are retained as historical documentation, not current behaviour.
+Migration `0014_illustrated_asset_pins` moves equipment-linked report pins only when they exactly equal that asset's former default coordinates. Manually offset pins, unlinked pins, risk scores, timestamps and workflow state are preserved. The frozen old/new mapping makes upgrades reproducible. Back up an existing database before `alembic upgrade head`.
+
+The weather-style layer still sums recorded risk weights with the previously documented method; repeated locations accumulate. The opacity slider changes only visibility, not the calculation or risk score. The selected image is a raster, so zoom is capped at two screen pixels per source pixel. It is not a surveyed layout or an entry-clearance system.
+
+Real-photo GPS matching requires configured latitude/longitude for equipment. All shipped GPS fields remain null. No transform from real coordinates into this synthetic map is invented, and a later upload location never substitutes for photo GPS. Area information, required PPE and recorded hazards remain available; no walking-route recommendation is offered.
+
+Verification: Python integration/migration tests and a Node DOM/event harness cover links, metadata consistency, search, selection, layer controls and zoom bounds. These do not constitute a live-browser visual or accessibility audit; that remains to be completed on the running application. Offline exported pages are design previews, and reporting/filter forms intentionally do not submit.
 
 ## Previous site layout (v1.7.0) — historical record
 

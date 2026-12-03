@@ -2,7 +2,7 @@
 
 Zones (project-defined reporting polygons), road centre-lines and the gate are traced in the image's own pixels
 (origin top left) and stored in ``shms/config/site_zones.json``; the image is ``shms/static/site_map/``. The image is
-the v1.8 original synthetic vector schematic (see docs/site_layout.md). Positions are not surveyed.
+the owner-selected detailed refinery illustration (see docs/site_layout.md). Positions are not surveyed.
 Legacy routing helpers remain for historical geometry tests, but the product does not provide route guidance.
 """
 

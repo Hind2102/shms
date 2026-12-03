@@ -28,7 +28,7 @@
       {% endfor %}
     </select>
     <label for="equipment-id">Equipment (optional)</label>
-    <select id="equipment-id" name="equipment_id"><option value="">Area only / equipment unknown</option>{% for item in assets.values() %}<option value="{{ item.id }}" data-area="{{ item.area_code }}" data-x="{{ item.x }}" data-y="{{ item.y }}" {% if equipment_id == item.id %}selected{% endif %}>{{ item.id }} · {{ item.name }}</option>{% endfor %}</select>
+    <select id="equipment-id" name="equipment_id"><option value="">Area only / equipment unknown</option>{% for item in assets.values() %}<option value="{{ item.id }}" data-area="{{ item.area_code }}" data-x="{{ item.x }}" data-y="{{ item.y }}" {% if equipment_id == item.id %}selected{% endif %}>{{ item.id }} · {{ item.name }}{% if item.map_label %} ({{ item.map_label }}){% endif %}</option>{% endfor %}</select>
     <p class="small muted">Choose a pump or tank to connect repeated reports and place the hotspot on the map.</p>
 
     {% if area_id and area_source %}<p class="small muted" id="area-hint">{{ 'Area from the link you followed.' if area_source == 'link' else 'Pre-selected: the area of your last report. Change it if you are somewhere else.' }}</p>{% endif %}

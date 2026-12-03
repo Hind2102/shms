@@ -33,6 +33,7 @@ class Equipment:
     longitude: float | None = None
     gps_radius_m: float = 25
     aliases: tuple[str, ...] = ()
+    map_label: str | None = None
 
 
 def all_equipment(path: Path | None = None) -> dict[str, Equipment]:

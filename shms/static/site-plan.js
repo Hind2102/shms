@@ -1,5 +1,6 @@
 (() => {
   const svg = document.getElementById('plan');
+  if (!svg) return;
   const box = svg.viewBox.baseVal;
   const x0 = box.x, y0 = box.y, width = box.width, height = box.height;
   let x = x0, y = y0, w = width, h = height;
@@ -9,6 +10,8 @@
     y = bound(y, y0, height - h);
     svg.setAttribute('viewBox', [x, y, w, h].join(' '));
     svg.classList.toggle('is-zoomed', w < width);
+    const label = document.getElementById('zoom-level');
+    if (label) label.textContent = `${Math.round(width / w * 100)}%`;
   }
   // Zoom cap: stop where one image pixel would cover more than data-max-zoom-px screen pixels (the image has no
   // larger source, so further zoom would only blur it).
@@ -29,6 +32,15 @@
     render();
   }
   function reset() { w = width; h = height; x = x0; y = y0; render(); }
+  svg.addEventListener('shms:focus-asset', event => {
+    const target = event.detail;
+    if (!Number.isFinite(target.x) || !Number.isFinite(target.y)) return;
+    w = Math.min(width, Math.max(minWidth(), 650));
+    h = w * height / width;
+    x = target.x - w / 2;
+    y = target.y - h / 2;
+    render();
+  });
   function changeZoom(action) {
     if (action === 'reset') reset();
     else zoom(action === 'in' ? 0.7 : 1 / 0.7);
@@ -63,9 +75,10 @@
     const [a, b] = [...touches.values()];
     const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
     const mid = point({clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2});
-    if (pinch) zoom(pinch / dist, mid.x, mid.y);
+    if (pinch && dist > 0) zoom(pinch / dist, mid.x, mid.y);
     pinch = dist;
     drag = null;
+    moved = true;
     e.preventDefault();
   });
   const lift = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };

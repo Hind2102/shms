@@ -63,3 +63,27 @@ Completed 3 December checks:
 - The new synthetic history has not been reviewed by a safety supervisor. It demonstrates software behaviour, not field incident frequencies.
 - Obtain the three independent CSVs, score them, then update the final four-page report with actual results and the exact submission commit. The existing v1.6 report is stale and must not be submitted unchanged.
 - No additional model training, production deployment, company compliance assessment or guaranteed grade is claimed. The software can demonstrate a strong engineering workflow while honestly reporting failed model generalisation.
+
+
+## Samsara-inspired map revision, 3 December
+
+Hind selected Samsara's operations interface and resupplied the detailed refinery illustration. The active image is restored to `al_taweelah_map.webp` unchanged; the page uses a large map with equipment search/selection, filter controls, layer toggles, opacity, bounded zoom and an expanded view. Shared navigation now uses consistent SVG icons, blue accents, restrained surfaces and clearer typography. No AI or risk-calculation change is part of this revision.
+
+The 36 equipment points are aligned with the illustration. Printed DEMO labels are searchable aliases (Pump 210 ↔ DEMO-P13), exposed in report selects and equipment details. Migration 0014 only relocates equipment-linked pins that exactly match an old default; it preserves custom pins and every assessment. The existing zone polygons and real GPS limitations remain unchanged.
+
+Validation commands:
+
+```bash
+pytest
+ruff check .
+ruff format --check .
+node tests/frontend/map_workspace.cjs
+node tests/frontend/blind_review.cjs
+node --check shms/static/map-workspace.js
+node --check shms/static/site-plan.js
+PYTHONPATH=. python scripts/export_preview.py --out preview
+```
+
+The new Python regression tests cover illustration aliases/geometry, report and history links, and forward/backward migration with custom pins. The Node harness exercises deep links, search, selection, zoom/reset bounds, toggles, opacity and Escape from expanded view. It is a unit-level DOM/event harness, not a browser. The local server/browser restriction remains, so visual layout and full browser interaction still need human review in a running app. Exported previews include a prominent non-saving notice, and intercept direct filter form submissions as well as submit events.
+
+Revision check result: all 592 Python tests passed, Ruff check and format passed (150 Python files), both Node harnesses passed, and the offline export succeeded. The map export has unique element IDs and balanced section/details containers. Live-browser appearance and interaction remain unverified here.
