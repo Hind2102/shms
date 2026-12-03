@@ -42,8 +42,8 @@ REQUIRED = "no_hard_hat,no_eye_protection,no_gloves"
 LAB_CHECKS = "no_eye_protection,no_gloves"  # a laboratory does not require a hard hat
 # Reporting zones of the approved concept map (v1.5.0): code, owner index, required PPE shown at the entrance.
 # Names and geometry come from the map (shms/site_layout.py). PPE lists are project assumptions, not verified site
-# requirements. This refinery uses coveralls, not hi-vis vests, so no area requires a vest (the vest check was also
-# rejected by the release gate). AI checks are the released PPE checks only (REQUIRED ∩ release gate).
+# requirements. Coveralls are mandatory on this site, so the app has no vest requirement or vest hazard type (v1.7.1;
+# the vest check was also rejected by the release gate). AI checks are the released PPE checks only.
 # The first nine keep their v1.4 order (and ids); the six new zones follow, as migration 0009 adds them.
 ZONE_OWNER = [  # v1.4 order first (ids), then the v1.5 zones, then LAB (v1.7.0, migration 0011)
     ("BXH", 3),
