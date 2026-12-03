@@ -76,8 +76,8 @@ def test_likelihood_grows_with_similar_history(empty_db):
 def test_history_outside_lookback_is_ignored(empty_db):
     now = utcnow()
     for _ in range(5):
-        report(empty_db, code="no_hi_vis_vest", at=now - timedelta(days=400))  # look-back is 365 days
-    assert report(empty_db, code="no_hi_vis_vest", at=now).likelihood == 1
+        report(empty_db, code="no_gloves", at=now - timedelta(days=400))  # look-back is 365 days
+    assert report(empty_db, code="no_gloves", at=now).likelihood == 1
 
 
 def test_high_risk_alerts_supervisor_and_owner(empty_db):
@@ -172,30 +172,30 @@ def test_seed_is_deterministic(settings):
 
 def test_only_ppe_required_in_the_area_can_be_reported(empty_db):
     cal = area(empty_db, "CAL")
-    cal.ai_checks = "no_hard_hat,no_eye_protection,no_gloves"  # no hi-vis vest required here
+    cal.ai_checks = "no_hard_hat,no_eye_protection"  # gloves not required here
     u = users(empty_db)[Role.REPORTER][0]
-    h = services.create_draft(empty_db, u, cal, "x.jpg", ai("no_hi_vis_vest"))
+    h = services.create_draft(empty_db, u, cal, "x.jpg", ai("no_gloves"))
     with pytest.raises(WorkflowError, match="not a PPE requirement"):
-        services.confirm(empty_db, h, u, Confirmation("no_hi_vis_vest", 3))
+        services.confirm(empty_db, h, u, Confirmation("no_gloves", 3))
 
 
 def test_ai_suggestion_filtered_by_area_requirements(empty_db):
     import json
 
     cal = area(empty_db, "CAL")
-    cal.ai_checks = "no_hard_hat,no_eye_protection,no_gloves"
+    cal.ai_checks = "no_hard_hat,no_eye_protection"
     u = users(empty_db)[Role.REPORTER][0]
-    result = DetectorResult("mock", [Suggestion("no_hi_vis_vest", 0.95), Suggestion("no_gloves", 0.6)], 5.0)
+    result = DetectorResult("mock", [Suggestion("no_gloves", 0.95), Suggestion("no_hard_hat", 0.6)], 5.0)
     h = services.create_draft(empty_db, u, cal, "x.jpg", result)
-    assert h.ai_top_code == "no_gloves"  # vest is more confident but not required in this area
+    assert h.ai_top_code == "no_hard_hat"  # gloves are more confident but not required in this area
     flags = {s["code"]: s["required"] for s in json.loads(h.ai_suggestions)}
-    assert flags == {"no_hi_vis_vest": False, "no_gloves": True}
+    assert flags == {"no_gloves": False, "no_hard_hat": True}
 
 
 def test_physical_conditions_do_not_expand_released_ppe_or_experimental_inference():
     from shms import taxonomy
 
-    assert set(taxonomy.ai_codes()) == {"no_hard_hat", "no_eye_protection", "no_gloves", "no_hi_vis_vest"}
+    assert set(taxonomy.ai_codes()) == {"no_hard_hat", "no_eye_protection", "no_gloves"}  # no vest (v1.7.1)
     assert {c.code for c in taxonomy.categories().values() if c.experimental} == {"floor_liquid", "walkway_obstruction"}
     assert all(not taxonomy.get(code).ai for code in taxonomy.manual_codes())
 

@@ -155,13 +155,14 @@ def test_html_report_flow(client):
     assert r.status_code == 200 and "fixed on the spot" in r.text
 
 
-def test_vest_not_suggested_where_not_required(client):
-    """Digestion (area 3) does not require a hi-vis vest, so a vest detection is not pre-selected."""
+def test_vest_is_never_offered(client):
+    """v1.7.1: coveralls are mandatory on site, so the confirm page never offers or mentions a hi-vis vest."""
     login(client, REPORTER)
     r = client.post(
         "/report", data={"area_id": 3}, files={"photo": ("p_no_hi_vis_vest.jpg", jpeg_bytes(), "image/jpeg")}
     )
-    assert r.status_code == 200 and "not checked here" in r.text and "(AI suggestion)" not in r.text
+    text = r.text.lower().replace("p_no_hi_vis_vest.jpg", "")  # the uploaded file keeps its name
+    assert r.status_code == 200 and "vest" not in text and "hi-vis" not in text
 
 
 def test_idempotent_report_creation(client):
