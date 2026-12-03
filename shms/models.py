@@ -98,7 +98,9 @@ class Area(Base):
         """Hazard types a reporter may choose here: physical conditions plus released area PPE."""
         from . import taxonomy
 
-        return taxonomy.manual_codes() + self.check_codes
+        # People may report required PPE even when the AI is unavailable or unvalidated.
+        required = {c.strip() for c in self.ai_checks.split(",")}
+        return taxonomy.manual_codes() + [c for c in taxonomy.ai_codes() if c in required]
 
     @property
     def check_codes(self) -> list[str]:
@@ -126,16 +128,23 @@ class Hazard(Base):
         CheckConstraint(
             "residual_consequence IS NULL OR residual_consequence BETWEEN 1 AND 5", name="ck_residual_consequence_1_5"
         ),
+        CheckConstraint(
+            "residual_likelihood IS NULL OR residual_likelihood BETWEEN 1 AND 5", name="ck_residual_likelihood_1_5"
+        ),
         UniqueConstraint("reporter_id", "idem_key", name="uq_reporter_idem_key"),
         # Indexes match the hot queries: likelihood look-up, dashboard / register filters.
         Index("ix_hazard_area_cat_time", "area_id", "category_code", "created_at"),
         Index("ix_hazard_status", "status"),
         Index("ix_hazard_created", "created_at"),
+        Index("ix_hazard_equipment", "equipment_id", "created_at"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     # Idempotency key sent by the client: a double-tap or retry on poor site Wi-Fi returns the same report.
     idem_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     area_id: Mapped[int] = mapped_column(ForeignKey("areas.id"))
+    equipment_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    observed_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    observation_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # Optional reporter-selected point in the illustrative site plan's SVG coordinates.
     x: Mapped[int | None] = mapped_column(Integer, nullable=True)
     y: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -168,6 +177,8 @@ class Hazard(Base):
     category_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
     consequence: Mapped[int | None] = mapped_column(Integer, nullable=True)
     likelihood: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    risk_basis: Mapped[str] = mapped_column(String(24), default="legacy_history", server_default="legacy_history")
+    assessment_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     risk_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     risk_level: Mapped[str | None] = mapped_column(String(20), nullable=True)
     due_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -184,6 +195,11 @@ class Hazard(Base):
     # NULL on closures recorded before v1.4.0 ("not recorded"); never back-filled.
     control_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
     residual_consequence: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    residual_likelihood: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    immediate_action: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cause_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_action: Mapped[str | None] = mapped_column(Text, nullable=True)
+    closure_evidence_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     residual_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     residual_level: Mapped[str | None] = mapped_column(String(20), nullable=True)
 

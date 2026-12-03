@@ -85,7 +85,7 @@ def test_page_load_runs_escalation_at_most_once_per_minute(empty_db, monkeypatch
 def test_high_risk_alert_also_goes_to_the_outbox(empty_db):
     users(empty_db)[Role.SUPERVISOR][0].email = "sara@shms.example"
     for _ in range(2):  # ADOSH-SF v4.0: second similar report -> L2 Possible -> 5 x 2 = 10 High
-        h = report(empty_db, code="no_eye_protection", consequence=5)
+        h = report(empty_db, code="no_eye_protection", consequence=5, likelihood=2)
     assert h.risk_level == "High"
     assert any("High risk" in p.read_text() for p in get_settings().mail_outbox.glob("*.eml"))
 
@@ -118,7 +118,7 @@ def test_unwritable_outbox_never_blocks_a_report(empty_db, tmp_path):
     override_settings(mail_outbox=blocker / "outbox")
     users(empty_db)[Role.SUPERVISOR][0].email = "sara@shms.example"
     for _ in range(2):  # 5 x 2 = 10 High (ADOSH-SF v4.0)
-        h = report(empty_db, code="no_eye_protection", consequence=5)
+        h = report(empty_db, code="no_eye_protection", consequence=5, likelihood=2)
     assert h.risk_level == "High" and h.status == Status.OPEN
     assert users(empty_db)[Role.SUPERVISOR][0].id in _notified(empty_db, h)  # in-app notification still created
 

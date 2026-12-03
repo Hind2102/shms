@@ -44,7 +44,7 @@ def test_flag_off_by_default_allows_manual_reports_and_never_calls_the_model(cli
 def test_manual_condition_needs_no_model(empty_db, code):
     rep = users(empty_db)[Role.REPORTER][0]
     d = services.create_draft(empty_db, rep, area(empty_db), None, None)
-    hz = services.confirm(empty_db, d, rep, Confirmation(code, 3))
+    hz = services.confirm(empty_db, d, rep, Confirmation(code, 3, likelihood=1))
     assert hz.status == Status.OPEN and hz.category_code == code
     assert hz.ai_top_code is None and hz.ai_accepted is None
 
@@ -68,7 +68,7 @@ def test_flag_on_failure_of_the_experimental_model_never_blocks_a_report(client,
 
     monkeypatch.setattr(conditions_vlm, "ask", boom)
     page = client.get(_report_via_form(client)).text
-    assert "Step 2 of 2" in page  # the confirm form is shown as usual
+    assert "Confirm and assess" in page  # the confirm form is shown as usual
 
 
 def test_flag_on_does_not_change_the_ppe_ai_suggestion(client, monkeypatch, flag_on):
@@ -82,7 +82,7 @@ def test_flag_on_does_not_change_the_ppe_ai_suggestion(client, monkeypatch, flag
 def test_flag_on_reporter_can_confirm_an_experimental_type(empty_db, flag_on):
     rep = users(empty_db)[Role.REPORTER][0]
     d = services.create_draft(empty_db, rep, area(empty_db), None, None)
-    hz = services.confirm(empty_db, d, rep, Confirmation("floor_liquid", 3))
+    hz = services.confirm(empty_db, d, rep, Confirmation("floor_liquid", 3, likelihood=1))
     assert hz.status == Status.OPEN and hz.category_code == "floor_liquid"
 
 

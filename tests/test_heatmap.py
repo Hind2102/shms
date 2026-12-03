@@ -115,7 +115,18 @@ def test_closing_a_hazard_changes_the_map_immediately(client, db):
     code = hz.area.code
     before = heatmap.compute(db, Filters()).zones[code].weight
     png_before = client.get("/site/heat.png").content
-    services.close(db, hz, hz.area.owner, "Barrier fitted", control_type="engineering", residual_consequence=1)
+    services.close(
+        db,
+        hz,
+        hz.area.owner,
+        "Barrier fitted",
+        control_type="engineering",
+        residual_consequence=1,
+        residual_likelihood=1,
+        closure_evidence_note="Test inspection evidence",
+        cause_note="Source inspected",
+        source_action="Barrier fitted at source",
+    )
     db.commit()
     after = heatmap.compute(db, Filters()).zones[code].weight
     assert after < before
@@ -135,7 +146,7 @@ def test_legend_states_scale_calculation_window_and_denominator(client):
     page = client.get("/site?status=all&window=90&category=no_gloves").text
     text = re.sub(r"<[^>]+>", " ", page)
     assert "Low but recorded" in text and "one open Extreme hazard at a spot" in text
-    assert "Calculation:" in text and "Weight = risk score" in text
+    assert "How hotspot intensity is calculated" in text and "Weight = risk score" in text
     assert "reported in the last 90 days" in text and "Worker without gloves" in text
     assert "Denominator:" in text and "with a map pin" in text
     assert not re.search(r"\bsafe\b", text, re.I)

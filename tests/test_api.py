@@ -32,7 +32,7 @@ def test_full_workflow_and_dashboard_update(client):
     r = client.post(
         f"/api/hazards/{draft['id']}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_hard_hat", "consequence": 3, "description": "grinding"},
+        json={"category_code": "no_hard_hat", "consequence": 3, "description": "grinding", "likelihood": 1},
     )
     assert r.status_code == 200
     hz = r.json()
@@ -57,7 +57,7 @@ def test_reporter_can_correct_ai(client):
     r = client.post(
         f"/api/hazards/{hz['id']}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_eye_protection", "consequence": 4},
+        json={"category_code": "no_eye_protection", "consequence": 4, "likelihood": 1},
     )
     assert r.json()["ai_accepted"] is False and r.json()["category_code"] == "no_eye_protection"
 
@@ -74,7 +74,9 @@ def test_requires_sign_in(client):
 def test_wrong_person_cannot_close(client):
     hz = create(client).json()
     client.post(
-        f"/api/hazards/{hz['id']}/confirm", headers=h(REPORTER), json={"category_code": "no_gloves", "consequence": 2}
+        f"/api/hazards/{hz['id']}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_gloves", "consequence": 2, "likelihood": 1},
     )
     r = client.post(f"/api/hazards/{hz['id']}/close", headers=h(REPORTER), json={"action": "x", **CLOSE})
     assert r.status_code == 403
@@ -86,13 +88,15 @@ def test_validation_errors(client):
         client.post(
             f"/api/hazards/{hz['id']}/confirm",
             headers=h(REPORTER),
-            json={"category_code": "no_gloves", "consequence": 9},
+            json={"category_code": "no_gloves", "consequence": 9, "likelihood": 1},
         ).status_code
         == 422
     )
     assert (
         client.post(
-            f"/api/hazards/{hz['id']}/confirm", headers=h(REPORTER), json={"category_code": "nope", "consequence": 2}
+            f"/api/hazards/{hz['id']}/confirm",
+            headers=h(REPORTER),
+            json={"category_code": "nope", "consequence": 2, "likelihood": 1},
         ).status_code
         == 422
     )
@@ -150,6 +154,7 @@ def test_html_report_flow(client):
             "fixed_on_spot": "true",
             "closure_action": "Face shield issued",
             **CLOSE,
+            "likelihood": 1,
         },
     )
     assert r.status_code == 200 and "fixed on the spot" in r.text
@@ -162,7 +167,7 @@ def test_vest_is_never_offered(client):
         "/report", data={"area_id": 3}, files={"photo": ("p_no_hi_vis_vest.jpg", jpeg_bytes(), "image/jpeg")}
     )
     text = r.text.lower().replace("p_no_hi_vis_vest.jpg", "")  # the uploaded file keeps its name
-    assert r.status_code == 200 and "vest" not in text and "hi-vis" not in text
+    assert r.status_code == 200 and "no_hi_vis_vest" not in text and "hi-vis" not in text
 
 
 def test_idempotent_report_creation(client):

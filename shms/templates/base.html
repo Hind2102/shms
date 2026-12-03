@@ -5,36 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}SHMS{% endblock %} · Site Hazard Management</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/workspace.css">
   {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="workspace {% block body_class %}{% endblock %}">
 <a class="skip-link" href="#main">Skip to main content</a>
 {% if get_settings().demo_mode %}<div class="demo-banner" role="note">Public demo – do not upload confidential, personal or site photos; data resets on restart.</div>{% endif %}
 {% set nav_links = [('/', 'Home'), ('/report', 'Report hazard'), ('/site', 'Risk map'), ('/dashboard', 'Dashboard'), ('/hazards', 'Hazards'), ('/analysis', 'Analysis')]
    + ([('/queue', 'My queue')] if user and user.role.value in ('area_owner', 'supervisor') else [])
    + [('/matrix', 'Risk matrix'), ('/process', 'How it works')]
    + ([('/monitoring', 'AI monitoring'), ('/board', 'Control-room board')] if user and user.role.value in ('supervisor', 'manager') else []) %}
-<header class="top"><div class="bar">
-  <a class="logo" href="/"><span class="tri" aria-hidden="true"></span>SHMS</a>
-  {% if user %}
-  <nav class="nav-wide" aria-label="Main">
-    {% for href, text in nav_links %}<a href="{{ href }}"{% if href == '/report' %} class="nav-primary"{% endif %}{% if request.url.path == href %} aria-current="page"{% endif %}>{{ text }}</a>{% endfor %}
-    <a href="/notifications">Alerts{% if unread %}<span class="badge-count">{{ unread }}</span>{% endif %}</a>
+{% if user %}
+<aside class="workspace-nav" aria-label="Workspace navigation">
+  <a class="workspace-brand" href="/">
+    <svg viewBox="0 0 32 36" width="30" height="34" aria-hidden="true"><path d="M16 2L29 7V18C29 26 22 31 16 34C10 31 3 26 3 18V7Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 18l5 5 10-12" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>
+    <span>SHMS<small>Site hazard management</small></span>
+  </a>
+  <div class="site-switch"><span class="site-mark">AR</span><span>Alumina refinery<small>Academic demonstration</small></span></div>
+  <p class="nav-section">WORKSPACE</p>
+  <nav aria-label="Main" class="workspace-links">
+    {% for href, text in nav_links %}<a href="{{ href }}" {% if request.url.path == href %}aria-current="page"{% endif %} class="{% if href == '/report' %}new-report-link{% endif %}"><span class="nav-glyph" aria-hidden="true">{% if href=='/report' %}+{% elif href=='/site' %}◎{% elif href=='/' %}▦{% elif href=='/hazards' %}≡{% else %}▫{% endif %}</span>{{ text }}</a>{% endfor %}
   </nav>
-  <div class="who">{{ user.name }} · <form method="post" action="/logout" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="linkbtn" type="submit">Sign out</button></form></div>
-  <div class="nav-phone">
-    <a href="/notifications" class="nav-chip">Alerts{% if unread %}<span class="badge-count">{{ unread }}</span>{% endif %}</a>
-    <details class="nav-menu">
-      <summary class="nav-chip">Menu</summary>
-      <nav aria-label="Main (phone)">
-        {% for href, text in nav_links %}<a href="{{ href }}"{% if request.url.path == href %} aria-current="page"{% endif %}>{{ text }}</a>{% endfor %}
-        <span class="who-phone">{{ user.name }}</span>
-        <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn secondary" type="submit">Sign out</button></form>
-      </nav>
-    </details>
-  </div>
-  {% endif %}
-</div></header>
+  <div class="workspace-person"><span class="avatar">{{ user.name[0] }}</span><span>{{ user.name }}<small>{{ user.role.value.replace('_', ' ')|title }}</small></span><form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="linkbtn" title="Sign out" type="submit">Sign out</button></form></div>
+</aside>
+<header class="workspace-topbar"><div><span class="eyebrow">OPERATIONS / SAFETY</span><strong>Hazard management workspace</strong></div><div class="topbar-actions"><span class="environment-label">Synthetic site data</span><a class="alert-link" href="/notifications">Alerts{% if unread %}<span class="badge-count">{{ unread }}</span>{% endif %}</a></div></header>
+<details class="mobile-navigation"><summary>SHMS · Menu</summary><nav aria-label="Main (phone)">{% for href,text in nav_links %}<a href="{{ href }}" {% if request.url.path == href %}aria-current="page"{% endif %}>{{ text }}</a>{% endfor %}<a href="/notifications">Alerts</a><form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="btn secondary">Sign out</button></form></nav></details>
+{% else %}<header class="login-brand"><a href="/">SHMS <span>Site hazard management</span></a></header>{% endif %}
 <main id="main" tabindex="-1">
 {% block content %}{% endblock %}
 </main>

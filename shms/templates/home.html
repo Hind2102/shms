@@ -3,6 +3,7 @@
 {% from "_flow.html" import chip %}
 {% block title %}Home{% endblock %}
 {% block content %}
+<section class="workspace-hero"><div><span class="eyebrow">SITE OVERVIEW</span><h1>See the risk. Close the loop.</h1><p>One place to report, act and verify. Start with the priorities that need your attention.</p></div><a class="btn primary" href="/report">+ Report a hazard</a></section>
 <section aria-labelledby="now-h">
   <h2 id="now-h" class="sr-only">What needs your action now</h2>
   <div class="action-cards">
@@ -10,6 +11,7 @@
   </div>
   <div class="quick-actions"><a class="btn primary" href="/report">Report a hazard</a> <a class="btn secondary" href="/site">Risk map</a> <a class="btn secondary" href="/hazards">Hazard register</a>{% if home.role in ('supervisor', 'manager') %} <a class="btn secondary" href="/analysis">Analysis</a>{% endif %}</div>
 </section>
+<section class="overview-map-card"><div class="section-heading"><div><span class="eyebrow">SPATIAL OVERVIEW</span><h2>Refinery hazard hotspots</h2></div><a class="btn secondary" href="/site">Explore equipment map</a></div><a href="/site" class="mini-map" aria-label="Explore the refinery hazard map"><img src="{{ site_layout.MAP_URL }}" alt="Synthetic refinery equipment layout"><img class="mini-heat" src="/site/heat.png" alt="Active reported hazard density overlay"></a><p class="small muted">Weather-style colour shows the concentration of recorded risk. Select equipment on the full map to inspect its history.</p></section>
 {% macro hazard_rows(items, empty, show) -%}
 <table class="worklist">
   <tr><th>#</th><th>Area</th><th>Hazard</th><th>Risk</th>{% if 'due' in show %}<th>Target date</th>{% endif %}<th>Status</th><th>Progress</th></tr>
@@ -28,7 +30,7 @@
 {% if home.role == 'reporter' %}
 <section class="board">
   <div class="board-head"><h1>Your reports</h1><a class="btn big" href="/report">Report a hazard</a></div>
-  <p class="muted">Seen something unsafe? A photo and two taps is enough – the area owner is told straight away.</p>
+  <p class="muted">Seen something unsafe? Upload a photo, confirm the location and assess the risk. The area owner receives the confirmed report.</p>
   <p><a class="btn secondary check-area" href="/site#unit">Check an area before entering</a></p>
   {% if home.to_verify %}
   <div class="panel attention"><h2>Closures to check</h2>

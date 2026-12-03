@@ -1,4 +1,14 @@
-# Site layout (Al Taweelah illustrative image, v1.7.0)
+# Site layout (synthetic equipment schematic, v1.8.0)
+
+The active map is `shms/static/site_map/refinery_schematic.svg`: an original 1672 × 941 vector plan with clear roads, 16 reporting areas and 36 registered pumps, tanks and other assets. Generate it with `python scripts/generate_schematic.py`. Asset IDs, aliases and positions are in `shms/config/equipment.json`; for example, `HYD-PU210` is Pump 210. No company branding, confidential plan or surveyed coordinates are used.
+
+The December redesign preserves the previous polygon coordinate system so old pins remain valid. Asset selection gives a default map point; reporters can still place a more precise pin within the selected area. The weather-style layer sums recorded risk weights; duplicate locations accumulate. It is a prioritisation display, not an injury probability. Equipment badges and history link the contributing cases.
+
+Real-photo GPS matching requires configured latitude/longitude for the equipment register. All shipped GPS fields are null. The system never invents a transform from real coordinates into this synthetic map and never substitutes a later upload location for a photo's original GPS. Overlapping match radii require the reporter to choose. Set conservative, site-reviewed radii because phone GPS cannot uniquely identify closely spaced pumps.
+
+The application no longer offers suggested entry routes. Area profiles and recorded hazards remain accessible, but entry decisions depend on the site's approved procedures. Older source images and routing utilities below are retained as historical documentation, not current behaviour.
+
+## Previous site layout (v1.7.0) — historical record
 
 **Illustrative concept image, not a verified site plot plan.** Roads, equipment (DEMO-T/P labels) and facility
 positions are indicative.

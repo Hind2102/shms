@@ -104,12 +104,12 @@ def test_exif_orientation_is_applied(client):
     assert (w, hgt) == (600, 800)  # stored landscape pixels, shown upright (portrait) after rotation
 
 
-def test_whatsapp_copy_without_metadata_falls_back_to_upload_time(client):
+def test_whatsapp_copy_does_not_invent_capture_time(client):
     r = _page_report(client, "WhatsApp Image 2026-11-26 at 09.20.11.jpeg", jpeg_bytes(size=(1600, 1200)))
     assert r.status_code == 303
     page = client.get(r.headers["location"]).text
-    assert "upload time, because the photo has no capture time" in page
-    assert "GPS unavailable in the photo and no device location was shared" in page
+    assert "Not recorded in the photo" in page
+    assert "Not recorded — select the area and equipment" in page
 
 
 def test_stored_copy_has_no_metadata(client):
@@ -290,6 +290,9 @@ def test_rejected_fixed_on_spot_photo_reshows_the_confirm_form(client):
             "closure_action": "Issued",
             "control_type": "ppe",
             "residual_consequence": "1",
+            "likelihood": 1,
+            "residual_likelihood": 1,
+            "closure_evidence_note": "Test inspection evidence",
         },
         files={"closure_photo": ("fixed.jpg", b"not an image", "image/jpeg")},
     )
@@ -302,12 +305,20 @@ def test_rejected_close_photo_shows_the_message_on_the_hazard_page(client):
 
     hid = _api(client, "a.jpg", jpeg_bytes()).json()["id"]
     client.post(
-        f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_hard_hat", "consequence": 3}
+        f"/api/hazards/{hid}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     login(client, OWNER_DIG)
     r = client.post(
         f"/hazards/{hid}/close",
-        data={"action": "Done", "control_type": "ppe", "residual_consequence": "1"},
+        data={
+            "action": "Done",
+            "control_type": "ppe",
+            "residual_consequence": "1",
+            "residual_likelihood": 1,
+            "closure_evidence_note": "Test inspection evidence",
+        },
         files={"photo": ("done.jpg", b"not an image", "image/jpeg")},
     )
     assert r.status_code == 200 and "could not be read as a photo" in r.text

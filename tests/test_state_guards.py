@@ -69,7 +69,9 @@ def test_reconfirming_a_confirmed_hazard_is_refused_and_changes_nothing(empty_db
     hz = _in_state(empty_db, state)
     actor = users(empty_db)[role][0]
     before = _snapshot(empty_db, hz)
-    c = Confirmation("no_gloves", 1, "downgrade", fixed_on_spot=fixed, closure_action="done" if fixed else "")
+    c = Confirmation(
+        "no_gloves", 1, "downgrade", fixed_on_spot=fixed, closure_action="done" if fixed else "", likelihood=1
+    )
     with pytest.raises(WorkflowError, match="Only a draft"):
         services.confirm(empty_db, hz, actor, c)
     assert _snapshot(empty_db, hz) == before
@@ -78,7 +80,9 @@ def test_reconfirming_a_confirmed_hazard_is_refused_and_changes_nothing(empty_db
 def _confirmed_via_api(client) -> int:
     hid = create(client).json()["id"]
     client.post(
-        f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_hard_hat", "consequence": 5}
+        f"/api/hazards/{hid}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_hard_hat", "consequence": 5, "likelihood": 1},
     )
     return hid
 
@@ -93,7 +97,13 @@ def _api_state(client, hid):
 def test_api_reconfirm_returns_422_and_changes_nothing(client, uid):
     hid = _confirmed_via_api(client)
     before = _api_state(client, hid)
-    body = {"category_code": "no_gloves", "consequence": 1, "fixed_on_spot": True, "closure_action": "done"}
+    body = {
+        "category_code": "no_gloves",
+        "consequence": 1,
+        "fixed_on_spot": True,
+        "closure_action": "done",
+        "likelihood": 1,
+    }
     r = client.post(f"/api/hazards/{hid}/confirm", headers=h(uid), json=body)
     assert r.status_code == 422 and "Only a draft" in r.json()["detail"]
     assert _api_state(client, hid) == before
@@ -106,7 +116,13 @@ def test_page_reconfirm_redirects_with_message_and_changes_nothing(client, uid):
     login(client, uid)
     r = client.post(
         f"/hazards/{hid}/confirm",
-        data={"category_code": "no_gloves", "consequence": 1, "fixed_on_spot": "true", "closure_action": "done"},
+        data={
+            "category_code": "no_gloves",
+            "consequence": 1,
+            "fixed_on_spot": "true",
+            "closure_action": "done",
+            "likelihood": 1,
+        },
         follow_redirects=False,
     )
     assert r.status_code == 303 and r.headers["location"].startswith(f"/hazards/{hid}?error=")

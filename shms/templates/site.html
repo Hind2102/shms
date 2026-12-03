@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/static/site-plan.css">
 {% set f = heat.filters %}
 <div class="page-head">
-  <h1>Site risk map</h1>
+  <span class="eyebrow">LIVE REPORT OVERLAY</span><h1>Refinery risk map</h1>
   <p class="disclaimer">{{ site_layout.FOOTER_NOTE }}</p>
 </div>
 <form class="filters plan-filters" method="get" action="/site" aria-label="Heat map filters">
@@ -22,12 +22,12 @@
   <div><label for="w">Reported</label><select id="w" name="window" onchange="this.form.submit()">{% for d in windows %}<option value="{{ d }}" {% if f.window_days == d %}selected{% endif %}>{{ 'Any date' if d == 0 else 'Last ' ~ d ~ ' days' }}</option>{% endfor %}</select></div>
   <div><label for="unit">Check before entering</label><select id="unit" name="unit" onchange="this.form.submit()"><option value="">Choose an area</option>
   {% for code, z in heat.zones.items() %}<option value="{{ code }}" {% if detail and detail.area.code == code %}selected{% endif %}>{{ z.name }}</option>{% endfor %}</select></div>
-  <input type="hidden" name="route" value="1">{# choosing a zone to check shows its suggested route straight away #}
+
   <noscript><button class="btn secondary" type="submit">Apply</button></noscript>
 </form>
 <div class="map-shell">
   <div class="map-toolbar" aria-label="Map controls">
-    <span class="small">Tap a zone to check it before entering. Pinch or use + − to zoom.</span>
+    <span class="small">Select equipment for its history, or a zone for area reports.</span><label class="heat-toggle"><input id="toggle-heat" type="checkbox" checked> Hotspot overlay</label>
     <div class="map-buttons">
       <button type="button" data-pan="left" aria-label="Pan left">←</button><button type="button" data-pan="up" aria-label="Pan up">↑</button><button type="button" data-pan="down" aria-label="Pan down">↓</button><button type="button" data-pan="right" aria-label="Pan right">→</button>
       <button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="reset" aria-label="Reset view">Reset</button>
@@ -40,7 +40,7 @@
     <image id="heat-layer" href="/site/heat.png?{{ f.query() }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" preserveAspectRatio="none" aria-hidden="true"/>
     {% for code, z in zones.items() %}
     {% set zh = heat.zones[code] %}
-    <a href="/site?{{ f.query() }}&amp;unit={{ code }}&amp;route=1#unit-detail" class="unit-link{% if detail and code == detail.area.code %} selected{% endif %}{% if not zh.count %} no-data{% endif %}" data-zone="{{ code }}" aria-label="{{ zh.name }}: {% if zh.count %}{{ zh.count }} matching hazard{{ '' if zh.count == 1 else 's' }}, highest {{ zh.top_level }}{% else %}no records – not a statement about conditions{% endif %}. Check before entering.">
+    <a href="/site?{{ f.query() }}&amp;unit={{ code }}#unit-detail" class="unit-link{% if detail and code == detail.area.code %} selected{% endif %}{% if not zh.count %} no-data{% endif %}" data-zone="{{ code }}" aria-label="{{ zh.name }}: {% if zh.count %}{{ zh.count }} matching hazard{{ '' if zh.count == 1 else 's' }}, highest {{ zh.top_level }}{% else %}no records – not a statement about conditions{% endif %}. Check before entering.">
       <title>{{ zh.name }} · {% if zh.count %}{{ zh.count }} matching · weight {{ zh.weight | round | int }}{% else %}no records{% endif %}</title>
       <polygon class="lot-target" points="{{ z.points_attr }}"{% if not zh.count %} fill="url(#no-records)"{% endif %}/>
       {% if not zh.count %}<text x="{{ z.centre[0] }}" y="{{ z.centre[1] + 6 }}" text-anchor="middle" class="metric-label no-data-label">{{ code }} · no records</text>{% endif %}
@@ -48,12 +48,15 @@
     {% endfor %}
     {% if path %}<polyline id="walk-route" fill="none" stroke="#fff" stroke-width="12" stroke-linejoin="round" points="{% for x,y in path %}{{ x }},{{ y }} {% endfor %}"/><polyline fill="none" stroke="#5b3f8c" stroke-width="7" stroke-linejoin="round" pointer-events="none" points="{% for x,y in path %}{{ x }},{{ y }} {% endfor %}"/><circle cx="{{ path[0][0] }}" cy="{{ path[0][1] }}" r="10" fill="#5b3f8c" stroke="#fff" stroke-width="3"/>{% endif %}
     {% include '_site_pins.html' %}
+    <g id="equipment-layer">
+    {% for a in assets %}<a class="equipment-link" href="/equipment/{{ a.id }}" aria-label="{{ a.id }}: {{ a.active }} active reports"><title>{{ a.id }} · {{ a.name }} · {{ a.active }} active</title><rect class="equipment-target" x="{{ a.x-30 }}" y="{{ a.y-26 }}" width="60" height="64" rx="9"/>{% if a.active %}<circle cx="{{ a.x+25 }}" cy="{{ a.y-22 }}" r="13" fill="{{ '#b53c47' if a.highest in ('High','Extreme') else '#126e82' }}" stroke="white" stroke-width="2"/><text class="equipment-count" x="{{ a.x+25 }}" y="{{ a.y-17 }}">{{ a.active }}</text>{% endif %}</a>{% endfor %}
+    </g>
   </svg>
   <div class="heat-legend" id="heat-legend">
     <div class="heat-scale"><span>Low but recorded</span><i class="heat-bar" aria-hidden="true"></i><span>≥ one open Extreme hazard at a spot</span></div>
     <div class="map-key"><span><i class="key-hatch"></i>No records – not a statement about conditions</span>{% if path %}<span><i class="key-route"></i>Suggested route from the south gate</span>{% endif %}<span><i class="key-pin"></i>Pin: active hazards (number = nearby cases; colour = highest risk)</span></div>
     <p class="small"><strong>Showing:</strong> {{ f.describe() }}. <strong>Denominator:</strong> {{ heat.hazards|length }} confirmed hazard{{ '' if heat.hazards|length == 1 else 's' }} ({{ heat.pinned }} with a map pin, {{ heat.hazards|length - heat.pinned }} counted as zone totals), total weight {{ heat.total_weight | round | int }}.</p>
-    <p class="small"><strong>Calculation:</strong> {{ calculation }}</p>
+    <details><summary>How hotspot intensity is calculated</summary><p class="small"><strong>Calculation:</strong> {{ calculation }} This is a report-density display, not a probability of harm or a new risk rating.</p></details>
   </div>
 </div>
 {{ ppe_defs() }}
@@ -64,11 +67,6 @@
   {% include '_area_profile.html' %}
   <h3>Open hazards</h3>
   <ul class="entry-hazards">{% for h in detail.open %}<li>{{ risk_badge(h.risk_level) }} <a href="/hazards/{{ h.id }}">#{{ h.id }} {{ h.category_code | cat }}</a></li>{% else %}<li class="empty">No active hazards recorded in this area.</li>{% endfor %}</ul>
-  <h3>Suggested route</h3>
-  {% if route_requested %}
-  <div id="route-status" tabindex="-1"><strong>{% if path %}Suggested route to {{ detail.area.name }}</strong>. It starts at the south gate, follows the road centre-lines and avoids every road beside a zone with active High or Extreme hazards{% if flagged %} ({{ flagged|sort|join(', ') }}){% endif %}. <a href="#plan">View route on map</a>{% elif detail.area.code in flagged %}Route unavailable.</strong> The destination has active High or Extreme hazards. Contact the Area Owner before entry.{% else %}Route unavailable.</strong> Active High or Extreme hazards in {{ flagged|sort|join(', ') }} block every road approach. Contact the Area Owner before entry.{% endif %}
-  <p>Illustrative routing on a concept image – follow site rules and permits.</p></div>
-  {% else %}<p><a class="btn secondary" href="/site?{{ f.query() }}&amp;unit={{ detail.area.code }}&amp;route=1#route-status">Show suggested route from the south gate</a></p>{% endif %}
   <p class="permit-note"><strong>Permits and site rules still apply.</strong> This card shows recorded reports only; it does not replace a permit to work, gas test or the Area Owner's instructions.</p>
   <div class="entry-actions"><a class="btn secondary" href="/report?area={{ detail.area.code }}">Report a hazard here</a> <a class="btn secondary" href="/areas/{{ detail.area.code }}">Full area board</a></div>
   <details><summary>Recent verified closures ({{ detail.recent_closed|length }})</summary><ul>{% for h in detail.recent_closed %}<li><a href="/hazards/{{ h.id }}">#{{ h.id }}</a> {{ h.closure_action }}</li>{% else %}<li class="empty">No verified closures recorded.</li>{% endfor %}</ul></details>
@@ -80,13 +78,15 @@
   <div class="table-scroll" tabindex="0" role="region" aria-labelledby="zone-table-title"><table class="data">
     <thead><tr><th scope="col">Zone</th><th scope="col">Matching hazards</th><th scope="col">With pin</th><th scope="col">Risk weight</th><th scope="col">Highest level</th></tr></thead>
     <tbody>{% for zh in heat.zones.values() | sort(attribute='weight', reverse=True) %}
-      <tr><th scope="row"><a class="zone-link" href="/site?{{ f.query() }}&amp;unit={{ zh.code }}&amp;route=1#unit-detail">{{ zh.name }}</a> <span class="muted small">{{ zh.code }}</span></th>
+      <tr><th scope="row"><a class="zone-link" href="/site?{{ f.query() }}&amp;unit={{ zh.code }}#unit-detail">{{ zh.name }}</a> <span class="muted small">{{ zh.code }}</span></th>
         {% if zh.count %}<td>{{ zh.count }}</td><td>{{ zh.pinned }}</td><td>{{ zh.weight | round(1) }}</td><td>{{ risk_badge(zh.top_level) }}</td>
         {% else %}<td colspan="4" class="muted">No records – not a statement about conditions</td>{% endif %}</tr>
     {% endfor %}</tbody>
   </table></div>
   <p class="small"><a href="/analysis">Open the full analysis</a> (area × hazard type, trends, overdue, CSV).</p>
 </section>
+<section class="panel"><div class="section-heading"><div><span class="eyebrow">EQUIPMENT INTELLIGENCE</span><h2>Where reports concentrate</h2></div></div>{% for a in assets[:8] %}<div class="asset-row"><div><a href="/equipment/{{ a.id }}">{{ a.id }} · {{ a.name }}</a><small>{{ a.area_code }}{% if a.repeated %} · Multiple matching reports{% endif %}</small></div><div><strong>{{ a.active }}</strong> active{% if a.highest %} · {{ risk_badge(a.highest) }}{% endif %}</div></div>{% endfor %}<p class="small muted">Counts follow the map filters. Repeated reports increase the concentration around an asset; they do not automatically change a report’s assessed likelihood.</p></section>
 {% include '_pin_index.html' %}
+<script>document.getElementById('toggle-heat').addEventListener('change',e=>{document.getElementById('heat-layer').style.display=e.target.checked?'':'none';});</script>
 <script src="/static/site-plan.js" defer></script>
 {% endblock %}

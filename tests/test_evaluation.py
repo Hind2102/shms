@@ -24,7 +24,7 @@ def test_binary_metrics_hand_computed():
 
 def test_metrics_undefined_when_no_predictions():
     m = M.binary_metrics([True, False], [False, False])
-    assert m["precision"] is None and m["recall"] == 0.0 and m["f1"] is None
+    assert m["precision"] is None and m["recall"] == 0.0 and m["f1"] == 0.0
 
 
 def test_bootstrap_ci_contains_point_estimate():

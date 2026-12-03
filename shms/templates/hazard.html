@@ -8,18 +8,24 @@
 {% if error %}<div class="alert err">{{ error }}</div>{% endif %}
 <h1>#{{ h.id }} · {{ h.category_code | cat }} {{ level(h.risk_level) }} {{ status(h.status) }}</h1>
 {{ flow_diagram(fl) }}
+{% if related %}<div class="panel recurrence-panel"><h2>Recurring equipment reports · {{ h.equipment_id }}</h2><p>{{ related|length }} earlier or related reports. This is a recurrence signal, not a confirmed common cause.</p><div class="related-links">{% for r in related[:8] %}<a href="/hazards/{{ r.id }}">#{{ r.id }} · {{ r.category_code|cat }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</div></div>{% endif %}
 <div class="grid two">
   <div>
     <div class="card">
       <table>
         <tr><th>Area</th><td><a href="/areas/{{ h.area.code }}">{{ h.area.name }}</a></td></tr>
         {% if h.x is not none %}<tr><th>Reported map pin</th><td>X {{ h.x }}, Y {{ h.y }}</td></tr>{% endif %}
+        <tr><th>Equipment</th><td>{% if h.equipment_id %}<a href="/equipment/{{ h.equipment_id }}">{{ h.equipment_id }}</a>{% else %}Area-level report{% endif %}</td></tr>
         <tr><th>Reported</th><td>{{ h.created_at | dt }} by {{ h.reporter.name }}</td></tr>
-        <tr><th>Risk</th><td>Consequence {{ h.consequence }} × <abbr title="{{ risk.LIKELIHOOD_NOTE }}">Likelihood</abbr> {{ h.likelihood }} = <strong>{{ h.risk_score }}</strong> {{ level(h.risk_level) }}<br><span class="small muted likelihood-note">{{ risk.LIKELIHOOD_NOTE }}</span></td></tr>
+        <tr><th>Risk</th><td>Consequence {{ h.consequence }} × <abbr title="{{ risk.LIKELIHOOD_NOTE }}">Likelihood</abbr> {{ h.likelihood }} = <strong>{{ h.risk_score }}</strong> {{ level(h.risk_level) }}<br><span class="small muted likelihood-note">{{ "Human-assessed" if h.risk_basis == "human_assessed" else ("Synthetic assessment for demonstration" if h.risk_basis == "synthetic_assessed" else "Historical score: original report-count heuristic retained") }}. {{ h.assessment_note or "" }}</span></td></tr>
         <tr><th>Target close</th><td>{{ h.due_at | dt }}</td></tr>
         <tr><th>Assigned to</th><td>{{ h.assignee.name if h.assignee else '–' }}</td></tr>
         <tr><th>AI</th><td>{% if h.ai_model %}{% if h.ai_top_code %}{{ h.ai_model }} suggested <em>{{ h.ai_top_code | cat }}</em>{% if taxonomy.release_note(h.ai_top_code) %} <span class="caveat small">(AI check {{ taxonomy.release_note(h.ai_top_code) }})</span>{% endif %}{% elif h.ai_error %}{{ h.ai_model }} could not analyse the photo{% else %}{{ h.ai_model }} found none of the checked items missing{% endif %}
           {% if h.ai_accepted is not none %}– {{ 'accepted' if h.ai_accepted else 'corrected by reporter' }}{% endif %}{% else %}–{% endif %}</td></tr>
+        {% if h.immediate_action %}<tr><th>Immediate action</th><td>{{ h.immediate_action }}</td></tr>{% endif %}
+        {% if h.cause_note %}<tr><th>Source investigation</th><td>{{ h.cause_note }}</td></tr>{% endif %}
+        {% if h.source_action %}<tr><th>Source correction / follow-up</th><td>{{ h.source_action }}</td></tr>{% endif %}
+        {% if h.closure_evidence_note %}<tr><th>Closure evidence</th><td>{{ h.closure_evidence_note }}</td></tr>{% endif %}
         {% if h.description %}<tr><th>Description</th><td>{{ h.description }}</td></tr>{% endif %}
         {% if h.planned_action %}<tr><th>Planned action</th><td>{{ h.planned_action }}{% if h.action_owner %}<br><span class="small muted">Action owner {{ h.action_owner.name }}{% if h.action_due_at %}, due {{ h.action_due_at | dt }}{% endif %}</span>{% endif %}</td></tr>{% endif %}
         {% if h.status.value in ('pending_verification', 'closed') %}
@@ -27,7 +33,7 @@
         <tr><th>How it was closed</th><td>{{ h.closure_action }}</td></tr>
         <tr><th>Control type</th><td>{{ h.control_type | control }}{% if h.control_type %} <span class="small muted">(ADOSH-SF hierarchy of controls)</span>{% endif %}</td></tr>
         <tr><th>Risk: original → residual</th><td>{{ level(h.risk_level) }} {{ h.risk_score }} (C{{ h.consequence }} × L{{ h.likelihood }}) →
-          {% if h.residual_level %}{{ level(h.residual_level) }} {{ h.residual_score }} (C{{ h.residual_consequence }} × L{{ h.likelihood }}){% else %}<span class="muted">residual risk not recorded (closed before v1.4.0)</span>{% endif %}</td></tr>
+          {% if h.residual_level %}{{ level(h.residual_level) }} {{ h.residual_score }} (C{{ h.residual_consequence }} × L{{ h.residual_likelihood if h.residual_likelihood is not none else h.likelihood }}){% else %}<span class="muted">residual risk not recorded (closed before v1.4.0)</span>{% endif %}</td></tr>
         {% endif %}
         {% if h.status.value == 'pending_verification' %}<tr><th>Verification</th><td><strong>Awaiting verification</strong> by a safety supervisor or the reporter (not the person who closed it).</td></tr>{% endif %}
         {% if h.status.value == 'closed' %}<tr><th>Verified</th><td>{% if h.verified_at %}{{ h.verified_at | dt }} by {{ h.verified_by.name }}{% else %}Closed before the verification step existed (no verification recorded).{% endif %}</td></tr>{% endif %}
@@ -72,7 +78,7 @@
       <h2>Verify closure</h2>
       <p class="small">Original risk {{ level(h.risk_level) }} {{ h.risk_score }} → residual {% if h.residual_level %}{{ level(h.residual_level) }} {{ h.residual_score }}{% else %}not recorded{% endif %}; control: {{ h.control_type | control }}.</p>
       <label for="vn">What you checked</label>
-      <textarea id="vn" name="note" placeholder="e.g. checked on site, closing photo shows the hard hat"></textarea>
+      <textarea id="vn" name="note" required placeholder="e.g. checked on site, closing photo shows the hard hat"></textarea>
       <br><br><button class="btn primary" type="submit">Verify and close</button>
     </form>
     <form class="card" method="post" action="/hazards/{{ h.id }}/reject">

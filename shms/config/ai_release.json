@@ -39,7 +39,7 @@
       "recall": 0.9695079695079695,
       "specificity": 0.5819209039548022,
       "mcc": 0.5988930323879698,
-      "f1": 0.9595336076817558
+      "f1": 0.9595336076817559
     }
   },
   "latency_p95_ms": 154.43999999999997,
@@ -49,11 +49,26 @@
     "min_specificity": 0.8,
     "max_latency_p95_ms": 20000
   },
-  "decided_at": "2026-11-17T19:42:11+00:00",
+  "decided_at": "2026-12-03T13:46:39+00:00",
+  "evidence_scope": "SH17 box-derived benchmark; experimental review prompts, not refinery validation",
   "notes": {
     "no_hard_hat": {
-      "label": "validated on SH17 only – failed external validation (Hard Hat Workers): unverified suggestion",
-      "evidence": "External validation, pre-registered (docs/external_validation_plan.md) and run once: precision 0.281, recall 0.977, specificity 0.445 on 5 000 Hard Hat Workers images (evaluation/results/external_hardhat_yolo_sh17_yolo9e/). Kept enabled by the project owner's decision of 2026-11-18. Added by hand: re-running evaluation/release_gate.py rewrites this file and drops this note, so re-add it."
+      "label": "validated on SH17 only \u2013 failed external validation (Hard Hat Workers): unverified suggestion",
+      "evidence": "External precision 0.281, recall 0.977, specificity 0.445 on 5,000 Hard Hat Workers images. Kept only as an experimental human-review prompt, not a field-validated check. See evaluation/results/external_hardhat_yolo_sh17_yolo9e/metrics.json."
+    },
+    "no_eye_protection": {
+      "label": "experimental suggestion; box-derived reference labels, no independent refinery validation",
+      "evidence": "SH17 rule-derived labels are not independently annotated operational violations. The previous single-reviewer audit agreed with derived eye/face labels in 61% of 100 images."
+    },
+    "no_gloves": {
+      "label": "experimental suggestion; box-derived reference labels, no independent refinery validation",
+      "evidence": "SH17 rule-derived labels are not independently annotated operational violations. Specificity on the hand-visible subset rests on 11 negative images."
     }
+  },
+  "runtime_contract": {
+    "detector": "yolo:sh17_yolo9e",
+    "confidence": 0.35,
+    "weights_sha256": "5ac6ac236da0f5cee84418f38170de67e314404f7a63a97c74ba5d172e33f39d",
+    "rules_sha256": "31dc31f08c87323ff1e5599875b8a38082b870f46f9f1f46bf22f14aea68e290"
   }
 }

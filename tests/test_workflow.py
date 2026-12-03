@@ -28,6 +28,7 @@ def ai(code, conf=0.8):
 def report(db, code="no_hard_hat", consequence=3, ai_code="no_hard_hat", at=None, **kw):
     u = users(db)[Role.REPORTER][0]
     h = services.create_draft(db, u, area(db), "x.jpg", ai(ai_code) if ai_code else None, at=at)
+    kw.setdefault("likelihood", 1)
     return services.confirm(db, h, u, Confirmation(code, consequence, **kw), at=at)
 
 
@@ -61,14 +62,15 @@ def test_unknown_category_rejected(empty_db):
         report(empty_db, code="alien_invasion")
 
 
-def test_likelihood_grows_with_similar_history(empty_db):
+def test_report_history_does_not_override_assessed_likelihood(empty_db):
     now = utcnow()
     first = report(empty_db, code="no_eye_protection", at=now - timedelta(days=10))
     assert first.likelihood == 1
     for d in range(9, 4, -1):  # five more in the window
         report(empty_db, code="no_eye_protection", at=now - timedelta(days=d))
     latest = report(empty_db, code="no_eye_protection", at=now)
-    assert latest.likelihood == 5  # 6 similar hazards in 365 days -> Frequent (project mapping of ADOSH-SF Table 2)
+    assert latest.likelihood == 1  # recurrence informs review, but does not overwrite the assessment
+    assert services.similar_count(empty_db, latest.area_id, latest.category_code, now, exclude_id=latest.id) == 6
     other = report(empty_db, code="no_gloves", at=now)
     assert other.likelihood == 1  # different category -> not similar
 
@@ -83,9 +85,9 @@ def test_history_outside_lookback_is_ignored(empty_db):
 def test_high_risk_alerts_supervisor_and_owner(empty_db):
     # Consequence 5 now always alerts (high-consequence rule), so this test uses consequence 3.
     report(empty_db, code="no_eye_protection", consequence=3)  # 3 x 1 = 3 Low -> no alert
-    report(empty_db, code="no_eye_protection", consequence=3)  # 1 similar -> L2 -> 6 Moderate -> no alert
+    report(empty_db, code="no_eye_protection", consequence=3, likelihood=2)  # assessed L2 -> 6 Moderate -> no alert
     assert empty_db.scalars(select(Notification)).all() == []
-    h = report(empty_db, code="no_eye_protection", consequence=3)  # 2 similar -> L3 -> 9 High (Table 3 colour)
+    h = report(empty_db, code="no_eye_protection", consequence=3, likelihood=3)  # assessed L3 -> 9 High
     assert h.risk_level == "High"
     notified = {n.user_id for n in empty_db.scalars(select(Notification).where(Notification.hazard_id == h.id))}
     roles = users(empty_db)
@@ -130,7 +132,7 @@ def test_only_reporter_confirms(empty_db):
     roles = users(empty_db)
     h = services.create_draft(empty_db, roles[Role.REPORTER][0], area(empty_db), None, None)
     with pytest.raises(PermissionDenied):
-        services.confirm(empty_db, h, roles[Role.AREA_OWNER][0], Confirmation("no_gloves", 2))
+        services.confirm(empty_db, h, roles[Role.AREA_OWNER][0], Confirmation("no_gloves", 2, likelihood=1))
 
 
 def test_closed_hazard_can_only_be_reopened():
@@ -176,7 +178,7 @@ def test_only_ppe_required_in_the_area_can_be_reported(empty_db):
     u = users(empty_db)[Role.REPORTER][0]
     h = services.create_draft(empty_db, u, cal, "x.jpg", ai("no_gloves"))
     with pytest.raises(WorkflowError, match="not a PPE requirement"):
-        services.confirm(empty_db, h, u, Confirmation("no_gloves", 3))
+        services.confirm(empty_db, h, u, Confirmation("no_gloves", 3, likelihood=1))
 
 
 def test_ai_suggestion_filtered_by_area_requirements(empty_db):
@@ -224,7 +226,7 @@ def test_ai_monitoring_counts_acceptance_and_misses(empty_db):
     report(empty_db, code="no_gloves", ai_code="no_hard_hat")
     u = users(empty_db)[Role.REPORTER][0]
     h = services.create_draft(empty_db, u, area(empty_db), "x.jpg", DetectorResult("mock", [], 3.0))
-    services.confirm(empty_db, h, u, Confirmation("no_gloves", 2))
+    services.confirm(empty_db, h, u, Confirmation("no_gloves", 2, likelihood=1))
     m = services.ai_monitoring(empty_db)
     assert m["reports"] == 3 and m["acceptance"] == 0.5 and m["missed"] == 1
     assert {"ai": "no_hard_hat", "reporter": "no_gloves", "n": 1} in m["corrections"]

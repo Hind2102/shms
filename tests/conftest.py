@@ -11,7 +11,12 @@ from shms.settings import override_settings
 
 # Every new closure must record the ADOSH-SF control type and the residual consequence (v1.4.0). Tests that are
 # about something else close hazards with these neutral values.
-CLOSE = {"control_type": "procedural", "residual_consequence": 1}
+CLOSE = {
+    "control_type": "procedural",
+    "residual_consequence": 1,
+    "residual_likelihood": 1,
+    "closure_evidence_note": "Test inspection evidence",
+}
 
 
 def jpeg_bytes(color="gray", size=(640, 480)) -> bytes:
@@ -26,6 +31,7 @@ def settings(tmp_path):
     s = override_settings(
         upload_dir=tmp_path / "uploads",
         detector="mock",
+        experimental_conditions=False,
         database_url="sqlite://",
         ai_release_file=tmp_path / "none.json",
         mail_outbox=tmp_path / "outbox",

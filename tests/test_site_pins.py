@@ -67,7 +67,9 @@ def test_page_creates_pin_and_map_clusters_only_active_confirmed_reports(client,
     other = submit(client, {**point, "x": point["x"] + 2}).json()["id"]
     for hid in (other, draft_id):
         result = client.post(
-            f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_hard_hat", "consequence": 3}
+            f"/api/hazards/{hid}/confirm",
+            headers=h(REPORTER),
+            json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
         )
         assert result.status_code == 200
     db.expire_all()

@@ -1,0 +1,523 @@
+{
+  "schema_version": 1,
+  "coordinate_status": "synthetic_plan_only",
+  "note": "Fictional equipment on an illustrative alumina-refinery diagram. Plan positions support the course demonstration only. No equipment location is surveyed or georeferenced. Latitude and longitude are intentionally null; populate verified coordinates before enabling real-photo GPS matching.",
+  "assets": [
+    {
+      "id": "BXH-CV101",
+      "name": "Bauxite conveyor 101",
+      "area_code": "BXH",
+      "kind": "equipment",
+      "x": 570,
+      "y": 220,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "CV101"
+      ]
+    },
+    {
+      "id": "BXH-CV102",
+      "name": "Bauxite conveyor 102",
+      "area_code": "BXH",
+      "kind": "equipment",
+      "x": 990,
+      "y": 220,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "CV102"
+      ]
+    },
+    {
+      "id": "BXH-HP103",
+      "name": "Feed hopper 103",
+      "area_code": "BXH",
+      "kind": "equipment",
+      "x": 1390,
+      "y": 220,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "HP103"
+      ]
+    },
+    {
+      "id": "DIG-TK110",
+      "name": "Digestion vessel 110",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 175,
+      "y": 420,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK110"
+      ]
+    },
+    {
+      "id": "DIG-TK111",
+      "name": "Digestion vessel 111",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 315,
+      "y": 420,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK111"
+      ]
+    },
+    {
+      "id": "DIG-PU112",
+      "name": "Digestion pump 112",
+      "area_code": "DIG",
+      "kind": "pump",
+      "x": 175,
+      "y": 625,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU112",
+        "PUMP 112"
+      ]
+    },
+    {
+      "id": "DIG-PU113",
+      "name": "Digestion pump 113",
+      "area_code": "DIG",
+      "kind": "pump",
+      "x": 315,
+      "y": 625,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU113",
+        "PUMP 113"
+      ]
+    },
+    {
+      "id": "GRD-ML120",
+      "name": "Grinding mill 120",
+      "area_code": "GRD",
+      "kind": "equipment",
+      "x": 510,
+      "y": 377,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "ML120"
+      ]
+    },
+    {
+      "id": "GRD-PU121",
+      "name": "Slurry pump 121",
+      "area_code": "GRD",
+      "kind": "pump",
+      "x": 665,
+      "y": 377,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU121",
+        "PUMP 121"
+      ]
+    },
+    {
+      "id": "EVP-TK130",
+      "name": "Evaporator 130",
+      "area_code": "EVP",
+      "kind": "tank",
+      "x": 850,
+      "y": 392,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK130"
+      ]
+    },
+    {
+      "id": "EVP-TK131",
+      "name": "Evaporator 131",
+      "area_code": "EVP",
+      "kind": "tank",
+      "x": 1035,
+      "y": 392,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK131"
+      ]
+    },
+    {
+      "id": "EVP-PU132",
+      "name": "Evaporation pump 132",
+      "area_code": "EVP",
+      "kind": "pump",
+      "x": 1215,
+      "y": 392,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU132",
+        "PUMP 132"
+      ]
+    },
+    {
+      "id": "CLR-TK140",
+      "name": "Clarifier 140",
+      "area_code": "CLR",
+      "kind": "tank",
+      "x": 500,
+      "y": 540,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK140"
+      ]
+    },
+    {
+      "id": "CLR-TK141",
+      "name": "Clarifier 141",
+      "area_code": "CLR",
+      "kind": "tank",
+      "x": 610,
+      "y": 540,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK141"
+      ]
+    },
+    {
+      "id": "CLR-PU142",
+      "name": "Underflow pump 142",
+      "area_code": "CLR",
+      "kind": "pump",
+      "x": 555,
+      "y": 644,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU142",
+        "PUMP 142"
+      ]
+    },
+    {
+      "id": "PRC-TK150",
+      "name": "Precipitation tank 150",
+      "area_code": "PRC",
+      "kind": "tank",
+      "x": 755,
+      "y": 560,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK150"
+      ]
+    },
+    {
+      "id": "PRC-TK151",
+      "name": "Precipitation tank 151",
+      "area_code": "PRC",
+      "kind": "tank",
+      "x": 895,
+      "y": 560,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK151"
+      ]
+    },
+    {
+      "id": "PRC-TK152",
+      "name": "Precipitation tank 152",
+      "area_code": "PRC",
+      "kind": "tank",
+      "x": 1035,
+      "y": 560,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK152"
+      ]
+    },
+    {
+      "id": "PRC-PU153",
+      "name": "Precipitation pump 153",
+      "area_code": "PRC",
+      "kind": "pump",
+      "x": 895,
+      "y": 638,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU153",
+        "PUMP 153"
+      ]
+    },
+    {
+      "id": "CAL-KL160",
+      "name": "Calciner 160",
+      "area_code": "CAL",
+      "kind": "equipment",
+      "x": 1155,
+      "y": 582,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "KL160"
+      ]
+    },
+    {
+      "id": "CAL-FN161",
+      "name": "Exhaust fan 161",
+      "area_code": "CAL",
+      "kind": "equipment",
+      "x": 1250,
+      "y": 582,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "FN161"
+      ]
+    },
+    {
+      "id": "HYD-PU210",
+      "name": "Pump 210",
+      "area_code": "HYD",
+      "kind": "pump",
+      "x": 525,
+      "y": 752,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU210",
+        "PUMP 210"
+      ]
+    },
+    {
+      "id": "HYD-PU220",
+      "name": "Pump 220",
+      "area_code": "HYD",
+      "kind": "pump",
+      "x": 687,
+      "y": 752,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU220",
+        "PUMP 220"
+      ]
+    },
+    {
+      "id": "HYD-DF230",
+      "name": "Hydrate filter 230",
+      "area_code": "HYD",
+      "kind": "equipment",
+      "x": 847,
+      "y": 752,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "DF230"
+      ]
+    },
+    {
+      "id": "FLT-PU250",
+      "name": "Wash pump 250",
+      "area_code": "FLT",
+      "kind": "pump",
+      "x": 1017,
+      "y": 745,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU250",
+        "PUMP 250"
+      ]
+    },
+    {
+      "id": "ALS-TK260",
+      "name": "Alumina silo 260",
+      "area_code": "ALS",
+      "kind": "tank",
+      "x": 1153,
+      "y": 745,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK260"
+      ]
+    },
+    {
+      "id": "ALS-TK261",
+      "name": "Alumina silo 261",
+      "area_code": "ALS",
+      "kind": "tank",
+      "x": 1250,
+      "y": 745,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK261"
+      ]
+    },
+    {
+      "id": "TNK-TK270",
+      "name": "Caustic tank 270",
+      "area_code": "TNK",
+      "kind": "tank",
+      "x": 1400,
+      "y": 351,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK270"
+      ]
+    },
+    {
+      "id": "TNK-PU271",
+      "name": "Transfer pump 271",
+      "area_code": "TNK",
+      "kind": "pump",
+      "x": 1510,
+      "y": 351,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU271",
+        "PUMP 271"
+      ]
+    },
+    {
+      "id": "LIM-SL280",
+      "name": "Lime silo 280",
+      "area_code": "LIM",
+      "kind": "tank",
+      "x": 1470,
+      "y": 444,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "SL280"
+      ]
+    },
+    {
+      "id": "PWR-PU290",
+      "name": "Cooling-water pump 290",
+      "area_code": "PWR",
+      "kind": "pump",
+      "x": 1400,
+      "y": 565,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU290",
+        "PUMP 290"
+      ]
+    },
+    {
+      "id": "PWR-TK291",
+      "name": "Cooling-water tank 291",
+      "area_code": "PWR",
+      "kind": "tank",
+      "x": 1510,
+      "y": 565,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK291"
+      ]
+    },
+    {
+      "id": "WKS-WS301",
+      "name": "Workshop 301",
+      "area_code": "WKS",
+      "kind": "equipment",
+      "x": 1480,
+      "y": 662,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "WS301"
+      ]
+    },
+    {
+      "id": "LAB-LB310",
+      "name": "Laboratory 310",
+      "area_code": "LAB",
+      "kind": "equipment",
+      "x": 1455,
+      "y": 782,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "LB310"
+      ]
+    },
+    {
+      "id": "WTR-TK320",
+      "name": "Water basin 320",
+      "area_code": "WTR",
+      "kind": "tank",
+      "x": 585,
+      "y": 837,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK320"
+      ]
+    },
+    {
+      "id": "WTR-PU321",
+      "name": "Water-transfer pump 321",
+      "area_code": "WTR",
+      "kind": "pump",
+      "x": 1040,
+      "y": 837,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU321",
+        "PUMP 321"
+      ]
+    }
+  ]
+}

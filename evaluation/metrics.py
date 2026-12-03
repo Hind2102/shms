@@ -25,7 +25,9 @@ def prf(c: dict[str, int]) -> dict[str, float | None]:
     p = _safe_div(c["tp"], c["tp"] + c["fp"])
     r = _safe_div(c["tp"], c["tp"] + c["fn"])
     spec = _safe_div(c["tn"], c["tn"] + c["fp"])
-    f1 = _safe_div(2 * p * r, p + r) if p is not None and r is not None else None
+    # A complete miss has F1=0 even when precision has no predicted-positive denominator.
+    # Only an empty positive union (TP=FP=FN=0) is undefined.
+    f1 = _safe_div(2 * c["tp"], 2 * c["tp"] + c["fp"] + c["fn"])
     acc = _safe_div(c["tp"] + c["tn"], sum(c.values()))
     bal = (r + spec) / 2 if r is not None and spec is not None else None
     return {

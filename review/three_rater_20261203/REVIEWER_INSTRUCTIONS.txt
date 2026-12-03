@@ -1,0 +1,13 @@
+SHMS INDEPENDENT PHOTO REVIEW
+
+1. Send ONLY SHMS_Independent_Review.html and this instruction file to reviewers.
+2. Assign Hind R1, the second reviewer R2, and the third R3. Use separate devices or browser profiles.
+3. Open the HTML file in Chrome, Edge or Safari on a laptop. No login or upload is needed.
+4. Read the definitions. Review all photos independently, without model outputs or discussion.
+5. Choose Yes, No, Uncertain or Not assessable for each of the three visible observations.
+6. Enlarge photos when necessary. Do not infer the required PPE or the chemical/process hazard.
+7. Confirm the independence declaration, then download final CSV and send it to Hind.
+8. Keep a backup. Returning in the same browser normally restores your answers.
+
+Allow approximately 15–25 minutes. Do not open coordinator_manifest.json before reviewing.
+There are no correct answers supplied by this form. Uncertainty is a valid answer.

@@ -13,6 +13,7 @@ from .. import policy, services, taxonomy
 from ..db import get_session
 from ..detection import get_detector  # noqa: F401 - the detector seam tests patch (pages.run_detector is used)
 from ..models import Area, Hazard, Status, User
+from ..settings import get_settings
 from .deps import current_user, photo_file, save_photo, store_photo
 
 router = APIRouter(prefix="/api", tags=["api"])
@@ -21,17 +22,28 @@ router = APIRouter(prefix="/api", tags=["api"])
 class ConfirmIn(BaseModel):
     category_code: str
     consequence: int = Field(ge=1, le=5)
+    likelihood: int = Field(ge=1, le=5)
+    assessment_note: str = ""
     description: str = ""
     fixed_on_spot: bool = False
     closure_action: str = ""
     control_type: str | None = None  # required with fixed_on_spot (ADOSH-SF hierarchy of controls)
     residual_consequence: int | None = None  # required with fixed_on_spot
+    residual_likelihood: int | None = None
+    immediate_action: str = ""
+    cause_note: str = ""
+    source_action: str = ""
+    closure_evidence_note: str = ""
 
 
 class CloseIn(BaseModel):
     action: str
     control_type: str | None = None  # elimination | substitution | engineering | procedural | ppe (required)
     residual_consequence: int | None = None  # 1-5 after the control (required)
+    residual_likelihood: int | None = None
+    cause_note: str = ""
+    source_action: str = ""
+    closure_evidence_note: str = ""
 
 
 class PlanIn(BaseModel):
@@ -58,6 +70,16 @@ def hazard_out(h: Hazard) -> dict:
         "id": h.id,
         "status": h.status.value,
         "area": h.area.code,
+        "equipment_id": h.equipment_id,
+        "observed_at": h.observed_at,
+        "observation_source": h.observation_source,
+        "risk_basis": h.risk_basis,
+        "assessment_note": h.assessment_note,
+        "residual_likelihood": h.residual_likelihood,
+        "immediate_action": h.immediate_action,
+        "cause_note": h.cause_note,
+        "source_action": h.source_action,
+        "closure_evidence_note": h.closure_evidence_note,
         "x": h.x,
         "y": h.y,
         "reporter_id": h.reporter_id,
@@ -134,7 +156,9 @@ async def detect(photo: UploadFile = File(...), user: User = Depends(current_use
         "model": r.model,
         "latency_ms": round(r.latency_ms, 1),
         "error": r.error,
-        "suggestions": [s.to_dict() for s in r.suggestions if s.code in taxonomy.categories()],
+        "suggestions": [s.to_dict() for s in r.suggestions if s.code in taxonomy.enabled_codes()],
+        "scope": "Experimental visual PPE suggestions; human confirmation required",
+        "artificial_demo": get_settings().detector == "mock",
     }
 
 
@@ -148,6 +172,7 @@ async def create_hazard(
     device_lat: str = Form(""),
     device_lon: str = Form(""),
     device_accuracy: str = Form(""),
+    equipment_id: str = Form(""),
     idempotency_key: str | None = Header(None, max_length=64),
     user: User = Depends(current_user),
     db: Session = Depends(get_session),
@@ -155,6 +180,14 @@ async def create_hazard(
     area = db.scalar(select(Area).where(Area.code == area_code))
     if area is None:
         raise HTTPException(422, f"Unknown area {area_code}")
+    if equipment_id:
+        from .. import equipment
+
+        asset = equipment.all_equipment().get(equipment_id)
+        if asset is None or asset.area_code != area.code:
+            raise HTTPException(422, "Choose equipment registered in the selected area")
+        if x is None and y is None:
+            x, y = asset.x, asset.y
     services.validate_pin(area, x, y)
     device = services.parse_device_location(device_lat, device_lon, device_accuracy)
     try:
@@ -181,6 +214,7 @@ async def create_hazard(
         experimental=_experimental(photo_file(name)),
         capture=capture,
         device=device,
+        equipment_id=equipment_id or None,
     )
     db.commit()
     return {**hazard_out(h), "replayed": False}
@@ -209,6 +243,10 @@ def close_hazard(
         body.action,
         control_type=body.control_type,
         residual_consequence=body.residual_consequence,
+        residual_likelihood=body.residual_likelihood,
+        cause_note=body.cause_note,
+        source_action=body.source_action,
+        closure_evidence_note=body.closure_evidence_note,
     )
     db.commit()
     return hazard_out(h)

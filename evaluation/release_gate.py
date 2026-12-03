@@ -14,6 +14,8 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+from shms.taxonomy import file_digest
+
 from .sh17 import HAZARDS
 
 HERE = Path(__file__).resolve().parent
@@ -37,6 +39,12 @@ def decide(metrics: dict, gate: dict) -> dict:
             rejected[h] = reasons
         else:
             approved.append(h)
+    # Caveats are source policy, not hand edits to a generated release artifact.
+    notes = json.loads((HERE / "release_caveats.json").read_text())
+    known_weights = {
+        "yolo:sh17_yolo9e": "5ac6ac236da0f5cee84418f38170de67e314404f7a63a97c74ba5d172e33f39d",
+        "yolo:sh17_yolo8s": "dfaf451bdda3f92fe4012327e337225929ad7af22146b00e0d6989c2f4e40a4b",
+    }
     return {
         "run": metrics["run"],
         "detector": metrics["detector"],
@@ -50,6 +58,14 @@ def decide(metrics: dict, gate: dict) -> dict:
         "latency_p95_ms": lat,
         "gate": {k: v for k, v in gate.items() if not k.startswith("_")},
         "decided_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "evidence_scope": "SH17 box-derived benchmark; experimental review prompts, not refinery validation",
+        "notes": notes,
+        "runtime_contract": {
+            "detector": metrics["detector"],
+            "confidence": metrics.get("operating_threshold"),
+            "weights_sha256": known_weights.get(metrics["detector"]),
+            "rules_sha256": file_digest(HERE.parent / "shms" / "detection" / "rules.py"),
+        },
     }
 
 

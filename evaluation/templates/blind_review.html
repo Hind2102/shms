@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SHMS · Independent photo review</title>
+  <style>
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17344a;background:#edf3f7;font-size:16px;line-height:1.5;--navy:#17344a;--teal:#006f75;--line:#d5e0e7;--muted:#516779}
+    *{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,select,input{accent-color:var(--teal)}button,select{min-height:46px}button{cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:10px 17px;background:#fff;color:var(--navy);font-weight:650}button:hover:not(:disabled){background:#eff7f8;border-color:#7aaeb2}button:disabled{cursor:not-allowed;opacity:.45}button.primary{background:var(--teal);border-color:var(--teal);color:#fff}button.primary:hover:not(:disabled){background:#00575d}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #16899b;outline-offset:3px}a{color:var(--teal)}h1,h2,p{margin:0}h1{font-size:clamp(1.65rem,3vw,2.35rem);letter-spacing:-.04em;line-height:1.15}h2{font-size:1.15rem;letter-spacing:-.02em}.eyebrow{text-transform:uppercase;letter-spacing:.13em;font-size:.76rem;font-weight:750;color:#b4e3e5}.muted{color:var(--muted)}.small{font-size:.875rem}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.skip{position:absolute;top:-70px;left:15px;z-index:20;padding:12px;background:#fff}.skip:focus{top:12px}.masthead{background:var(--navy);color:#fff}.masthead-inner{max-width:1440px;margin:auto;padding:27px 34px;display:flex;align-items:center;justify-content:space-between;gap:20px}.masthead h1{margin:7px 0 9px}.masthead p{color:#d8e6ed;max-width:720px}.brand{font-weight:800;font-size:1.05rem;letter-spacing:.14em;border:1px solid #5b7689;border-radius:11px;padding:12px 18px;white-space:nowrap}.wrap{max-width:1440px;margin:auto;padding:24px 34px 40px}.card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 16px #1d3b4b05}.setup{padding:20px 24px;display:grid;grid-template-columns:240px 1fr;gap:24px;align-items:start}.setup label{display:block;font-weight:700;margin-bottom:7px}.setup select{width:100%;border:1px solid #9eb3c0;border-radius:8px;background:#fff;padding:9px 12px;color:var(--navy)}.setup p{margin-top:8px}.study-id{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}.guide{margin-top:18px;padding:17px 22px}.guide summary{font-weight:700;cursor:pointer;min-height:28px}.guide-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:17px;margin-top:14px}.guide-grid strong{display:block;font-size:.92rem;margin-bottom:4px}.guide-grid p{font-size:.875rem;color:var(--muted)}.instruction{margin-top:14px!important;border-top:1px solid var(--line);padding-top:12px}.banner{margin:18px 0;padding:13px 17px;border-radius:9px;border:1px solid #b8d2db;background:#edf7fa;color:#244d60}.banner.error{background:#fff0ef;border-color:#d9a29b;color:#8c2c24}.banner.warning{background:#fff7e5;border-color:#dbc28c;color:#6a4d13}[hidden]{display:none!important}.progress-card{padding:18px 23px;margin:18px 0;display:grid;grid-template-columns:1fr auto;gap:11px 28px;align-items:center}.progress-copy{display:flex;justify-content:space-between;gap:16px}.progress-copy strong{font-size:.95rem}.progress-copy span{color:var(--muted);font-size:.875rem}progress{width:100%;height:8px;border:0;border-radius:6px;overflow:hidden;grid-column:1}progress::-webkit-progress-bar{background:#e7edf2}progress::-webkit-progress-value{background:var(--teal);border-radius:6px}progress::-moz-progress-bar{background:var(--teal)}.save-note{font-size:.8rem;color:var(--muted);grid-row:1/3;grid-column:2;max-width:250px;text-align:right}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:20px;align-items:start}.photo-card{overflow:hidden;position:sticky;top:18px}.panel-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px}.photo-stage{background:#e6edf2;min-height:340px;display:flex;align-items:center;justify-content:center;padding:16px}.photo-stage img{display:block;width:100%;max-height:62vh;object-fit:contain}.photo-caption{padding:13px 20px;font-size:.875rem;color:var(--muted)}.question-card{padding:19px 22px}.question-card>p{font-size:.875rem;color:var(--muted);margin:5px 0 19px}.questions{display:grid;gap:21px}fieldset{padding:0;margin:0;border:0;min-width:0}legend{padding:0;font-size:.98rem;font-weight:700;margin-bottom:10px;width:100%}.answer-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.choice{border:1px solid var(--line);border-radius:9px;padding:10px 12px;min-height:46px;display:flex;align-items:center;gap:9px;cursor:pointer;font-size:.9rem}.choice:has(input:checked){background:#e7f4f3;border-color:var(--teal);color:#005d63;box-shadow:inset 0 0 0 1px var(--teal)}.choice input{width:17px;height:17px;margin:0;flex-shrink:0}.navigation{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:21px;padding-top:18px;border-top:1px solid var(--line)}.navigation .position{font-size:.875rem;color:var(--muted);text-align:center}.review-help{font-size:.8rem;color:var(--muted);margin-top:13px!important}.finish{margin-top:20px;padding:22px 24px}.finish h2{margin-bottom:8px}.declaration{display:flex;align-items:flex-start;gap:11px;margin-top:14px;max-width:900px}.declaration input{width:19px;height:19px;margin:4px 0 0;flex-shrink:0}.declaration span{font-size:.9rem}.export-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}.export-row p{font-size:.875rem;color:var(--muted)}.footnote{margin-top:20px;text-align:center;font-size:.8rem;color:var(--muted)}dialog{border:1px solid #b4c7d3;border-radius:14px;padding:0;width:min(1500px,96vw);max-width:96vw;max-height:94vh;box-shadow:0 24px 90px #10253655}dialog::backdrop{background:#0b1e2dcc}dialog .panel-head{position:sticky;top:0;background:#fff}dialog img{display:block;max-width:100%;max-height:calc(94vh - 83px);object-fit:contain;margin:auto;background:#e6edf2}.empty{padding:55px 24px;text-align:center}.empty h2{margin-bottom:8px}.empty p{max-width:570px;margin:auto;color:var(--muted)}
+    @media(max-width:1050px){.workspace{grid-template-columns:minmax(0,1fr) 370px}.wrap{padding:20px}.masthead-inner{padding:24px}.guide-grid{grid-template-columns:1fr 1fr}.photo-stage{min-height:280px}}
+    @media(max-width:760px){.masthead-inner{padding:22px 18px}.brand{display:none}.wrap{padding:16px}.setup{grid-template-columns:1fr;padding:19px;gap:16px}.workspace{grid-template-columns:1fr}.photo-card{position:static}.photo-stage{min-height:220px;padding:10px}.photo-stage img{max-height:48vh}.guide{padding:16px}.guide-grid{gap:14px}.progress-card{padding:16px;grid-template-columns:1fr}.save-note{grid-column:1;grid-row:3;text-align:left;max-width:none}.progress-copy{flex-wrap:wrap;gap:4px}.question-card{padding:18px}.finish{padding:19px}.panel-head{padding:13px 16px}.panel-head button{font-size:.85rem;padding:8px 12px}.export-row button{width:100%}.navigation button{padding:10px 14px}.guide-grid p{font-size:.84rem}}
+    @media(prefers-reduced-motion:no-preference){button,.choice{transition:background .15s,border-color .15s}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#review">Skip to photo review</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div><div class="eyebrow">Independent image review</div><h1>Your observation matters.</h1><p>Review what is visible in each photo. Work independently and use “uncertain” when the image does not support a reliable answer.</p></div>
+      <div class="brand" aria-label="Site Hazard Management System">SHMS</div>
+    </div>
+  </header>
+  <main class="wrap" id="review" tabindex="-1">
+    <noscript><div class="banner error">This offline review form needs JavaScript enabled. It makes no network requests.</div></noscript>
+    <section class="setup card" aria-labelledby="setup-title">
+      <div><label for="rater" id="setup-title">Your assigned reviewer ID</label><select id="rater"><option value="">Select your ID</option><option value="R1">Reviewer R1</option><option value="R2">Reviewer R2</option><option value="R3">Reviewer R3</option></select><p class="small muted">Use only the ID assigned to you. Each reviewer must answer independently.</p></div>
+      <div><h2>Three observations per photo</h2><p class="small muted">Allow about 15–25 minutes for 60 photos. You can pause and return using the same file, browser and reviewer ID. Use a draft backup if browser storage is unavailable.</p><p class="small muted">Study: <span id="study-id" class="study-id">Loading…</span></p></div>
+    </section>
+    <details class="guide card" open>
+      <summary>How to choose an answer</summary>
+      <div class="guide-grid">
+        <div><strong>Yes — visibly missing</strong><p>At least one clearly visible relevant body part lacks the item.</p></div>
+        <div><strong>No — visibly present</strong><p>All assessable visible relevant body parts have the item.</p></div>
+        <div><strong>Uncertain</strong><p>You cannot reliably judge the equipment's appearance or an occluded view.</p></div>
+        <div><strong>Not assessable</strong><p>No relevant body part is assessable in the photo.</p></div>
+      </div>
+      <p class="small muted instruction">Judge visual observations only, not whether PPE is legally required for the job. A helmet, glasses or gloves being held are not being worn. Do not discuss individual answers with another reviewer or consult model outputs or dataset labels.</p>
+    </details>
+    <div id="message" class="banner" role="status" aria-live="polite" hidden></div>
+    <section id="welcome" class="card empty" style="margin-top:18px"><h2>Select your reviewer ID to begin</h2><p>No predictions, bounding boxes or original filenames are shown. Your answers stay on this device until you download and share your review file.</p></section>
+    <div id="review-content" hidden>
+      <section class="card progress-card" aria-label="Review progress">
+        <div class="progress-copy"><strong id="photo-progress">0 photos complete</strong><span id="answer-progress">0 observations recorded</span></div>
+        <progress id="progress" max="1" value="0" aria-label="Answered observations"></progress>
+        <div class="save-note" id="save-note" role="status" aria-live="polite">Drafts save automatically in this browser.</div>
+      </section>
+      <div class="workspace">
+        <section class="card photo-card" aria-labelledby="photo-title">
+          <div class="panel-head"><h2 id="photo-title">Photo</h2><button type="button" id="zoom">Enlarge photo</button></div>
+          <div class="photo-stage"><img id="photo" alt="Photo for independent visual review"></div>
+          <p class="photo-caption">Inspect the whole image before answering. You may enlarge it, change an answer or return to an earlier photo.</p>
+        </section>
+        <section class="card question-card" aria-labelledby="question-title">
+          <h2 id="question-title">What can you see?</h2><p>Choose one answer for each observation.</p>
+          <div class="questions" id="questions"></div>
+          <nav class="navigation" aria-label="Photo navigation"><button type="button" id="previous">Previous</button><span class="position" id="position"></span><button type="button" id="next" class="primary">Next</button></nav>
+          <p class="review-help">Keyboard: Tab to a choice; use arrow keys within its answer group. Alt + Left/Right changes the photo.</p>
+        </section>
+      </div>
+      <section class="card finish" aria-labelledby="finish-title">
+        <h2 id="finish-title">Complete your independent review</h2>
+        <p class="small muted" id="completion-help">Answer all observations, then confirm the declaration to download your final CSV.</p>
+        <label class="declaration"><input type="checkbox" id="independent"><span>I completed these labels independently, without discussing individual answers with another reviewer or viewing the AI predictions or dataset labels.</span></label>
+        <div class="export-row"><button type="button" id="export" class="primary">Download final CSV</button><button type="button" id="incomplete">Next unanswered photo</button><button type="button" id="backup">Download draft backup</button><p id="export-status" role="status" aria-live="polite"></p></div>
+      </section>
+    </div>
+    <p class="footnote">Offline study form · No account, external scripts or network connection required. Keep your downloaded file for the study coordinator.</p>
+  </main>
+  <dialog id="zoom-dialog" aria-labelledby="zoom-title"><div class="panel-head"><h2 id="zoom-title">Enlarged photo</h2><button type="button" id="close-zoom">Close photo</button></div><img id="zoom-photo" alt="Enlarged photo for independent visual review"></dialog>
+  <script id="study-data" type="application/json">__STUDY__</script>
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const HAZARDS = ['no_hard_hat', 'no_eye_protection', 'no_gloves'];
+    const RATERS = ['R1', 'R2', 'R3'];
+    const LABELS = [
+      ['yes', 'Yes'], ['no', 'No'], ['uncertain', 'Uncertain'], ['not_assessable', 'Not assessable']
+    ];
+    const allowed = new Set(LABELS.map(pair => pair[0]));
+    const raterSelect = $('rater');
+    let study, rater = '', index = 0, answers = Object.create(null), storageAvailable = true;
+
+    function message(text, kind = '') {
+      $('message').textContent = text;
+      $('message').className = `banner ${kind}`;
+      $('message').hidden = !text;
+    }
+    function fatal(text) {
+      message(text, 'error');
+      raterSelect.disabled = true;
+      $('welcome').hidden = true;
+      $('review-content').hidden = true;
+    }
+    function imageSource(src) {
+      if (typeof src !== 'string') throw new Error('An embedded image is missing.');
+      if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/.test(src)) return src;
+      if (/^[A-Za-z0-9+/=\s]+$/.test(src) && src.length > 40) return `data:image/jpeg;base64,${src}`;
+      throw new Error('Images must be embedded in this file; external image addresses are not allowed.');
+    }
+    try {
+      study = JSON.parse($('study-data').textContent);
+      if (!study || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/.test(study.study_id || '')) throw new Error('Study ID is invalid.');
+      if (!Array.isArray(study.items) || !study.items.length) throw new Error('This study has no photos.');
+      if (!study.questions || HAZARDS.some(h => typeof study.questions[h] !== 'string' || !study.questions[h].trim())) throw new Error('Study questions are missing.');
+      const seen = new Set();
+      study.items.forEach(item => {
+        if (!item || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(item.id || '') || seen.has(item.id)) throw new Error('Photo IDs are missing or duplicated.');
+        seen.add(item.id);
+        item.src = imageSource(item.src);
+      });
+      $('study-id').textContent = study.study_id;
+      $('progress').max = study.items.length * HAZARDS.length;
+    } catch (error) {
+      fatal(`This review package could not be opened. ${error.message} Ask the study coordinator for a complete copy.`);
+      return;
+    }
+
+    function storageKey(id) { return `shms-blind-review:${study.study_id}:${id}`; }
+    function draft() {
+      return {version: 1, study_id: study.study_id, rater_id: rater, index,
+        independent_review: $('independent').checked, answers, updated_at: new Date().toISOString()};
+    }
+    function save() {
+      if (!rater) return;
+      try {
+        localStorage.setItem(storageKey(rater), JSON.stringify(draft()));
+        storageAvailable = true;
+        $('save-note').textContent = `Draft saved on this browser for ${rater}.`;
+      } catch (_) {
+        storageAvailable = false;
+        $('save-note').textContent = 'Browser saving is unavailable. Download a draft backup before closing.';
+      }
+    }
+    function load(id) {
+      answers = Object.create(null);
+      index = 0;
+      $('independent').checked = false;
+      message('');
+      try {
+        const raw = localStorage.getItem(storageKey(id));
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.study_id !== study.study_id || data.rater_id !== id || data.version !== 1 || !data.answers || typeof data.answers !== 'object') throw new Error('Draft identity does not match.');
+        study.items.forEach(item => {
+          const saved = Object.prototype.hasOwnProperty.call(data.answers, item.id) ? data.answers[item.id] : null;
+          if (!saved || typeof saved !== 'object') return;
+          const labels = Object.create(null);
+          HAZARDS.forEach(h => {
+            if (Object.prototype.hasOwnProperty.call(saved, h) && allowed.has(saved[h])) labels[h] = saved[h];
+          });
+          answers[item.id] = labels;
+        });
+        index = Number.isInteger(data.index) ? Math.max(0, Math.min(study.items.length - 1, data.index)) : 0;
+        $('independent').checked = data.independent_review === true;
+        message(`Loaded the saved draft for ${id}.`);
+      } catch (_) {
+        message(`The saved draft for ${id} could not be read. An empty review is shown; the stored draft will only be replaced when you make or save a change.`, 'warning');
+      }
+    }
+    function labelFor(item, hazard) {
+      return answers[item.id] && allowed.has(answers[item.id][hazard]) ? answers[item.id][hazard] : '';
+    }
+    function complete(item) { return HAZARDS.every(h => labelFor(item, h)); }
+    function updateProgress() {
+      const completed = study.items.filter(complete).length;
+      const count = study.items.reduce((n, item) => n + HAZARDS.filter(h => labelFor(item, h)).length, 0);
+      const total = study.items.length * HAZARDS.length;
+      $('photo-progress').textContent = `${completed} of ${study.items.length} photos complete`;
+      $('answer-progress').textContent = `${count} of ${total} observations recorded`;
+      $('progress').value = count;
+      $('completion-help').textContent = completed === study.items.length
+        ? 'All observations are recorded. Confirm the declaration, then download your final CSV.'
+        : `${study.items.length - completed} photos still need one or more answers. You can return to them before downloading the final CSV.`;
+      $('incomplete').disabled = completed === study.items.length;
+      $('export-status').textContent = '';
+    }
+    function renderItem() {
+      const item = study.items[index];
+      $('photo-title').textContent = `Photo ${index + 1} of ${study.items.length}`;
+      $('photo').src = item.src;
+      $('photo').alt = `Study photo ${index + 1} for independent visual review`;
+      $('position').textContent = `${index + 1} / ${study.items.length}`;
+      $('previous').disabled = index === 0;
+      $('next').disabled = index === study.items.length - 1;
+      const fragment = document.createDocumentFragment();
+      HAZARDS.forEach(hazard => {
+        const group = document.createElement('fieldset');
+        const legend = document.createElement('legend');
+        legend.textContent = study.questions[hazard];
+        group.append(legend);
+        const choices = document.createElement('div');
+        choices.className = 'answer-grid';
+        LABELS.forEach(([value, title]) => {
+          const label = document.createElement('label');
+          label.className = 'choice';
+          const input = document.createElement('input');
+          input.type = 'radio';
+          input.name = hazard;
+          input.value = value;
+          input.checked = labelFor(item, hazard) === value;
+          input.addEventListener('change', () => {
+            if (!answers[item.id]) answers[item.id] = Object.create(null);
+            answers[item.id][hazard] = value;
+            save();
+            updateProgress();
+          });
+          const text = document.createElement('span');
+          text.textContent = title;
+          label.append(input, text);
+          choices.append(label);
+        });
+        group.append(choices);
+        fragment.append(group);
+      });
+      $('questions').replaceChildren(fragment);
+      updateProgress();
+    }
+    function goTo(nextIndex, focus = true) {
+      if (!rater || nextIndex < 0 || nextIndex >= study.items.length) return;
+      index = nextIndex;
+      save();
+      renderItem();
+      if (focus) $('questions').querySelector('input')?.focus({preventScroll: true});
+      if (window.matchMedia('(max-width: 760px)').matches) $('photo-title').scrollIntoView({block: 'start', behavior: 'auto'});
+    }
+    function firstMissing(afterCurrent = false) {
+      const offsets = Array.from({length: study.items.length}, (_, n) => afterCurrent ? (index + n + 1) % study.items.length : n);
+      return offsets.find(n => !complete(study.items[n]));
+    }
+
+    raterSelect.addEventListener('change', () => {
+      const requested = raterSelect.value;
+      if (requested === rater) return;
+      if (rater && !window.confirm(`Switch from ${rater} to ${requested || 'no reviewer'}? This loads a separate draft and never copies answers. Only use your own assigned reviewer ID.`)) {
+        raterSelect.value = rater;
+        return;
+      }
+      save();
+      rater = RATERS.includes(requested) ? requested : '';
+      $('welcome').hidden = !!rater;
+      $('review-content').hidden = !rater;
+      if (!rater) { message(''); return; }
+      load(rater);
+      $('save-note').textContent = storageAvailable ? `Reviewing as ${rater}. Drafts save in this browser.` : 'Browser saving is unavailable. Download a backup before closing.';
+      renderItem();
+    });
+    $('previous').addEventListener('click', () => goTo(index - 1));
+    $('next').addEventListener('click', () => goTo(index + 1));
+    $('incomplete').addEventListener('click', () => {
+      const next = firstMissing(true);
+      if (next !== undefined) goTo(next);
+    });
+    $('independent').addEventListener('change', save);
+    document.addEventListener('keydown', event => {
+      if (!rater || !event.altKey || event.ctrlKey || event.metaKey || $('zoom-dialog').open) return;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        goTo(index + (event.key === 'ArrowLeft' ? -1 : 1));
+      }
+    });
+    $('photo').addEventListener('error', () => message('This photo could not be displayed. Do not guess an answer; ask the coordinator for a working copy of this package.', 'error'));
+    $('zoom').addEventListener('click', () => {
+      $('zoom-photo').src = study.items[index].src;
+      $('zoom-photo').alt = `Enlarged study photo ${index + 1}`;
+      $('zoom-title').textContent = `Photo ${index + 1} · enlarged`;
+      $('zoom-dialog').showModal();
+    });
+    $('close-zoom').addEventListener('click', () => $('zoom-dialog').close());
+
+    function download(content, type, filename) {
+      const url = URL.createObjectURL(new Blob([content], {type}));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+    const csvCell = value => `"${String(value).replaceAll('"', '""')}"`;
+    $('backup').addEventListener('click', () => {
+      if (!rater) return;
+      download(JSON.stringify(draft(), null, 2), 'application/json', `${study.study_id}_${rater}_draft.json`);
+      $('export-status').textContent = 'Draft backup downloaded. This is not the final CSV.';
+    });
+    $('export').addEventListener('click', () => {
+      if (!rater) return;
+      const missing = firstMissing();
+      if (missing !== undefined) {
+        goTo(missing);
+        message('Please answer all three observations for every photo before exporting. The first incomplete photo is now shown.', 'warning');
+        const hazard = HAZARDS.find(h => !labelFor(study.items[missing], h));
+        $('questions').querySelector(`input[name="${hazard}"]`)?.focus();
+        return;
+      }
+      if (!$('independent').checked) {
+        message('Confirm the independent-review declaration before downloading your final CSV.', 'warning');
+        $('independent').focus();
+        return;
+      }
+      const rows = [['study_id', 'rater_id', 'image_id', 'hazard', 'label', 'independent_review']];
+      study.items.forEach(item => HAZARDS.forEach(h => rows.push([study.study_id, rater, item.id, h, labelFor(item, h), 'true'])));
+      const csv = rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+      save();
+      download(csv, 'text/csv;charset=utf-8', `${study.study_id}_${rater}_review.csv`);
+      message('Your final review CSV has been downloaded. Send it to the study coordinator without discussing individual answers with the other reviewers.');
+      $('export-status').textContent = `Downloaded ${study.items.length * HAZARDS.length} labels for ${rater}.`;
+    });
+    window.addEventListener('beforeunload', event => {
+      if (rater && !storageAvailable && Object.keys(answers).length) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
