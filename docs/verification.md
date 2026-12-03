@@ -1687,3 +1687,35 @@ Screenshots: `docs/screenshots/v161_*.png`:
   - real users testing the new screens;
   - checking the area profiles and PPE lists against the site's own requirements (owner to confirm);
   - checking the zone geometry against a verified plot plan.
+
+## v1.7.1 – hi-vis vest removed from the app
+
+A hi-vis vest check was evaluated and rejected by the release gate (specificity 0.58); it was removed from the app because coveralls are mandatory on site.
+
+**What changed (app only).**
+- `shms/config/taxonomy.json`: the `no_hi_vis_vest` hazard type is removed. The app now has 3 AI PPE checks.
+- `shms/config/area_profiles.json`: the "Hi-vis vest (where vehicles operate)" item is removed from BXH and ALS. Seed
+  data follows the profiles.
+- `shms/models.py`: the default area AI checks no longer list the vest; the vest pictogram is removed from `_ppe.html`.
+- AI output: detector suggestions for a type the app does not use are dropped from new reports
+  (`services.create_draft`) and from `/api/detect`. Stored output in older reports is left as recorded; pages and the
+  API hide it (`services.stored_suggestions`), and an old `ai_top_code` is shown as "Retired hazard type".
+- Mock detector: suggests only the three app checks.
+- Migration `0012_remove_vest`: existing vest hazards are re-categorised as `other_condition`. Each gets a
+  `recategorised` audit event that names the old and new type. Vest items are removed from area PPE lists and AI checks.
+  Nothing is deleted; downgrade changes nothing.
+
+**Not changed (evaluation).** `shms/detection/rules.py`, the Ollama prompts, `shms/config/ai_release.json` (release-gate
+record), `evaluation/results/` and `evaluation/data/` still contain the vest, so the evaluation re-runs unchanged.
+
+**Migration check on copies of the local databases** (originals untouched):
+
+| Database (copy) | From revision | Hazards before → after | Vest hazards before → after | `recategorised` events | Areas with a vest item before → after |
+|---|---|---:|---:|---:|---:|
+| `shms.db` | none (pre-Alembic) | 240 → 240 | 14 → 0 | 14 | 4 → 0 |
+| `shms_demo.db` | 0007 | 242 → 242 | 0 → 0 | 0 | 0 → 0 |
+| `shms_demo_v16.db` | 0009 | 210 → 210 | 0 → 0 | 0 | 0 → 0 |
+| `demo/v17.db` | 0011 | 255 → 255 | 0 → 0 | 0 | 2 → 0 |
+
+Tests: `tests/test_v171_no_vest.py`. Existing tests that used the vest as an example PPE type now use gloves; the test
+that listed the app's AI codes now expects three.

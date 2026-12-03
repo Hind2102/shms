@@ -6,7 +6,7 @@ showing site-wide risk on a live dashboard and heat map of a (synthesized) alumi
 
 The AI checks a photo against the PPE that the area requires: **hard hat**, **eye / face protection** (caustic
 splash) and **gloves**. These three passed a release gate on the held-out split of the public, peer-reviewed **SH17**
-dataset; a fourth check, the **hi-vis vest**, was evaluated and *not* released. Every AI suggestion is confirmed by a
+dataset. Coveralls are mandatory on site, so the app has no hi-vis vest check or vest hazard type. Every AI suggestion is confirmed by a
 person, and every closure is verified by someone other than the person who closed it. **Read the evaluation with its
 limits:** on an independent dataset the hard-hat check over-reported violations badly (precision 0.28), and the
 stricter SH17 analysis shows similar weaknesses – see [External validation](#external-validation-and-stricter-checks-phase-2).
@@ -455,8 +455,9 @@ and `summary_subset.md` (the shared 300-photo subset, including the vision-langu
 **Release gate.** `python -m evaluation.release_gate --run yolo_sh17_yolo9e` applies the thresholds in
 `evaluation/release_gate.json` (precision ≥ 0.80, recall ≥ 0.75, specificity ≥ 0.80, p95 ≤ 20 s) and writes
 `shms/config/ai_release.json`; the app only enables approved hazard types. The vest check wrongly flags 42 % of
-the test photos that contain no vest violation (74 of 177), so it is **not released**. The seeded refinery areas require flame-resistant
-coveralls rather than hi-vis vests, so no area requires a vest and the vest is not offered on the report form. The precision/recall
+the test photos that contain no vest violation (74 of 177), so it is **not released**.
+A hi-vis vest check was evaluated and rejected by the release gate (specificity 0.58); it was removed from the app because coveralls are mandatory on site.
+The precision/recall
 targets were set for this evaluation; the proposal's own AI criteria are reporter acceptance (≥ 80 %, monitored
 in the app) and latency (≤ 20 s). The specificity threshold was added after the first test results.
 
