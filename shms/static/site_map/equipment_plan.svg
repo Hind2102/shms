@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941" role="img" aria-labelledby="title desc">
 <title id="title">Alumina refinery primary equipment plan</title>
-<desc id="desc">36 registered equipment items, labelled and aligned with the SHMS report coordinate system. Illustrative, not surveyed. Expand an area in SHMS to select equipment.</desc>
+<desc id="desc">72 registered equipment items, labelled and aligned with the SHMS report coordinate system. Illustrative, not surveyed. Expand an area in SHMS to select equipment.</desc>
 <defs><linearGradient id="tank-metal" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b9d5e5"/></linearGradient>
 <linearGradient id="motor-metal" x2="0" y2="1"><stop stop-color="#6fabc9"/><stop offset="1" stop-color="#376d92"/></linearGradient>
 <linearGradient id="equipment-metal" x2="0" y2="1"><stop stop-color="#f6fafc"/><stop offset="1" stop-color="#d5e2ec"/></linearGradient></defs>
@@ -217,6 +217,150 @@
 <g id="equipment-WTR-PU321" data-equipment-id="WTR-PU321"><title>WTR-PU321 · Water-transfer pump 321</title>
 <g transform="translate(1090 839)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
 <text x="1130" y="844" class="tag pump-tag" text-anchor="start">Pump 321</text>
+</g>
+<g id="equipment-DIG-TK003" data-equipment-id="DIG-TK003"><title>DIG-TK003 · Digestion tank 3</title>
+<g transform="translate(268 489)"><ellipse cx="3" cy="5" rx="16" ry="14" fill="#c4d3df"/><circle r="14" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="9" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-10 0H10M0 -10V10" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="268" y="461" class="tag" text-anchor="middle">TK003</text>
+</g>
+<g id="equipment-DIG-TK004" data-equipment-id="DIG-TK004"><title>DIG-TK004 · Digestion tank 4</title>
+<g transform="translate(268 520)"><ellipse cx="3" cy="5" rx="16" ry="14" fill="#c4d3df"/><circle r="14" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="9" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-10 0H10M0 -10V10" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="268" y="492" class="tag" text-anchor="middle">TK004</text>
+</g>
+<g id="equipment-DIG-TK005" data-equipment-id="DIG-TK005"><title>DIG-TK005 · Digestion tank 5</title>
+<g transform="translate(268 551)"><ellipse cx="3" cy="5" rx="16" ry="14" fill="#c4d3df"/><circle r="14" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="9" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-10 0H10M0 -10V10" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="268" y="523" class="tag" text-anchor="middle">TK005</text>
+</g>
+<g id="equipment-DIG-PU003" data-equipment-id="DIG-PU003"><title>DIG-PU003 · Digestion pump 3</title>
+<g transform="translate(226 705)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
+<text x="226" y="741" class="tag pump-tag" text-anchor="middle">Pump 003</text>
+</g>
+<g id="equipment-DIG-PU004" data-equipment-id="DIG-PU004"><title>DIG-PU004 · Digestion pump 4</title>
+<g transform="translate(226 746)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
+<text x="226" y="782" class="tag pump-tag" text-anchor="middle">Pump 004</text>
+</g>
+<g id="equipment-CLR-TK007" data-equipment-id="CLR-TK007"><title>CLR-TK007 · Clarifier tank 7</title>
+<g transform="translate(500 650)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="500" y="622" class="tag" text-anchor="middle">TK007</text>
+</g>
+<g id="equipment-CLR-TK008" data-equipment-id="CLR-TK008"><title>CLR-TK008 · Clarifier tank 8</title>
+<g transform="translate(600 650)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="600" y="622" class="tag" text-anchor="middle">TK008</text>
+</g>
+<g id="equipment-CLR-PU006" data-equipment-id="CLR-PU006"><title>CLR-PU006 · Clarification pump 6</title>
+<g transform="translate(600 695)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
+<text x="600" y="731" class="tag pump-tag" text-anchor="middle">Pump 006</text>
+</g>
+<g id="equipment-PRC-TK012" data-equipment-id="PRC-TK012"><title>PRC-TK012 · Precipitation tank 12</title>
+<g transform="translate(922 591)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="922" y="563" class="tag" text-anchor="middle">TK012</text>
+</g>
+<g id="equipment-PRC-TK013" data-equipment-id="PRC-TK013"><title>PRC-TK013 · Classification tank 13</title>
+<g transform="translate(1007 606)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1007" y="578" class="tag" text-anchor="middle">TK013</text>
+</g>
+<g id="equipment-PRC-TK014" data-equipment-id="PRC-TK014"><title>PRC-TK014 · Classification tank 14</title>
+<g transform="translate(1057 606)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1057" y="578" class="tag" text-anchor="middle">TK014</text>
+</g>
+<g id="equipment-PRC-PU007" data-equipment-id="PRC-PU007"><title>PRC-PU007 · Precipitation pump 7</title>
+<g transform="translate(737 644)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
+<text x="737" y="680" class="tag pump-tag" text-anchor="middle">Pump 007</text>
+</g>
+<g id="equipment-PRC-PU009" data-equipment-id="PRC-PU009"><title>PRC-PU009 · Precipitation pump 9</title>
+<g transform="translate(859 644)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
+<text x="859" y="680" class="tag pump-tag" text-anchor="middle">Pump 009</text>
+</g>
+<g id="equipment-PRC-PU010" data-equipment-id="PRC-PU010"><title>PRC-PU010 · Precipitation pump 10</title>
+<g transform="translate(922 644)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
+<text x="922" y="680" class="tag pump-tag" text-anchor="middle">Pump 010</text>
+</g>
+<g id="equipment-PRC-PU011" data-equipment-id="PRC-PU011"><title>PRC-PU011 · Precipitation pump 11</title>
+<g transform="translate(1005 644)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
+<text x="1005" y="680" class="tag pump-tag" text-anchor="middle">Pump 011</text>
+</g>
+<g id="equipment-PRC-PU012" data-equipment-id="PRC-PU012"><title>PRC-PU012 · Precipitation pump 12</title>
+<g transform="translate(1059 644)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
+<text x="1059" y="680" class="tag pump-tag" text-anchor="middle">Pump 012</text>
+</g>
+<g id="equipment-HYD-TK015" data-equipment-id="HYD-TK015"><title>HYD-TK015 · Hydrate tank 15</title>
+<g transform="translate(508 746)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="508" y="771" class="tag" text-anchor="middle">TK015</text>
+</g>
+<g id="equipment-HYD-TK016" data-equipment-id="HYD-TK016"><title>HYD-TK016 · Hydrate tank 16</title>
+<g transform="translate(585 746)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="585" y="771" class="tag" text-anchor="middle">TK016</text>
+</g>
+<g id="equipment-HYD-PU015" data-equipment-id="HYD-PU015"><title>HYD-PU015 · Hydrate pump 15</title>
+<g transform="translate(692 767)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
+<text x="692" y="792" class="tag pump-tag" text-anchor="middle">Pump 015</text>
+</g>
+<g id="equipment-HYD-PU016" data-equipment-id="HYD-PU016"><title>HYD-PU016 · Hydrate pump 16</title>
+<g transform="translate(807 767)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
+<text x="807" y="792" class="tag pump-tag" text-anchor="middle">Pump 016</text>
+</g>
+<g id="equipment-PWR-TK017" data-equipment-id="PWR-TK017"><title>PWR-TK017 · Cooling-water tank 17</title>
+<g transform="translate(1469 550)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1469" y="522" class="tag" text-anchor="middle">TK017</text>
+</g>
+<g id="equipment-PWR-PU018" data-equipment-id="PWR-PU018"><title>PWR-PU018 · Cooling-water pump 18</title>
+<g transform="translate(1538 597)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
+<text x="1538" y="633" class="tag pump-tag" text-anchor="middle">Pump 018</text>
+</g>
+<g id="equipment-FLT-TK019" data-equipment-id="FLT-TK019"><title>FLT-TK019 · CCL wash tank 19</title>
+<g transform="translate(980 754)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="980" y="726" class="tag" text-anchor="middle">TK019</text>
+</g>
+<g id="equipment-CAL-PU020" data-equipment-id="CAL-PU020"><title>CAL-PU020 · Calcination pump 20</title>
+<g transform="translate(1224 650)"><rect x="-26" y="-5" width="55" height="21" rx="4" fill="#c0d2df"/><path d="M-30 0H-14M2-18V-8M2-18H16" fill="none" stroke="#557f99" stroke-width="5"/><circle cx="-5" cy="0" r="12" fill="#e3f1f8" stroke="#28607f" stroke-width="2"/><circle cx="-5" cy="0" r="5" fill="#67a1c0"/><rect x="8" y="-9" width="21" height="18" rx="3" fill="url(#motor-metal)" stroke="#28607f" stroke-width="2"/><path d="M13-6V6M18-6V6M23-6V6" stroke="#d4eaf5"/></g>
+<text x="1224" y="686" class="tag pump-tag" text-anchor="middle">Pump 020</text>
+</g>
+<g id="equipment-EVP-TK002" data-equipment-id="EVP-TK002"><title>EVP-TK002 · Evaporation tank 2</title>
+<g transform="translate(994 331)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="994" y="303" class="tag" text-anchor="middle">TK002</text>
+</g>
+<g id="equipment-EVP-TK003" data-equipment-id="EVP-TK003"><title>EVP-TK003 · Evaporation tank 3</title>
+<g transform="translate(1022 331)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1022" y="303" class="tag" text-anchor="middle">TK003</text>
+</g>
+<g id="equipment-EVP-TK004" data-equipment-id="EVP-TK004"><title>EVP-TK004 · Evaporation tank 4</title>
+<g transform="translate(1049 331)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1049" y="303" class="tag" text-anchor="middle">TK004</text>
+</g>
+<g id="equipment-ALS-TK002" data-equipment-id="ALS-TK002"><title>ALS-TK002 · Alumina silo 2</title>
+<g transform="translate(1170 758)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1170" y="730" class="tag" text-anchor="middle">TK002</text>
+</g>
+<g id="equipment-ALS-TK004" data-equipment-id="ALS-TK004"><title>ALS-TK004 · Alumina silo 4</title>
+<g transform="translate(1270 758)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1270" y="730" class="tag" text-anchor="middle">TK004</text>
+</g>
+<g id="equipment-TNK-TK002" data-equipment-id="TNK-TK002"><title>TNK-TK002 · Caustic tank 2</title>
+<g transform="translate(1413 342)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1413" y="314" class="tag" text-anchor="middle">TK002</text>
+</g>
+<g id="equipment-TNK-TK003" data-equipment-id="TNK-TK003"><title>TNK-TK003 · Caustic tank 3</title>
+<g transform="translate(1438 342)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1438" y="314" class="tag" text-anchor="middle">TK003</text>
+</g>
+<g id="equipment-TNK-TK004" data-equipment-id="TNK-TK004"><title>TNK-TK004 · Caustic tank 4</title>
+<g transform="translate(1388 369)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1388" y="341" class="tag" text-anchor="middle">TK004</text>
+</g>
+<g id="equipment-TNK-TK005" data-equipment-id="TNK-TK005"><title>TNK-TK005 · Caustic tank 5</title>
+<g transform="translate(1413 369)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1413" y="341" class="tag" text-anchor="middle">TK005</text>
+</g>
+<g id="equipment-TNK-TK006" data-equipment-id="TNK-TK006"><title>TNK-TK006 · Caustic tank 6</title>
+<g transform="translate(1438 369)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1438" y="341" class="tag" text-anchor="middle">TK006</text>
+</g>
+<g id="equipment-WTR-TK002" data-equipment-id="WTR-TK002"><title>WTR-TK002 · Water basin 2</title>
+<g transform="translate(820 839)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="860" y="844" class="tag" text-anchor="start">TK002</text>
+</g>
+<g id="equipment-WTR-TK003" data-equipment-id="WTR-TK003"><title>WTR-TK003 · Water basin 3</title>
+<g transform="translate(1160 839)"><ellipse cx="3" cy="5" rx="23" ry="21" fill="#c4d3df"/><circle r="21" fill="url(#tank-metal)" stroke="#42637c" stroke-width="2"/><circle r="16" fill="none" stroke="#a0b9cb" stroke-width="1"/><path d="M-17 0H17M0 -17V17" stroke="#89a6ba" stroke-width="1"/><circle r="3" fill="#496b83"/></g>
+<text x="1200" y="844" class="tag" text-anchor="start">TK003</text>
 </g>
 <text x="65" y="920" class="footer" text-anchor="start">All equipment symbols correspond to registered items. Select an area to expand its equipment.</text>
 <text x="1605" y="920" class="footer" text-anchor="end">Not to scale · No route guidance</text>

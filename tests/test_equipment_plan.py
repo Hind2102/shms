@@ -14,6 +14,7 @@ from tests.test_workflow import area, users
 
 def test_generated_equipment_plan_matches_every_registered_location_and_is_reproducible():
     assets = json.loads((CONFIG / "equipment.json").read_text())["assets"]
+    assets += json.loads((CONFIG / "equipment_additions.json").read_text())["assets"]
     config = json.loads((CONFIG / "site_zones.json").read_text())
     actual = OUTPUT.read_text()
     assert render(config, assets) == actual
@@ -87,6 +88,6 @@ def test_map_renders_both_views_area_controls_and_preselected_equipment_reports(
     response = client.get(site_layout.EQUIPMENT_MAP_URL)
     assert response.status_code == 200 and "image/svg+xml" in response.headers["content-type"]
     report = client.get("/report?asset=HYD-PU210").text
-    assert f'href="{site_layout.EQUIPMENT_MAP_URL}"' in report
+    assert f'href="{site_layout.MAP_URL}"' in report  # restored detailed drawing is also used while reporting
     assert 'value="HYD-PU210" data-area="HYD" data-x="508" data-y="767" selected' in report
     assert 'href="/static/site_map/al_taweelah_map.webp"' in report

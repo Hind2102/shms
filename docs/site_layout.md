@@ -1,20 +1,34 @@
-# Site layout — primary equipment workspace (3 December 2026)
+# Site layout — detailed interactive refinery (3 December 2026)
 
-The default base is `shms/static/site_map/equipment_plan.svg`: a scalable plan containing only the 36 registered equipment items, with distinct tank/pump symbols, readable tags, process areas and roads. **Expand an area** or select its outline to zoom and filter the equipment list. Select a tank/pump, then **Report new hazard here** to prefill its equipment ID, area and initial map pin. The form lets the reporter refine the location; no photo recognition or real-world GPS is invented by this interaction.
+The default map is again the owner's unchanged detailed `shms/static/site_map/al_taweelah_map.webp` illustration (1672 × 941). It now has **72 selectable equipment records**: the original 36 plus 36 empty-history additions. The blue/white operations workspace keeps the area zoom, equipment inspector, global search, expanded view and independent report/heat/guidance layers.
 
-The blue/white operations workspace has a separate equipment inspector, search, bounded zoom/pan, an expanded view and independent heat/equipment/report/known-area toggles. Search is intentionally site-wide: typing clears the area filter. **Whole site** resets the area filter and viewport. Equipment counts follow the report filters; the equipment history page includes other dates/statuses. Native equipment links and submitted area filters still work without JavaScript.
+**Expand an area**, filter **Tanks, silos and basins** or **Pumps**, then select a marker or equipment row. Digestion lists **Tank 1, Tank 2, Tank 3, Tank 4, Tank 5** in numeric order. The **Report new hazard here** action prefills the equipment ID, area and initial pin; the reporter can refine the point. Neither this selection nor the diagram claims to recognize equipment from a photograph.
 
-**Illustrated reference** switches to the owner's unchanged `al_taweelah_map.webp` (1672 × 941). Both bases use exactly the same coordinate frame, equipment points and reporting polygons. The vector plan allows more zoom; the raster reference retains the two-screen-pixels-per-source-pixel cap. Pump 210 (`HYD-PU210`) remains at `(508, 767)` and its DEMO-P13 illustration alias remains searchable. These are demonstration associations, not surveyed equipment tags.
+Compact equipment labels appear for the expanded area, or on hover/focus/selection. Their visibility can be toggled. Hit targets shrink in dense groups so that one tank's target does not cover a neighbouring pump. Counts remain based on the report filters. Search is site-wide and clears the area selection; equipment type filtering is retained until changed or **Whole site** is used. Required PPE and process-hazard guidance remain separate from report counts.
 
-Regenerate the vector plan with:
+## Equipment and data preservation
+
+- `config/equipment.json` remains byte-for-byte unchanged: the original 36 IDs, names, coordinates and aliases.
+- `config/equipment_additions.json` supplies 36 additional fictional records and friendly display labels for selected existing assets. Labels are unique within an area, while IDs are unique site-wide. For example, `DIG-TK110` remains its stored ID/name but displays as Tank 1; `DIG-TK003` is the newly selectable Tank 3. Pump 210 keeps `HYD-PU210` and its DEMO-P13 alias.
+- `equipment.all_equipment()` merges both catalogues for reporting, search and history. Explicitly loading the original register is reserved for the deterministic demo seed. Extending the map cannot silently reassign old sample reports to different equipment.
+- The new assets start with **zero reports**. They contribute no heat or risk until a report is confirmed. The source illustration repeats DEMO-P16 at cooling water; `PWR-PU018` deliberately has no printed alias, avoiding confusion with `HYD-PU016`.
+- All new GPS fields remain null and positions are illustrative. There is no real-photo geolocation without surveyed coordinates.
+
+At a fixed seed date (`2026-11-25 12:00`), all **254 sample hazard rows, every database column**, were compared before/after this change and matched exactly. The canonical JSON SHA-256 was `215f1521aff479354748a2ea72f2b106425fbf9377cd369694927cbd56fb6da1`. All 47 protected file fingerprints also matched, covering the original register/image and the tracked evaluation data/results. No images, labels, test splits, predictions or reported precision/recall were changed by this map expansion. A richer map is software functionality, not additional model-validation evidence.
+
+Migration `0014_illustrated_asset_pins` remains the latest migration. It preserves custom pins and assessments when upgrading older databases. This map expansion changes no stored IDs or coordinates and needs no additional migration. Back up an existing database before `alembic upgrade head`.
+
+## Optional simplified plan
+
+The previously generated `equipment_plan.svg` is available as an optional view; it is no longer the default. Both views have the same coordinate frame, polygons and 72 selectable points. Regenerate it from both equipment catalogues with:
 
 ```bash
 python scripts/generate_equipment_plan.py
 ```
 
-This generator reads `config/equipment.json` and `config/site_zones.json`; it writes only the SVG. To expand the register, add a unique equipment ID, type, area and an in-zone position to `equipment.json`, then regenerate and run the tests. New registered assets automatically get map targets, explorer entries and reporting options. The legacy `generate_schematic.py` writes a different coordinate register and must not be used to regenerate this plan.
+The generator writes only the SVG. Add future optional equipment to `equipment_additions.json`, use unique area-qualified IDs, confirm positions inside the relevant polygon, then regenerate and test. Do not edit the original catalogue merely to add map detail: the demo seed intentionally uses that catalogue to preserve its history. The legacy `generate_schematic.py` changes coordinates and must not be used for this map.
 
-Migration `0014_illustrated_asset_pins` is still the latest migration. It moves only equipment-linked pins that exactly equal that asset's former default. Custom pins, timestamps, risk assessments and workflow states are preserved. The primary equipment view introduces **no further coordinate migration**. Back up an existing database before `alembic upgrade head`.
+The detailed image retains a two-screen-pixels-per-source-pixel zoom cap; the optional vector plan has a larger cap. The map is illustrative and not to scale, and offers no route or entry-clearance recommendation.
 
 ## Known area hazards and controls
 
@@ -28,7 +42,7 @@ Real-photo GPS matching requires configured equipment latitude/longitude; all su
 
 ## Verification and preview limits
 
-Python tests check one-to-one SVG/register alignment and deterministic generation, all-area guidance coverage, preselected reporting links, preserved historical coordinates, and a complete spill/closure lifecycle in which known guidance never enters the heat layer. The Node DOM/event harness checks area expansion, global search, equipment selection, guidance switching, layer controls and per-base zoom caps. These are not a browser visual/accessibility audit. Offline pages are generated from real server templates; reporting/filter forms intentionally do not save or submit. Live browser review remains to be completed on the running app.
+Python tests check one-to-one SVG/register alignment, deterministic generation, untouched original metadata and seeded associations, zero-history additions, numeric tank ordering, distinct click targets, and a real HTTP report against a new tank. Earlier tests retain guidance separation and migration coverage. The Node DOM/event harness checks area expansion, global search, tank/pump filtering, equipment selection/labels, guidance switching, layer controls and per-base zoom caps. These are not a browser visual/accessibility audit. Offline pages are generated from real server templates; reporting/filter forms intentionally do not save or submit. Live browser review remains to be completed on the running app.
 
 ## Previous site layout (v1.7.0) — historical record
 

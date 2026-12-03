@@ -5,6 +5,7 @@
   if (!plan) return;
   const workbench = $('map-workbench');
   const search = $('asset-search');
+  const kind = $('asset-kind');
   const results = $('asset-results');
   const selection = $('asset-selection');
   const rows = [...document.querySelectorAll('[data-row]')];
@@ -25,10 +26,11 @@
     $('unit').value = activeArea;
     $('area-focus-summary').hidden = !area;
     $('area-focus-name').textContent = area ? area.dataset.areaName : '';
-    $('map-focus-title').textContent = area ? area.dataset.areaName : 'Primary equipment map';
+    $('map-focus-title').textContent = area ? area.dataset.areaName : 'Detailed refinery map';
     $('map-focus-help').textContent = area ? 'Select equipment to report a new hazard or review its history.' : 'Select an area to enlarge its tanks and pumps.';
     clear.textContent = area ? 'Back to area equipment' : 'All equipment';
     areas.forEach(item => item.classList.toggle('selected', item === area));
+    markers.forEach(item => item.classList.toggle('in-area', item.dataset.area === activeArea));
     const serverDetail = $('unit-detail');
     if (serverDetail) serverDetail.hidden = serverDetail.dataset.areaDetail !== activeArea;
     renderGuidance();
@@ -49,11 +51,12 @@
     const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     let visible = 0;
     rows.forEach(row => {
-      row.hidden = Boolean(activeArea && row.dataset.area !== activeArea) || !terms.every(term => row.dataset.search.includes(term));
+      row.hidden = Boolean(activeArea && row.dataset.area !== activeArea) || Boolean(kind.value && row.dataset.kind !== kind.value) || !terms.every(term => row.dataset.search.includes(term));
       if (!row.hidden) visible++;
     });
     $('asset-result-count').textContent = activeArea ? `${visible} equipment items in this area` : `${visible} of ${rows.length} equipment records`;
     $('asset-empty').hidden = visible !== 0;
+    markers.forEach(marker => { marker.style.display = kind.value && marker.dataset.kind !== kind.value ? 'none' : ''; });
   }
   function clearSelection() {
     selection.hidden = true;
@@ -73,6 +76,7 @@
   }
   function wholeSite() {
     search.value = '';
+    kind.value = '';
     setArea('');
     clearSelection();
     plan.dispatchEvent(new CustomEvent('shms:reset-map'));
@@ -81,6 +85,8 @@
     const marker = markers.find(item => item.dataset.asset === id);
     const card = cards.find(item => item.dataset.detail === id);
     if (!marker || !card) return;
+    if (kind.value && kind.value !== marker.dataset.kind) kind.value = '';
+    filter();
     setArea(marker.dataset.area);
     setMode('equipment');
     cards.forEach(item => { item.hidden = item !== card; });
@@ -111,6 +117,7 @@
   $('whole-site').addEventListener('click', wholeSite);
   clear.addEventListener('click', () => { search.value = ''; clearSelection(); search.focus(); });
   search.addEventListener('input', () => { setArea(''); clearSelection(); });
+  kind.addEventListener('change', clearSelection);
   search.addEventListener('keydown', event => {
     if (event.key === 'Enter') {
       const first = rows.find(row => !row.hidden);
@@ -138,6 +145,7 @@
   $('heat-opacity').addEventListener('input', event => {
     $('heat-layer').setAttribute('opacity', Number(event.target.value) / 100);
   });
+  $('toggle-labels').addEventListener('change', event => workbench.classList.toggle('show-equipment-labels', event.target.checked));
   $('map-base').addEventListener('change', event => {
     const equipment = event.target.value === 'equipment';
     $('equipment-base').style.display = equipment ? '' : 'none';
@@ -158,6 +166,7 @@
   });
   // Server-rendered deep links retain filters and no-JavaScript fallback pages.
   const params = new URLSearchParams(window.location.search);
-  if (params.get('unit')) focusArea(params.get('unit'));
+  const initialArea = params.get('unit') || $('unit').value;
+  if (initialArea) focusArea(initialArea);
   if (params.get('asset')) selectAsset(params.get('asset'));
 })();

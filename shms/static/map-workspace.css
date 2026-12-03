@@ -105,3 +105,11 @@
 .guidance-detail h2 { font-size:1.125rem; margin:0 0 14px; }
 .guidance-detail .btn { white-space:normal; font-size:.875rem; margin:12px 0 4px; }
 @media (max-width:800px) { .map-view-bar { padding:10px 12px; } .map-view-bar > span { width:100%; margin:0; } }
+
+/* Original detailed illustration: compact overlays keep the drawn equipment visible. */
+.equipment-label { display:none; pointer-events:none; }
+.equipment-label rect { fill:#fff; stroke:#3b6f99; stroke-width:1; }
+.equipment-label text { font:700 10px Arial,sans-serif; fill:#164b75; text-anchor:middle; }
+.show-equipment-labels .equipment-link.in-area .equipment-label,.equipment-link:hover .equipment-label,.equipment-link:focus .equipment-label,.equipment-link.selected .equipment-label { display:block; }
+.workspace .map-inspector #asset-kind { font-size:.8125rem; min-height:40px; padding:8px 10px; margin:4px 0 10px; }
+.map-workspace .equipment-link.selected .equipment-dot { r:5; }

@@ -57,7 +57,7 @@ flowchart LR
 | `web/pages.py`, `templates/` | HTML pages; no business rules | HTTP form posts → service calls |
 | `web/api.py` | JSON API for scripts and tests | `POST /api/hazards`, `/confirm`, `/close`, `GET /api/dashboard`, `POST /api/detect` |
 | `services.py` | Workflow (draft, open, planned, pending verification, closed; reject and reopen), permissions, routing to Area Owner, alerts, dashboard figures | Plain Python functions taking a DB session |
-| `site_layout.py`, `equipment.py`, `report_context.py` | Synthetic zone geometry, equipment register and related cases; photo GPS matching only to configured coordinates; editable capture context with original evidence preserved | JSON configuration and SQLAlchemy; no route recommendation |
+| `site_layout.py`, `equipment.py`, `report_context.py` | Synthetic zone geometry, original plus additive equipment catalogues and related cases; photo GPS matching only to configured coordinates; editable capture context with original evidence preserved | JSON configuration and SQLAlchemy; no route recommendation |
 | `risk.py` | Consequence × likelihood scoring on the ADOSH-SF v4.0 matrix (Tables 1–3); human-assessed likelihood; separately displayed equipment recurrence; alert reason (High/Extreme band or consequence ≥ 4); hierarchy of controls | Pure functions; definitions in `config/risk_matrix.json`, source in [risk_matrix_source.md](risk_matrix_source.md) |
 | `area_profiles.py` | Conditional known area hazards and controls, separate from database reports and heat weights | Read-only JSON profiles; no inference or risk calculation |
 | `taxonomy.py` | Hazard categories; marks the AI-evaluated subset | `config/taxonomy.json` |

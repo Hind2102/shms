@@ -169,6 +169,7 @@ def render(config: dict, assets: list[dict]) -> str:
 def main() -> None:
     config = json.loads((CONFIG / "site_zones.json").read_text())
     assets = json.loads((CONFIG / "equipment.json").read_text())["assets"]
+    assets += json.loads((CONFIG / "equipment_additions.json").read_text())["assets"]
     OUTPUT.write_text(render(config, assets))
     print(f"Created {OUTPUT.relative_to(ROOT)} from {len(assets)} unchanged equipment records")
 

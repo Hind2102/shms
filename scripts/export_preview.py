@@ -59,8 +59,12 @@ def export(out: Path) -> None:
             routes = {
                 "/": "index.html",
                 "/site": "map.html",
+                "/site?unit=DIG": "map-digestion.html",
                 "/equipment/HYD-PU210": "pump210.html",
+                "/equipment/DIG-TK003": "tank3.html",
                 "/report": "report.html",
+                "/report?asset=DIG-TK003": "report-tank3.html",
+                "/report?asset=HYD-PU210": "report-pump210.html",
                 "/hazards": "register.html",
                 "/dashboard": "dashboard.html",
                 "/matrix": "matrix.html",
@@ -91,7 +95,7 @@ def export(out: Path) -> None:
 
                 def link(match):
                     target = html.unescape(match.group(1))
-                    return f'href="{routes.get(urlsplit(target).path, "#")}"'
+                    return f'href="{routes.get(target, routes.get(urlsplit(target).path, "#"))}"'
 
                 page = re.sub(r'href="(/[^\"]*)"', link, page)
                 notice = (

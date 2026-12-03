@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from .models import Hazard, Status
 from .settings import PACKAGE_DIR
 
 REGISTER = PACKAGE_DIR / "config" / "equipment.json"
+ADDITIONS = PACKAGE_DIR / "config" / "equipment_additions.json"
 
 
 @dataclass(frozen=True)
@@ -34,12 +36,38 @@ class Equipment:
     gps_radius_m: float = 25
     aliases: tuple[str, ...] = ()
     map_label: str | None = None
+    map_name: str | None = None
+
+    @property
+    def label(self) -> str:
+        """Friendly display name; the stable equipment ID and historical name never change."""
+        return self.map_name or self.name
+
+    @property
+    def short_label(self) -> str:
+        if self.map_label and self.kind in ("tank", "pump"):
+            code = self.map_label.removeprefix("DEMO-")
+            return code[0] + str(int(code[1:]))
+        if self.map_name and self.map_name.split()[-1].isdigit():
+            return self.map_name[0] + self.map_name.split()[-1]
+        return self.id.split("-", 1)[-1]
 
 
 def all_equipment(path: Path | None = None) -> dict[str, Equipment]:
+    """Default: all selectable assets. An explicit file loads only that register (frozen demo seed)."""
     data = json.loads((path or REGISTER).read_text())
+    labels = {}
+    if path is None:
+        extra = json.loads(ADDITIONS.read_text())
+        labels = extra["display_labels"]
+        unknown = set(labels) - {row["id"] for row in data["assets"]}
+        if unknown:
+            raise ValueError(f"Display labels refer to unknown equipment: {sorted(unknown)}")
+        data["assets"].extend(extra["assets"])
     out = {}
     for row in data["assets"]:
+        if row["id"] in labels:
+            row = {**row, "map_name": labels[row["id"]]}
         item = Equipment(**{**row, "aliases": tuple(row.get("aliases", []))})
         if item.id in out:
             raise ValueError(f"Duplicate equipment ID: {item.id}")
@@ -95,13 +123,28 @@ def overview(db: Session, hazards: list[Hazard] | None = None) -> list[dict]:
     """Counts are distinct report IDs, not incident probabilities or an inferred root cause."""
     rows = list(db.scalars(select(Hazard).where(Hazard.status != Status.DRAFT))) if hazards is None else hazards
     result = []
-    for asset in all_equipment().values():
+    assets = all_equipment()
+    for asset in assets.values():
         cases = [h for h in rows if h.equipment_id == asset.id]
         active = [h for h in cases if h.status != Status.CLOSED]
         highest = max(active, key=lambda h: h.risk_score or 0, default=None)
         result.append(
             {
                 **asdict(asset),
+                "label": asset.label,
+                "short_label": asset.short_label,
+                # Dense tank/pump groups need non-overlapping selection targets.
+                "hit_radius": min(
+                    23,
+                    min(
+                        (
+                            math.hypot(asset.x - other.x, asset.y - other.y) * 0.44
+                            for other in assets.values()
+                            if other.id != asset.id
+                        ),
+                        default=23,
+                    ),
+                ),
                 "count": len(cases),
                 "active": len(active),
                 "highest": highest.risk_level if highest else None,
@@ -109,4 +152,12 @@ def overview(db: Session, hazards: list[Hazard] | None = None) -> list[dict]:
                 "repeated": len(cases) >= 2,
             }
         )
-    return sorted(result, key=lambda a: (-a["active"], -a["count"], a["id"]))
+    # Stable area/type/numeric label order makes Tank 1, 2, 3... easy to find.
+    return sorted(
+        result,
+        key=lambda a: (
+            a["area_code"],
+            {"tank": 0, "pump": 1, "equipment": 2}[a["kind"]],
+            [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", a["label"].lower())],
+        ),
+    )

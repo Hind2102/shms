@@ -21,8 +21,10 @@ def test_illustration_labels_are_unique_aliases_and_match_the_frozen_asset_point
     assert len(set(labels)) == len(labels)
     assert site_layout.MAP_URL == "/static/site_map/al_taweelah_map.webp"
     assert assets["HYD-PU210"].map_label == "DEMO-P13"
+    assert set(MIGRATION.POSITIONS) == set(equipment.all_equipment(equipment.REGISTER))
     for key, asset in assets.items():
-        assert MIGRATION.POSITIONS[key][1] == (asset.x, asset.y)
+        if key in MIGRATION.POSITIONS:  # new empty-history assets do not require a migration
+            assert MIGRATION.POSITIONS[key][1] == (asset.x, asset.y)
         assert site_layout.REPORTING[asset.area_code].contains(asset.x, asset.y)
         if asset.map_label:
             assert asset.map_label in asset.aliases

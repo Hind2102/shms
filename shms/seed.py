@@ -443,9 +443,10 @@ def seed(db: Session, n_history: int = N_HISTORY, now: datetime | None = None, r
         _profile_history(db, random.Random(rng_seed + 1), areas, reporters, supervisor, now)
     _place_pins(db, random.Random(rng_seed + 2))
     # Explicitly synthetic equipment associations; existing databases are never silently reassigned.
-    from .equipment import all_equipment
+    from .equipment import REGISTER, all_equipment
 
-    assets = all_equipment()
+    # Freeze the original 36 associations: map additions must not redistribute demo history.
+    assets = all_equipment(REGISTER)
     by_area = {a.code: [v for v in assets.values() if v.area_code == a.code] for a in areas}
     for h in db.scalars(select(Hazard).order_by(Hazard.id)):
         choices = by_area.get(h.area.code, [])

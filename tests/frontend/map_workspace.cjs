@@ -16,12 +16,12 @@ class Element {
   focus() { this.focused = true; }
   scrollIntoView() { this.scrolled = true; }
 }
-const ids = ['plan','map-workbench','asset-search','asset-results','asset-selection','clear-asset','expand-map','asset-result-count','asset-empty','toggle-equipment','equipment-layer','toggle-heat','toggle-pins','heat-opacity','heat-layer','zoom-level','unit','whole-site','map-base','equipment-base','illustration-base','map-focus-title','map-focus-help','area-focus-summary','area-focus-name','equipment-explorer','guidance-explorer','explorer-title','guidance-area-list','show-area-controls','toggle-known','known-area-layer'];
+const ids = ['plan','map-workbench','asset-search','asset-results','asset-selection','clear-asset','expand-map','asset-result-count','asset-empty','toggle-equipment','equipment-layer','toggle-heat','toggle-pins','heat-opacity','heat-layer','zoom-level','unit','whole-site','map-base','equipment-base','illustration-base','map-focus-title','map-focus-help','area-focus-summary','area-focus-name','equipment-explorer','guidance-explorer','explorer-title','guidance-area-list','show-area-controls','toggle-known','known-area-layer','asset-kind','toggle-labels'];
 const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
-const assets = [{id:'HYD-PU210',area:'HYD',x:508,y:767,search:'hyd-pu210 pump 210 hydrate filtration demo-p13'}, {id:'DIG-TK110',area:'DIG',x:268,y:425,search:'dig-tk110 digestion vessel 110 demo-t01'}];
-const markers = assets.map(a => new Element({asset:a.id,area:a.area,x:String(a.x),y:String(a.y)}));
+const assets = [{id:'HYD-PU210',area:'HYD',kind:'pump',x:508,y:767,search:'hyd-pu210 pump 210 hydrate filtration demo-p13'}, {id:'DIG-TK110',area:'DIG',kind:'tank',x:268,y:425,search:'dig-tk110 digestion vessel 110 demo-t01'}];
+const markers = assets.map(a => new Element({asset:a.id,area:a.area,kind:a.kind,x:String(a.x),y:String(a.y)}));
 const links = assets.map(a => new Element({asset:a.id}));
-const rows = assets.map(a => new Element({row:a.id,area:a.area,search:a.search}));
+const rows = assets.map(a => new Element({row:a.id,area:a.area,kind:a.kind,search:a.search}));
 const cards = assets.map(a => new Element({detail:a.id}));
 const pins = new Element();
 const areas = [new Element({focusArea:'HYD',areaName:'Hydrate filtration',x:'434',y:'710',w:'500',h:'85'}),new Element({focusArea:'DIG',areaName:'Digestion',x:'92',y:'300',w:'315',h:'487'})];
@@ -32,7 +32,7 @@ const modes = ['equipment','guidance'].map(inspectorMode => new Element({inspect
 const zoomButtons = ['in','out','reset'].map(zoom => new Element({zoom}));
 const plan = elements.plan;
 plan.viewBox = {baseVal:{x:0,y:64,width:1672,height:877}}; plan.clientWidth = 850;
-plan.dataset.maxZoomPx = '4';
+plan.dataset.maxZoomPx = '2';
 plan.querySelectorAll = () => markers;
 const document = new Element(); document.body = new Element();
 document.getElementById = id => elements[id];
@@ -84,7 +84,21 @@ elements.unit.value='HYD'; elements.unit.fire('change'); assert(!rows[0].hidden 
 elements['asset-search'].value='digestion'; elements['asset-search'].fire('input');
 assert.equal(elements.unit.value,''); assert(rows[0].hidden && !rows[1].hidden);
 elements['asset-search'].fire('keydown',{key:'Enter'}); assert(!cards[1].hidden);
-// Both bases share the coordinate frame, but the raster has a stricter zoom cap.
+// Tank/pump selection filters don't touch the report/heat layers.
+elements['whole-site'].fire('click');
+elements['asset-kind'].value='tank'; elements['asset-kind'].fire('change');
+assert(rows[0].hidden && !rows[1].hidden); assert.equal(markers[0].style.display,'none');
+elements['asset-search'].value='digestion'; elements['asset-search'].fire('input');
+assert(rows[0].hidden && !rows[1].hidden);
+links[0].fire('click'); assert.equal(elements['asset-kind'].value,''); assert(!cards[0].hidden);
+assert(markers[0].classList.contains('in-area') && !markers[1].classList.contains('in-area'));
+elements['toggle-labels'].checked=false; elements['toggle-labels'].fire('change');
+assert(!elements['map-workbench'].classList.contains('show-equipment-labels'));
+elements['toggle-labels'].checked=true; elements['toggle-labels'].fire('change');
+assert(elements['map-workbench'].classList.contains('show-equipment-labels'));
+// Detailed illustration is the default; the optional vector has a different zoom cap.
+assert.equal(plan.dataset.maxZoomPx,'2');
+elements['map-base'].value='equipment'; elements['map-base'].fire('change');
 for(let i=0;i<20;i++) zoomButtons[0].fire('click');
 assert.equal(Number(plan.attrs.viewBox.split(' ')[2]),850/4);
 elements['map-base'].value='illustration'; elements['map-base'].fire('change');
