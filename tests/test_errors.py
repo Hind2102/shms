@@ -4,7 +4,7 @@ import logging
 
 from fastapi.testclient import TestClient
 
-from shms import services
+from shms import operations, services
 from tests.conftest import BrowserClient, login
 from tests.test_api import SUPERVISOR, h
 
@@ -16,9 +16,9 @@ def test_unexpected_error_shows_generic_page_and_logs_details(app, monkeypatch, 
     def boom(*a, **k):
         raise RuntimeError("secret internal detail")
 
-    monkeypatch.setattr(services, "dashboard", boom)
+    monkeypatch.setattr(operations, "compute", boom)
     with caplog.at_level(logging.ERROR, logger="shms"):
-        r = c.get("/dashboard")  # the page that uses services.dashboard
+        r = c.get("/dashboard")  # the shared overview now calls operations.compute
     assert r.status_code == 500
     assert "secret internal detail" not in r.text and "Traceback" not in r.text
     assert "Something went wrong" in r.text

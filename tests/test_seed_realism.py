@@ -21,12 +21,12 @@ def history():
         yield [h for h in s.scalars(select(Hazard)) if h.status != Status.DRAFT]
 
 
-def test_band_distribution_is_realistic(history):
-    share = {k: v / len(history) for k, v in Counter(h.risk_level for h in history).items()}
-    assert 0.30 <= share.get("Low", 0) <= 0.40
-    assert 0.30 <= share.get("Moderate", 0) <= 0.40
-    assert 0.15 <= share.get("High", 0) <= 0.25
-    assert share.get("Extreme", 0) <= 0.08
+def test_demo_exercises_all_bands_and_labels_synthetic_assessments(history):
+    # Fixed percentage targets were not empirical evidence of realism. v1.8 uses
+    # explicit synthetic assessments; coverage and provenance are the contract.
+    assert {h.risk_level for h in history} == {"Low", "Moderate", "High", "Extreme"}
+    assert all(h.risk_basis == "synthetic_assessed" for h in history)
+    assert all(h.assessment_note and h.equipment_id for h in history)
 
 
 def test_scores_follow_the_v140_rules(history):

@@ -10,7 +10,9 @@ from tests.test_api import OWNER_DIG, REPORTER, SUPERVISOR, create, h
 def _open_hazard(client) -> int:
     hz = create(client).json()
     r = client.post(
-        f"/api/hazards/{hz['id']}/confirm", headers=h(REPORTER), json={"category_code": "no_hard_hat", "consequence": 3}
+        f"/api/hazards/{hz['id']}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     assert r.json()["status"] == "open"
     return hz["id"]

@@ -1,0 +1,60 @@
+// Pure chart renderers: exact counts, escaping, empty and single-interval cases.
+const assert = require('node:assert/strict');
+const {escape,barMarkup,trendMarkup} = require('../../shms/static/operations.js');
+assert.equal(escape('<script>"&\''), '&lt;script&gt;&quot;&amp;&#39;');
+assert.match(barMarkup([]), /No matching records/);
+assert.match(barMarkup([{label:'A',n:5},{label:'B',n:10}]), /width:50%/);
+assert.match(barMarkup([{label:'<script>',n:0,color:'red;evil()'}]), /&lt;script&gt;/);
+assert(!barMarkup([{label:'X',n:1,color:'red;evil()'}]).includes('evil'));
+assert.match(barMarkup([{name:'Digestion',code:'DIG',high:4}], 'high', 'area'), /data-filter-area="DIG"/);
+assert.match(barMarkup([{label:'Pump 210',id:'HYD-PU210',n:2}]), /href="\/equipment\/HYD-PU210"/);
+for(const rows of [[],[{label:'Dec 2026',reported:0,verified:0}],[{label:'Dec',reported:5,verified:2},{label:'Jan',reported:0,verified:3}]]) {
+ const svg=trendMarkup(rows);assert(!/NaN|Infinity/.test(svg));
+}
+console.log('PASS: chart values/scales, empty and single-interval trends, filter links and HTML escaping.');
+
+// Event harness for the map workspace. This is not browser/layout verification.
+const fs=require('node:fs'),vm=require('node:vm');
+class El {
+ constructor(data={}){this.dataset=data;this.attrs={};this.handlers={};this.hidden=false;this.style={};this.value='';this.checked=true;this.innerHTML='';const classes=new Set();this.classList={add:c=>classes.add(c),remove:c=>classes.delete(c),contains:c=>classes.has(c),toggle:(c,on)=>{on??=!classes.has(c);on?classes.add(c):classes.delete(c);return on;}};}
+ addEventListener(type,fn){(this.handlers[type]??=[]).push(fn);}
+ fire(type,props={}){const e={target:this,button:0,preventDefault(){this.prevented=true;},...props};for(const fn of this.handlers[type]||[])fn(e);return e;}
+ setAttribute(k,v){this.attrs[k]=String(v);}getAttribute(k){return this.attrs[k];}
+ toggleAttribute(k,on){if(on)this.attrs[k]='';else delete this.attrs[k];}
+ focus(){this.focused=true;}querySelector(){return close;}closest(){return null;}
+}
+const ids=['ops-data','overview-filters','ops-plan','ops-asset-detail','ops-start','ops-end','ops-period','ops-map-mode','ops-map-mode-value','ops-zone-toggle','ops-heat-toggle','ops-known-toggle','ops-zones','ops-heat','ops-known','ops-known-detail','ops-opacity','ops-search','ops-kind','ops-no-match','ops-expand'];
+const elements=Object.fromEntries(ids.map(id=>[id,new El()]));
+const asset={id:'HYD-PU210',tag:'P13',label:'Pump 210',area_code:'HYD',x:508,y:767,display_x:512,display_y:762,count:1,active:1,level:'Moderate',cases:[{id:101,level:'Moderate',state:'open',overdue:false}]};
+elements['ops-data'].textContent=JSON.stringify({map:{assets:[asset]},charts:{trend:[{label:'Dec',reported:1,verified:0}],areas:[],categories:[]}});
+const marker=new El({mapAsset:asset.id}),row=new El({listAsset:asset.id,search:'hyd-pu210 pump 210 p13',kind:'pump'}),guide=new El({areaGuide:'HYD'}),card=new El(),close=new El(),buttons=['in','out','reset'].map(opsZoom=>new El({opsZoom}));
+const charts=['trend','areas','categories'].map(chart=>new El({chart}));
+const fields={area:new El(),category:new El()};let submissions=0;
+elements['overview-filters'].elements={namedItem:name=>fields[name]};elements['overview-filters'].requestSubmit=()=>submissions++;
+elements['ops-plan'].dataset.baseBox='0 64 1672 847';elements['ops-plan'].closest=()=>card;
+const document=new El();document.body=new El();document.getElementById=id=>elements[id];
+document.querySelectorAll=selector=>({'[data-map-asset]':[marker],'[data-list-asset]':[row],'.ops-asset,.ops-asset-row':[marker,row],'[data-area-guide]':[guide],'[data-ops-zoom]':buttons,'[data-chart]':charts}[selector]||[]);
+const window=new El();
+vm.runInNewContext(fs.readFileSync(require.resolve('../../shms/static/operations.js'),'utf8'),{document,window,Map,Number,JSON,Array,Math,encodeURIComponent,setTimeout});
+function click(el,selector){document.fire('click',{target:{closest:s=>s===selector?el:null}});}
+click(row,'[data-map-asset],[data-list-asset],[data-tag-asset]');
+assert(!elements['ops-asset-detail'].hidden);assert(marker.classList.contains('selected'));
+assert.match(elements['ops-asset-detail'].innerHTML,/\/report\?asset=HYD-PU210/);
+assert.match(elements['ops-asset-detail'].innerHTML,/\/equipment\/HYD-PU210/);
+assert.equal(Number(elements['ops-plan'].attrs.viewBox.split(' ')[2]),650);
+close.fire('click');assert(elements['ops-asset-detail'].hidden);
+elements['ops-search'].value='missing';elements['ops-search'].fire('input');assert(row.hidden&&!elements['ops-no-match'].hidden);
+elements['ops-search'].value='PUMP';elements['ops-search'].fire('input');assert(!row.hidden);
+elements['ops-kind'].value='tank';elements['ops-kind'].fire('change');assert(row.hidden);
+elements['ops-known-toggle'].checked=false;elements['ops-known-toggle'].fire('change');assert('hidden' in elements['ops-known'].attrs);
+elements['ops-known-toggle'].checked=true;elements['ops-known-toggle'].fire('change');assert(!('hidden' in elements['ops-known'].attrs));
+elements['ops-opacity'].value='35';elements['ops-opacity'].fire('input');assert.equal(elements['ops-heat'].attrs.opacity,'0.35');
+elements['ops-start'].fire('change');assert.equal(elements['ops-period'].value,'custom');
+elements['ops-map-mode'].value='reported';elements['ops-map-mode'].fire('change');assert.equal(elements['ops-map-mode-value'].value,'reported');assert.equal(submissions,1);
+click(new El({filterArea:'DIG'}),'[data-area-focus],[data-filter-area]');assert.equal(fields.area.value,'DIG');assert.equal(submissions,2);
+click(new El({filterCategory:'floor_liquid'}),'[data-filter-category]');assert.equal(fields.category.value,'floor_liquid');assert.equal(submissions,3);
+elements['ops-expand'].fire('click');assert(card.classList.contains('is-expanded'));assert.equal(elements['ops-expand'].attrs['aria-expanded'],'true');
+document.fire('keydown',{key:'Escape'});assert(!card.classList.contains('is-expanded'));assert(elements['ops-expand'].focused);
+buttons[2].fire('click');assert.equal(elements['ops-plan'].attrs.viewBox,'0 64 1672 847');
+assert.match(charts[0].innerHTML,/Reports received/);
+console.log('PASS: equipment selection/prefill, search/type filtering, SVG layers, shared date/area/category submission, expansion and keyboard reset.');

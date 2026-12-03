@@ -32,16 +32,42 @@ def _owner(db, hz):
 def test_close_requires_a_control_type_from_the_hierarchy(empty_db):
     hz = report(empty_db)
     with pytest.raises(WorkflowError, match="hierarchy of controls"):
-        services.close(empty_db, hz, _owner(empty_db, hz), "Done", residual_consequence=1)
+        services.close(
+            empty_db,
+            hz,
+            _owner(empty_db, hz),
+            "Done",
+            residual_consequence=1,
+            residual_likelihood=1,
+            closure_evidence_note="Test inspection evidence",
+        )
     with pytest.raises(WorkflowError, match="hierarchy of controls"):
-        services.close(empty_db, hz, _owner(empty_db, hz), "Done", control_type="hope", residual_consequence=1)
+        services.close(
+            empty_db,
+            hz,
+            _owner(empty_db, hz),
+            "Done",
+            control_type="hope",
+            residual_consequence=1,
+            residual_likelihood=1,
+            closure_evidence_note="Test inspection evidence",
+        )
     assert hz.status == Status.OPEN and hz.control_type is None
 
 
 @pytest.mark.parametrize("code", ["elimination", "substitution", "engineering", "procedural", "ppe"])
 def test_each_control_type_is_stored_and_written_to_the_audit_trail(empty_db, code):
     hz = report(empty_db)
-    services.close(empty_db, hz, _owner(empty_db, hz), "Done", control_type=code, residual_consequence=1)
+    services.close(
+        empty_db,
+        hz,
+        _owner(empty_db, hz),
+        "Done",
+        control_type=code,
+        residual_consequence=1,
+        residual_likelihood=1,
+        closure_evidence_note="Test inspection evidence",
+    )
     assert hz.control_type == code
     assert f"control: {risk.control_types()[code]['name']}" in hz.events[-1].note
 
@@ -63,11 +89,20 @@ def test_reject_clears_the_control_type_and_residual_risk(empty_db):
 # ---------------------------------------------------------------- b) residual risk
 
 
-def test_residual_risk_is_residual_consequence_times_likelihood(empty_db):
+def test_residual_risk_uses_separately_assessed_likelihood(empty_db):
     report(empty_db, code="no_eye_protection")
-    hz = report(empty_db, code="no_eye_protection", consequence=4)  # 4 x 2 = 8 High
+    hz = report(empty_db, code="no_eye_protection", consequence=4, likelihood=2)  # assessed 4 x 2 = 8 High
     assert (hz.risk_score, hz.risk_level) == (8, "High")
-    services.close(empty_db, hz, _owner(empty_db, hz), "Barrier", control_type="engineering", residual_consequence=2)
+    services.close(
+        empty_db,
+        hz,
+        _owner(empty_db, hz),
+        "Barrier",
+        control_type="engineering",
+        residual_consequence=2,
+        residual_likelihood=2,
+        closure_evidence_note="Test inspection evidence",
+    )
     assert (hz.residual_consequence, hz.residual_score, hz.residual_level) == (2, 4, "Moderate")
     assert "residual risk C2 x L2 = 4 (Moderate), was 8 (High)" in hz.events[-1].note
 
@@ -76,14 +111,29 @@ def test_residual_risk_is_residual_consequence_times_likelihood(empty_db):
 def test_residual_consequence_is_required_and_1_to_5(empty_db, bad):
     hz = report(empty_db)
     with pytest.raises(WorkflowError, match="residual consequence"):
-        services.close(empty_db, hz, _owner(empty_db, hz), "Done", control_type="ppe", residual_consequence=bad)
+        services.close(
+            empty_db,
+            hz,
+            _owner(empty_db, hz),
+            "Done",
+            control_type="ppe",
+            residual_consequence=bad,
+            residual_likelihood=1,
+            closure_evidence_note="Test inspection evidence",
+        )
 
 
 def test_fixed_on_the_spot_also_records_control_and_residual_risk(empty_db):
     with pytest.raises(WorkflowError, match="hierarchy of controls"):
         report(empty_db, fixed_on_spot=True, closure_action="Issued hard hat")
     hz = report(
-        empty_db, fixed_on_spot=True, closure_action="Issued hard hat", control_type="ppe", residual_consequence=1
+        empty_db,
+        fixed_on_spot=True,
+        closure_action="Issued hard hat",
+        control_type="ppe",
+        residual_consequence=1,
+        residual_likelihood=1,
+        closure_evidence_note="Test inspection evidence",
     )
     assert hz.status == Status.PENDING_VERIFICATION and hz.control_type == "ppe" and hz.residual_level == "Low"
 
@@ -91,11 +141,19 @@ def test_fixed_on_the_spot_also_records_control_and_residual_risk(empty_db):
 def test_api_close_needs_control_type_and_returns_residual_risk(client):
     hid = create(client).json()["id"]
     client.post(
-        f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_hard_hat", "consequence": 3}
+        f"/api/hazards/{hid}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     r = client.post(f"/api/hazards/{hid}/close", headers=h(OWNER_DIG), json={"action": "Hard hat issued"})
     assert r.status_code == 422 and "hierarchy of controls" in r.json()["detail"]
-    body = {"action": "Hard hat issued", "control_type": "ppe", "residual_consequence": 1}
+    body = {
+        "action": "Hard hat issued",
+        "control_type": "ppe",
+        "residual_consequence": 1,
+        "residual_likelihood": 1,
+        "closure_evidence_note": "Test inspection evidence",
+    }
     j = client.post(f"/api/hazards/{hid}/close", headers=h(OWNER_DIG), json=body).json()
     assert j["control_type"] == "ppe" and j["residual_consequence"] == 1
     assert j["residual_score"] == j["likelihood"] and j["residual_level"] == risk.band_for(j["likelihood"]).level
@@ -104,7 +162,9 @@ def test_api_close_needs_control_type_and_returns_residual_risk(client):
 def test_close_form_shows_hierarchy_and_residual_and_refuses_without_them(client):
     hid = create(client).json()["id"]
     client.post(
-        f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_hard_hat", "consequence": 3}
+        f"/api/hazards/{hid}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     login(client, OWNER_DIG)
     page = client.get(f"/hazards/{hid}").text
@@ -113,7 +173,14 @@ def test_close_form_shows_hierarchy_and_residual_and_refuses_without_them(client
     r = client.post(f"/hazards/{hid}/close", data={"action": "Done"}, follow_redirects=False)
     assert r.status_code == 303 and "error=" in r.headers["location"]
     r = client.post(
-        f"/hazards/{hid}/close", data={"action": "Done", "control_type": "ppe", "residual_consequence": "1"}
+        f"/hazards/{hid}/close",
+        data={
+            "action": "Done",
+            "control_type": "ppe",
+            "residual_consequence": "1",
+            "residual_likelihood": 1,
+            "closure_evidence_note": "Test inspection evidence",
+        },
     )
     assert r.status_code == 200 and "PPE (last resort)" in r.text
 
@@ -121,9 +188,17 @@ def test_close_form_shows_hierarchy_and_residual_and_refuses_without_them(client
 def test_verifier_sees_original_and_residual_risk(client):
     hid = create(client).json()["id"]
     client.post(
-        f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_hard_hat", "consequence": 3}
+        f"/api/hazards/{hid}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
-    body = {"action": "Hard hat issued", "control_type": "ppe", "residual_consequence": 1}
+    body = {
+        "action": "Hard hat issued",
+        "control_type": "ppe",
+        "residual_consequence": 1,
+        "residual_likelihood": 1,
+        "closure_evidence_note": "Test inspection evidence",
+    }
     client.post(f"/api/hazards/{hid}/close", headers=h(OWNER_DIG), json=body)
     login(client, SUPERVISOR)
     page = client.get(f"/hazards/{hid}").text
@@ -153,7 +228,7 @@ def test_consequence_3_in_a_moderate_band_does_not_alert(empty_db):
 def test_high_band_alert_says_why(empty_db):
     report(empty_db, code="no_gloves", consequence=3)
     report(empty_db, code="no_gloves", consequence=3)
-    hz = report(empty_db, code="no_gloves", consequence=3)  # 3 x 3 = 9 High
+    hz = report(empty_db, code="no_gloves", consequence=3, likelihood=3)  # assessed 3 x 3 = 9 High
     msg = empty_db.scalars(select(Notification).where(Notification.hazard_id == hz.id)).first().message
     assert "Alerted because: High risk" in msg
 
@@ -166,7 +241,16 @@ def test_manager_sees_closure_share_by_control_type_with_its_denominator(empty_d
     now = utcnow()
     for code in ("engineering", "ppe", "ppe"):
         hz = report(empty_db)
-        services.close(empty_db, hz, _owner(empty_db, hz), "Done", control_type=code, residual_consequence=1)
+        services.close(
+            empty_db,
+            hz,
+            _owner(empty_db, hz),
+            "Done",
+            control_type=code,
+            residual_consequence=1,
+            residual_likelihood=1,
+            closure_evidence_note="Test inspection evidence",
+        )
         services.verify(empty_db, hz, sup, "ok")
     legacy = report(empty_db)
     services.close(empty_db, legacy, _owner(empty_db, legacy), "Done", **CLOSE)
@@ -196,7 +280,7 @@ def test_matrix_page_cites_the_guideline_and_separates_project_choices(client):
     assert "Process of Risk Management" in official and "version 4.0" in official and "Table 3" in official
     assert "Sec. 5.3.4(c)" in official and "15 - 25" in official and "Extreme Risk" in official
     assert "5 Moderate, 9 and 10 High, 16 Extreme" in official
-    assert "sets no time frames" in project and "365 days" in project and "Sec. 5(b)" in project
+    assert "sets no time frames" in project and "human-selected likelihood" in project and "Sec. 5(b)" in project
     assert "Medium" not in page
 
 

@@ -23,7 +23,9 @@ def _draft_by(client, uid=REPORTER):
 def _confirmed(client):
     hz = _draft_by(client)
     client.post(
-        f"/api/hazards/{hz['id']}/confirm", headers=h(REPORTER), json={"category_code": "no_hard_hat", "consequence": 3}
+        f"/api/hazards/{hz['id']}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     return hz
 
@@ -63,7 +65,7 @@ def test_other_reporter_cannot_confirm_someone_elses_draft(client):
     r = client.post(
         f"/api/hazards/{hz['id']}/confirm",
         headers=h(OTHER_REPORTER),
-        json={"category_code": "no_hard_hat", "consequence": 3},
+        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     assert r.status_code in (403, 404)
 

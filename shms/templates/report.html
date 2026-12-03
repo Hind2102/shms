@@ -4,9 +4,9 @@
 <link rel="stylesheet" href="/static/site-plan.css">
 <link rel="stylesheet" href="/static/pins.css">
 <div class="card report-card">
-  <h1>Report a hazard</h1>
+  <span class="eyebrow">FIELD REPORTING</span><h1>Capture it. Get it resolved.</h1>
   <ol class="steps" aria-label="Report steps"><li aria-current="step">Photo and area</li><li>Confirm</li><li>Sent</li></ol>
-  <p>Photograph what you see – liquid on the floor, a blocked walkway, missing PPE. You choose the hazard on the next screen.</p>
+  <p>Add a photo. We’ll read its available capture details and help you review the hazard before it reaches the area owner.</p>
   {% if error %}<div class="alert err" role="alert">{{ error }}</div>{% endif %}
   <form method="post" action="/report" enctype="multipart/form-data" id="hazard-report">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -17,19 +17,24 @@
     {# No capture attribute: on phones it opens only the camera, so photos already in the library could not be chosen. #}
     <input id="photo" type="file" name="photo" accept="image/*,.heic,.heif" required aria-describedby="photo-status" data-max-mb="{{ max_upload_mb }}">
     <div id="photo-status" class="photo-status small" role="status" aria-live="polite">JPEG, HEIC, PNG or WebP, up to {{ max_upload_mb }} MB. Large photos are reduced automatically.</div>
+    <img id="photo-preview" class="photo-preview" alt="Your selected hazard photo" hidden><div class="autofill-card" id="photo-context" hidden role="status" aria-live="polite"></div>
     <label for="area">2 · Where is the hazard?</label>
     <select id="area" name="area_id" required>
       {% if not area_id %}<option value="" selected disabled>Choose the area</option>{% endif %}
       {% for a in areas %}
       {% set u = bounds.get(a.code) %}
-      <option value="{{ a.id }}" {% if area_id == a.id %}selected{% endif %}
+      <option value="{{ a.id }}" data-code="{{ a.code }}" {% if area_id == a.id %}selected{% endif %}
               {% if u %}data-x="{{ u.x }}" data-y="{{ u.y }}" data-w="{{ u.w }}" data-h="{{ u.h }}" data-points="{{ u.points_attr }}"{% endif %}>{{ a.name }} ({{ a.code }})</option>
       {% endfor %}
     </select>
+    <label for="equipment-id">Equipment (optional)</label>
+    <select id="equipment-id" name="equipment_id"><option value="">Area only / equipment unknown</option>{% for item in assets.values() %}<option value="{{ item.id }}" data-area="{{ item.area_code }}" data-x="{{ item.x }}" data-y="{{ item.y }}" {% if equipment_id == item.id %}selected{% endif %}>{{ item.id }} · {{ item.label }}{% if item.label != item.name %} · {{ item.name }}{% endif %}{% if item.map_label %} ({{ item.map_label }}){% endif %}</option>{% endfor %}</select>
+    <p class="small muted">Choose a pump or tank to connect repeated reports and place the hotspot on the map.</p>
+
     {% if area_id and area_source %}<p class="small muted" id="area-hint">{{ 'Area from the link you followed.' if area_source == 'link' else 'Pre-selected: the area of your last report. Change it if you are somewhere else.' }}</p>{% endif %}
     <fieldset class="locate">
       <legend>3 · Your location (optional)</legend>
-      <p class="small">If the photo has GPS, that is used. Otherwise you can share where you are now; your phone asks for permission first.</p>
+      <p class="small">The photo’s GPS takes priority. Only share your current location if it is also where the hazard was observed. You can correct the details on the next screen.</p>
       <button type="button" id="use-location" class="btn secondary" hidden>Use my current location</button>
       <div id="location-status" class="small" role="status" aria-live="polite"><noscript>Sharing your location needs JavaScript.</noscript></div>
       <input type="hidden" name="device_lat" id="device-lat" value="">
@@ -38,12 +43,12 @@
     </fieldset>
     <details id="pin-picker" {% if x is defined and (x is not none or y is not none) %}open{% endif %}>
       <summary>Add a map pin (optional)</summary>
-      <p>Tap a point in the outlined zone. Leave it empty to report by area. The map is a concept layout; positions are indicative.</p>
+      <p>The selected equipment sets the initial pin. Tap a more precise point in the outlined zone, or leave it empty to report by area. The map is a concept layout; positions are indicative.</p>
       <svg id="report-map" viewBox="0 0 {{ site_layout.VIEW_W }} {{ site_layout.VIEW_H }}" role="img" aria-label="Concept map of the selected reporting zone" hidden>
-        <image href="{{ site_layout.MAP_URL }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}"/>
+        <image href="{{ operations_map.IMAGE_URL }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}"/>
         <polygon id="pin-bounds" fill="#ffffff" fill-opacity=".18" stroke="#263b43" stroke-dasharray="6 4" stroke-width="2.5"/>
         <g id="picked-point" style="display:none" aria-hidden="true"><circle r="8" fill="#232e35" stroke="white" stroke-width="2.5"/><circle r="2.4" fill="white"/></g>
-      </svg>
+      </svg><p class="small"><a href="{{ operations_map.IMAGE_URL }}">View the illustrated reference</a></p>
       <div id="pin-status" role="status" class="small"></div>
       <button id="clear-pin" class="btn secondary" type="button" hidden>Clear pin</button>
       <details class="coords"><summary>Enter coordinates instead</summary>
@@ -58,6 +63,7 @@
       <span><strong>Analysing your photo…</strong><br><span class="small">Uploading and checking it usually takes a few seconds. Keep this page open.</span></span></div>
   </form>
 </div>
+<script type="application/json" id="report-map-assets">{{ operations_map.assets()|tojson }}</script>
 <script src="/static/report-pin.js" defer></script>
 <script src="/static/report-upload.js" defer></script>
 {% endblock %}

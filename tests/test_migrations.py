@@ -92,6 +92,11 @@ def test_upgrade_old_schema_preserves_rows_and_relationships(tmp_path):
     eng = sa.create_engine(url)
     cols = {c["name"] for c in sa.inspect(eng).get_columns("hazards")}
     assert "idem_key" in cols
+    with eng.connect() as c:
+        records = c.execute(
+            sa.text("SELECT risk_basis, equipment_id, observed_at, residual_likelihood FROM hazards")
+        ).all()
+    assert all(tuple(row) == ("legacy_history", None, None, None) for row in records)
     assert dbmod.schema_status(eng) == "current"
     eng.dispose()
 

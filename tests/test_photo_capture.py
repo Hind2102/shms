@@ -25,7 +25,7 @@ def test_upload_prefills_metadata_in_api_and_review(client, gps):
     login(client, REPORTER)
     page = client.post("/report", data={"area_id": 3}, files=photo)
     assert "2026-11-24T10:30:12+04:00" in page.text
-    assert ("-24.5, -54.25" if gps else "GPS unavailable") in page.text
+    assert ("-24.5, -54.25" if gps else "Not recorded — select the area") in page.text
 
 
 def test_camera_time_without_offset_and_incomplete_gps():

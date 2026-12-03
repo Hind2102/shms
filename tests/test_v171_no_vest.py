@@ -3,6 +3,7 @@ re-categorised with an audit note, never deleted; the evaluation results and the
 
 import importlib
 import json
+import re
 import sqlite3
 from pathlib import Path
 
@@ -27,7 +28,8 @@ MANAGER = 9
 
 def _no_vest(text: str) -> bool:
     low = text.lower()
-    return "vest" not in low and "hi-vis" not in low
+    # "Investigation" is legitimate closure wording, not a vest category.
+    return not re.search(r"\bvests?\b", low) and "hi-vis" not in low and "no_hi_vis_vest" not in low
 
 
 # ---------------------------------------------------------------- configuration and seed
@@ -68,7 +70,7 @@ def test_a_vest_detection_is_dropped_from_a_new_report(empty_db):
     assert [s["code"] for s in json.loads(h.ai_suggestions)] == ["no_gloves"]
     assert h.ai_top_code == "no_gloves"
     with pytest.raises(services.WorkflowError):
-        services.confirm(empty_db, h, user, services.Confirmation(VEST, 3))
+        services.confirm(empty_db, h, user, services.Confirmation(VEST, 3, likelihood=1))
 
 
 def test_an_old_report_with_a_vest_suggestion_still_opens_without_vest_text(client, db):

@@ -6,7 +6,7 @@ from itertools import combinations
 import pytest
 from sqlalchemy import select
 
-from shms import site_layout
+from shms import operations_map, site_layout
 from shms.models import Area, Hazard, Status, utcnow
 from shms.seed import AREAS
 from shms.services import ACTIVE
@@ -140,7 +140,7 @@ def test_flagged_areas_consider_old_pending_cases(empty_db):
     assert site_layout.flagged_areas(empty_db) == set()
 
 
-def test_entry_panel_and_routing_ignore_display_filters(client, db):
+def test_entry_panel_includes_active_hazards_outside_display_filters(client, db):
     login(client, 9)
     area = db.scalar(select(Area).where(Area.code == "DIG"))
     hazard = db.scalar(select(Hazard).where(Hazard.area_id == area.id, Hazard.status.in_(ACTIVE)))
@@ -151,12 +151,12 @@ def test_entry_panel_and_routing_ignore_display_filters(client, db):
     db.commit()
     page = client.get("/site?unit=DIG&route=1&window=30&level=Extreme&overlay=reports")
     assert page.status_code == 200
-    assert "The destination has active High or Extreme" in page.text
+    assert f"#{hazard.id}" in page.text and "High" in page.text
     assert "Recent verified closures" in page.text and "Required PPE" in page.text
     assert 'id="walk-route"' not in page.text
 
 
-def test_blocked_route_names_the_flagged_zones(client, db):
+def test_legacy_route_parameter_cannot_produce_route_guidance(client, db):
     login(client, 9)
     for h in db.scalars(select(Hazard).where(Hazard.status.in_(ACTIVE))):
         h.risk_level = "Low"  # start from no flagged zones
@@ -166,7 +166,7 @@ def test_blocked_route_names_the_flagged_zones(client, db):
         h.area_id, h.risk_level = area.id, "High"
     db.commit()
     page = client.get("/site?unit=DIG&route=1").text
-    assert "hazards in WTR block every road approach" in page
+    assert "do not establish conditions for entry" in page and "Suggested route" not in page
     assert 'id="walk-route"' not in page
 
 
@@ -177,10 +177,10 @@ def test_every_role_can_check_entry_conditions(client, user_id):
     assert page.status_code == 200
     assert 'id="unit-detail"' in page.text and "Alumina storage" in page.text
     assert "Dust mask" in page.text and "project assumption" in page.text
-    assert "follow site rules and permits" in page.text
+    assert "Permits and site rules still apply" in page.text
     assert site_layout.FOOTER_NOTE in page.text
     assert "Muster" not in page.text  # the approved map shows no muster points, so none are claimed
-    assert 'id="walk-route"' in page.text or "Route unavailable" in page.text
+    assert 'id="walk-route"' not in page.text and "Suggested route" not in page.text
 
 
 @pytest.mark.parametrize("status", ["active", "overdue", "closed", "all"])
@@ -188,7 +188,7 @@ def test_site_page_shows_every_reporting_zone_with_the_heat_layer(client, status
     login(client, 9)
     page = client.get("/site", params={"status": status}).text
     assert (
-        f'href="{site_layout.MAP_URL}"' in page
+        f'href="{operations_map.IMAGE_URL}"' in page
         and f'href="/site/heat.png?window=0&amp;category=&amp;status={status}"' in page
     )
     for code in REPORTING_CODES:

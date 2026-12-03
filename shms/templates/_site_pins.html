@@ -4,7 +4,7 @@
 <g class="case-pins" aria-hidden="true">
 {% for group in v.pin_groups %}
 {% set anchor = group[0] %}
-<g class="case-pin" data-pin-count="{{ group|length }}" data-hazards="{% for x in group %}{{ x.id }}{{ ' ' if not loop.last }}{% endfor %}" transform="translate({{ anchor.x }} {{ anchor.y }})">
+<g class="case-pin" data-pin-count="{{ group|length }}" data-hazards="{% for x in group %}{{ x.id }}{{ ' ' if not loop.last }}{% endfor %}" {% set pt = operations_map.position(anchor) if project_pins|default(false) else (anchor.x,anchor.y) %} data-original-x="{{ anchor.x }}" data-original-y="{{ anchor.y }}" data-projected-x="{{ pt[0] }}" data-projected-y="{{ pt[1] }}" transform="translate({{ pt[0] }} {{ pt[1] }})">
   <circle r="18" fill="{{ risk.band_for(anchor.risk_score).color }}" stroke="#162830" stroke-width="2"/>
   <text text-anchor="middle" y="6" fill="#162830">{{ group|length }}</text>
 </g>

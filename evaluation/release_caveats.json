@@ -1,0 +1,14 @@
+{
+  "no_hard_hat": {
+    "label": "validated on SH17 only – failed external validation (Hard Hat Workers): unverified suggestion",
+    "evidence": "External precision 0.281, recall 0.977, specificity 0.445 on 5,000 Hard Hat Workers images. Kept only as an experimental human-review prompt, not a field-validated check. See evaluation/results/external_hardhat_yolo_sh17_yolo9e/metrics.json."
+  },
+  "no_eye_protection": {
+    "label": "experimental suggestion; box-derived reference labels, no independent refinery validation",
+    "evidence": "SH17 rule-derived labels are not independently annotated operational violations. The previous single-reviewer audit agreed with derived eye/face labels in 61% of 100 images."
+  },
+  "no_gloves": {
+    "label": "experimental suggestion; box-derived reference labels, no independent refinery validation",
+    "evidence": "SH17 rule-derived labels are not independently annotated operational violations. Specificity on the hand-visible subset rests on 11 negative images."
+  }
+}

@@ -10,7 +10,7 @@ flowchart LR
         Pages["web/pages.py<br/>HTML routes"]
         API["web/api.py<br/>JSON API (/docs)"]
         Svc["services.py<br/>workflow state machine · routing<br/>alerts · dashboard queries"]
-        Risk["risk.py<br/>ADOSH-SF v4.0 5×5 matrix · likelihood<br/>from history · alert reason"]
+        Risk["risk.py<br/>ADOSH-SF v4.0 5×5 matrix · likelihood<br/>assessed by reporter · alert reason"]
         Tax["taxonomy.py<br/>hazard categories"]
         Det["detection/<br/>HazardDetector interface"]
         Rules["rules.py<br/>boxes → PPE hazards"]
@@ -57,8 +57,9 @@ flowchart LR
 | `web/pages.py`, `templates/` | HTML pages; no business rules | HTTP form posts → service calls |
 | `web/api.py` | JSON API for scripts and tests | `POST /api/hazards`, `/confirm`, `/close`, `GET /api/dashboard`, `POST /api/detect` |
 | `services.py` | Workflow (draft, open, planned, pending verification, closed; reject and reopen), permissions, routing to Area Owner, alerts, dashboard figures | Plain Python functions taking a DB session |
-| `site_layout.py` | Zones (polygons) and road network read from the approved concept map `static/ata_concept_map.svg`; point-in-polygon pin check; suggested route from the south gate avoiding roads beside zones with active High/Extreme hazards | Pure functions over the SVG; see [site_layout.md](site_layout.md) |
-| `risk.py` | Consequence × likelihood scoring on the ADOSH-SF v4.0 matrix (Tables 1–3); likelihood from area history; alert reason (High/Extreme band or consequence ≥ 4); hierarchy of controls | Pure functions; definitions in `config/risk_matrix.json`, source in [risk_matrix_source.md](risk_matrix_source.md) |
+| `site_layout.py`, `equipment.py`, `report_context.py` | Synthetic zone geometry, original plus additive equipment catalogues and related cases; photo GPS matching only to configured coordinates; editable capture context with original evidence preserved | JSON configuration and SQLAlchemy; no route recommendation |
+| `risk.py` | Consequence × likelihood scoring on the ADOSH-SF v4.0 matrix (Tables 1–3); human-assessed likelihood; separately displayed equipment recurrence; alert reason (High/Extreme band or consequence ≥ 4); hierarchy of controls | Pure functions; definitions in `config/risk_matrix.json`, source in [risk_matrix_source.md](risk_matrix_source.md) |
+| `area_profiles.py` | Conditional known area hazards and controls, separate from database reports and heat weights | Read-only JSON profiles; no inference or risk calculation |
 | `taxonomy.py` | Hazard categories; marks the AI-evaluated subset | `config/taxonomy.json` |
 | `detection/` | `HazardDetector.detect(photo) → DetectorResult` (suggestions, boxes, latency, error) | YOLO, Ollama and mock implementations are interchangeable via `SHMS_DETECTOR` |
 | `detection/rules.py` | Converts PPE/body-part boxes to hazards with explicit geometric rules | Same function scores model output and ground truth |
@@ -75,15 +76,11 @@ flowchart LR
    Both values are stored, so the field acceptance rate can be monitored after deployment.
 3. **Detect objects, derive hazards with rules.** SH17 labels PPE *items*, not *violations*. A transparent rule
    layer (`rules.py`) turns boxes into hazards. Because the same rules derive the ground truth, the evaluation
-   measures the model, not a mismatch in definitions, and the rules are unit-tested separately.
+   measures agreement with a box-derived proxy. It does not independently validate operational violations. The blinded three-rater audit adds a distinct human reference; results remain pending.
 4. **Local models only.** Photos from a refinery are confidential; YOLO and Ollama run on the user's machine,
    so no images leave the site and no paid API is needed.
 5. **Reporting and AI eligibility are separate.** Physical conditions can be confirmed in any area. The same area-level list validates form and API submissions. PPE suggestions are filtered by area and the release gate. Optional floor-liquid and obstruction observations never preselect a category. A new manual category needs a taxonomy entry rather than a database migration.
-6. **Likelihood is computed, not guessed.** It comes from the number of similar hazards in the same area in the
-   last 365 days, mapped onto the ADOSH-SF Table 2 levels (0 → Rare, 1 → Possible, 2 → Likely, 3–5 → Often, ≥ 6 →
-   Frequent – a project interpretation). ADOSH-SF likelihood describes how likely harm is; SHMS estimates it from how often similar hazards were reported in the same area in the last 365 days – a project heuristic, not the guideline's definition. This links individual cases (problem 1 in the proposal) and makes repeat
-   hazards rise in risk. Matrix, band names and action texts follow the ADOSH-SF Technical Guideline "Process of Risk
-   Management" v4.0; close-out targets are project-defined because the guideline sets none.
+6. **Assess likelihood from exposure and controls.** New reports require a 1–5 likelihood. Recurrence remains visible in equipment history and the hotspot overlay but never substitutes for an assessment. Both consequence and likelihood are reassessed at closure. Legacy scores retain their original basis. Matrix bands follow the ADOSH-SF guideline; close-out dates are project choices, not permission to delay action.
 7. **Modular monolith, not microservices.** One team, one database and one deployment; modules have clear
    interfaces (pages/API → services → risk/taxonomy/detection → models). Microservices would add network hops
    and distributed-transaction patterns (sagas) that this workflow does not need; the load test measures the
@@ -103,3 +100,18 @@ flowchart LR
     `shms/config/ai_release.json`; the app enables only approved hazard types. Thresholds include specificity,
     because the test split is dominated by violations and precision/recall alone cannot expose a model that
     flags almost everything. The vest check failed (specificity 0.58) and is not released.
+
+## December context and evidence flow
+
+`photo → metadata extraction → editable area/equipment/time → detector and evidence gate → human category/C/L → owner workflow → residual C/L and closure evidence → separate-person verification → map/history`. Photo GPS takes precedence over explicitly shared upload-device coordinates. Capture time stays unknown if absent. Migration 0013 adds nullable context fields and labels old scoring as `legacy_history`; it invents no capture location or time. The runtime gate compares detector name, model SHA-256, threshold and PPE rule-file SHA-256.
+
+Shared assessment wording shown in the application:
+
+> Assess the likelihood of harm using the exposure, existing controls and relevant experience. Past reports inform the assessment; their count does not automatically set likelihood. Older records retain their labelled history-based score.
+
+
+## Map-first management read model
+
+`GET /` and `/dashboard` → `operations.Selection` (site-local period and shared filters) → `operations.compute` (audit-based status snapshot and documented cohort measures) → `operations.html`. The authenticated PNG and CSV endpoints consume the same selection contract. `operations_map` projects stable equipment defaults onto the approved image without rewriting stored pins; custom pins retain their location. It generates a continuous fixed-scale report-density layer. Zone risk, density and known area guidance remain separate. The browser renders accessible SVG trends and labelled bars without an external chart service. All mutations still use the existing service/state-machine layer. `/work` uses the existing role queues and displays immediate and planned actions separately.
+
+[Measure definitions, limits, roles and tests](MAP_FIRST_OPERATIONS.md).

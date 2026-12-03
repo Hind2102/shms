@@ -67,7 +67,7 @@ def score(rows: list[dict], preds: dict[str, dict], key=lambda p: set(p["codes"]
         "fn": fn,
         "precision": p,
         "recall": r,
-        "f1": 2 * p * r / (p + r) if p and r else None,
+        "f1": 2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else None,
     }
     out["macro_f1"] = sum(out[h]["f1"] or 0 for h in HAZARDS) / len(HAZARDS)
     out["macro_mcc"] = sum(out[h]["mcc"] for h in HAZARDS) / len(HAZARDS)

@@ -1,0 +1,76 @@
+/* Shared data rendered by the server; all period filters use one query contract. */
+(function () {
+  'use strict';
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function barMarkup(rows, key = 'n', action = '') {
+    if (!rows.length) return '<p class="ops-empty">No matching records in this view.</p>';
+    const max = Math.max(1, ...rows.map(r => Number(r[key]) || 0));
+    return '<div class="ops-bars">' + rows.map(r => {
+      const tag = action ? 'button' : r.id ? 'a' : 'div';
+      const attributes = action ? ` type="button" data-filter-${action}="${escape(r.code)}"` : r.id ? ` href="/equipment/${encodeURIComponent(r.id)}"` : '';
+      const color = /^#[a-f0-9]{6}$/i.test(r.color || '') ? r.color : '#427db6';
+      return `<${tag} class="ops-bar-row"${attributes}><span>${escape(r.label || r.name)}</span><b>${escape(r[key])}</b><div class="ops-bar-track"><i class="ops-bar-fill" style="width:${100*(Number(r[key])||0)/max}%;background:${color}"></i></div>${r.cumulative !== undefined ? `<small>${escape(r.cumulative)}% cumulative share</small>` : ''}</${tag}>`;
+    }).join('') + '</div>';
+  }
+  function trendMarkup(rows) {
+    if (!rows.length) return '<p class="ops-empty">No intervals to display.</p>';
+    const w=760, h=240, left=35, right=16, top=15, bottom=38, max=Math.max(1,...rows.flatMap(r=>[r.reported,r.verified]));
+    const x=i=>left+(rows.length===1?.5:i/(rows.length-1))*(w-left-right), y=n=>h-bottom-n/max*(h-top-bottom);
+    const marks=[0,.25,.5,.75,1].map(f=>`<line x1="${left}" x2="${w-right}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="#e7edf3"/><text x="${left-8}" y="${y(max*f)+4}" text-anchor="end">${Number((max*f).toFixed(1))}</text>`).join('');
+    const labels=rows.map((r,i)=>i===0||i===rows.length-1||i%Math.ceil(rows.length/5)===0?`<text x="${x(i)}" y="${h-12}" text-anchor="${i===0?'start':i===rows.length-1?'end':'middle'}">${escape(r.label)}</text>`:'').join('');
+    const lines=[['reported','#2671b9','Reports received'],['verified','#299668','Closures verified']].map(([key,color,title])=>`<polyline points="${rows.map((r,i)=>`${x(i)},${y(r[key])}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.5"/>${rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r[key])}" r="3" fill="${color}"><title>${escape(r.label)} · ${title}: ${r[key]}</title></circle>`).join('')}`).join('');
+    return '<div class="ops-chart-key"><span><i style="background:#2671b9"></i>Reports received</span><span><i style="background:#299668"></i>Closures verified</span></div>'+`<svg class="ops-trend-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Reports received and closures verified by interval; values are in the table below." style="font:11px sans-serif;fill:#61738a">${marks}${lines}${labels}</svg>`;
+  }
+  // Export pure renderers for fast tests without a browser or a chart library.
+  if (typeof module !== 'undefined' && module.exports) module.exports={escape,barMarkup,trendMarkup};
+  if (typeof document === 'undefined') return;
+  const dataNode=document.getElementById('ops-data');
+  if (!dataNode) return;
+  const data=JSON.parse(dataNode.textContent), byId=new Map(data.map.assets.map(a=>[a.id,a]));
+  const $=id=>document.getElementById(id), $$=s=>Array.from(document.querySelectorAll(s));
+  const form=$('overview-filters'), plan=$('ops-plan'), detail=$('ops-asset-detail');
+  const submit=()=>form.requestSubmit ? form.requestSubmit() : form.submit();
+  function applyFilter(name,value) { const input=form.elements.namedItem(name); if(input){input.value=value;submit();} }
+  ['ops-start','ops-end'].forEach(id=>$(id).addEventListener('change',()=>{$('ops-period').value='custom';}));
+  $('ops-map-mode').addEventListener('change',event=>{$('ops-map-mode-value').value=event.target.value;submit();});
+  ['zone','heat','known'].forEach(kind=>$( `ops-${kind}-toggle`).addEventListener('change',e=>{
+    $(kind==='zone'?'ops-zones':`ops-${kind}`).toggleAttribute('hidden',!e.target.checked);
+    if(kind==='known'&&!e.target.checked)$('ops-known-detail').hidden=true;
+  }));
+  $('ops-opacity').addEventListener('input',e=>$('ops-heat').setAttribute('opacity',Number(e.target.value)/100));
+  let selectedId=null;
+  function clearSelection(){selectedId=null;detail.hidden=true;$$('.ops-asset,.ops-asset-row').forEach(el=>el.classList.remove('selected'));}
+  function selectAsset(id, focus=false) {
+    const a=byId.get(id);if(!a)return;
+    selectedId=id;detail.hidden=false;$('ops-known-detail').hidden=true;
+    $$('[data-map-asset]').forEach(el=>el.classList.toggle('selected',el.dataset.mapAsset===id));
+    $$('[data-list-asset]').forEach(el=>el.classList.toggle('selected',el.dataset.listAsset===id));
+    detail.innerHTML=`<button type="button" class="ops-close-detail" aria-label="Close equipment details">×</button><h3>${escape(a.tag)} · ${escape(a.label)}</h3><div class="ops-detail-meta">${escape(a.id)} · ${escape(a.area_code)}</div><p><strong>${a.count}</strong> reports in this map view · <strong>${a.active}</strong> outstanding</p><p>Highest recorded risk: <strong>${escape(a.level || 'No matching reports')}</strong></p>${a.approximate?'<p class="ops-detail-meta">Approximate visual association; confirm the actual location before reporting.</p>':''}<a class="btn primary" href="/report?asset=${encodeURIComponent(a.id)}">Report at this equipment</a><a class="btn secondary" href="/equipment/${encodeURIComponent(a.id)}">Equipment history and controls</a>${a.cases.length?'<ul>'+a.cases.slice(0,8).map(c=>`<li><a href="/hazards/${c.id}">#${c.id}</a> · ${escape(c.level)} · ${escape(c.state.replaceAll('_',' '))}${c.overdue?' · overdue':''}</li>`).join('')+'</ul>':''}`;
+    detail.querySelector('button').addEventListener('click',clearSelection);
+    if(focus){view.w=Math.min(view.w,650);view.h=view.w*base.h/base.w;view.x=a.display_x-view.w/2;view.y=a.display_y-view.h/2;renderView();}
+    detail.setAttribute('aria-live','polite');
+  }
+  function filterAssets(){const q=$('ops-search').value.trim().toLowerCase(),kind=$('ops-kind').value;let n=0;$$('[data-list-asset]').forEach(el=>{const matches=el.dataset.search.includes(q)&&(!kind||el.dataset.kind===kind);el.hidden=!matches;if(matches)n++;});$('ops-no-match').hidden=n>0;}
+  $('ops-search').addEventListener('input',filterAssets);$('ops-kind').addEventListener('change',filterAssets);
+  const raw=plan.dataset.baseBox.split(' ').map(Number),base={x:raw[0],y:raw[1],w:raw[2],h:raw[3]};let view={...base},drag=null,suppressClick=false;
+  function renderView(){view.x=Math.max(base.x,Math.min(view.x,base.x+base.w-view.w));view.y=Math.max(base.y,Math.min(view.y,base.y+base.h-view.h));plan.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);plan.style.touchAction=view.w<base.w?'none':'pan-y';}
+  function zoom(factor,cx=view.x+view.w/2,cy=view.y+view.h/2){const old=view.w,nw=Math.max(base.w/6,Math.min(base.w,old*factor)),ratio=nw/old;view={x:cx-(cx-view.x)*ratio,y:cy-(cy-view.y)*ratio,w:nw,h:base.h*nw/base.w};renderView();}
+  $$('[data-ops-zoom]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.opsZoom==='reset'){view={...base};renderView();}else zoom(b.dataset.opsZoom==='in'?.75:1.333);}));
+  plan.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(plan.getScreenCTM().inverse());zoom(e.deltaY>0?1.12:.89,point.x,point.y);},{passive:false});
+  plan.addEventListener('keydown',e=>{if(e.target!==plan)return;const step=view.w*.08;if(['+','=','-','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))e.preventDefault();if(e.key==='+'||e.key==='=')zoom(.8);else if(e.key==='-')zoom(1.25);else if(e.key==='Home'){view={...base};renderView();}else{if(e.key==='ArrowLeft')view.x-=step;if(e.key==='ArrowRight')view.x+=step;if(e.key==='ArrowUp')view.y-=step;if(e.key==='ArrowDown')view.y+=step;renderView();}});
+  plan.addEventListener('pointerdown',e=>{if(e.button!==0||view.w===base.w)return;drag={x:e.clientX,y:e.clientY,view:{...view},moved:false};});
+  plan.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)<6)return;drag.moved=true;const matrix=plan.getScreenCTM();view.x=drag.view.x-dx/matrix.a;view.y=drag.view.y-dy/matrix.d;renderView();});
+  window.addEventListener('pointerup',()=>{if(drag?.moved){suppressClick=true;setTimeout(()=>{suppressClick=false;},0);}drag=null;});
+  document.addEventListener('click',e=>{
+    const asset=e.target.closest('[data-map-asset],[data-list-asset],[data-tag-asset]');
+    if(asset){e.preventDefault();if(!suppressClick)selectAsset(asset.dataset.mapAsset||asset.dataset.listAsset||asset.dataset.tagAsset,!!asset.dataset.listAsset);return;}
+    const known=e.target.closest('[data-known-area]');if(known){e.preventDefault();clearSelection();$('ops-known-detail').hidden=false;$$('[data-area-guide]').forEach(el=>{el.hidden=el.dataset.areaGuide!==known.dataset.knownArea;});return;}
+    const area=e.target.closest('[data-area-focus],[data-filter-area]');if(area){e.preventDefault();if(!suppressClick)applyFilter('area',area.dataset.areaFocus||area.dataset.filterArea);return;}
+    const category=e.target.closest('[data-filter-category]');if(category)applyFilter('category',category.dataset.filterCategory);
+  });
+  const card=plan.closest('.ops-map-card');
+  function expand(open){card.classList.toggle('is-expanded',open);document.body.classList.toggle('ops-map-open',open);$('ops-expand').setAttribute('aria-expanded',String(open));$('ops-expand').textContent=open?'Close expanded map':'Expand map';if(open)plan.focus();else $('ops-expand').focus();}
+  $('ops-expand').addEventListener('click',()=>expand(!card.classList.contains('is-expanded')));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&card.classList.contains('is-expanded'))expand(false);});
+  $$('[data-chart]').forEach(el=>{const kind=el.dataset.chart,rows=data.charts[kind]||[];el.innerHTML=kind==='trend'?trendMarkup(rows):kind==='areas'?barMarkup(rows.filter(r=>r.high>0),'high','area'):barMarkup(rows,'n',kind==='categories'?'category':'');});
+})();

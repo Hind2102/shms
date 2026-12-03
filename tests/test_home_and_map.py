@@ -26,9 +26,9 @@ def test_supervisor_home_lists_verifications_urgent_items_and_escalations(empty_
     sup = r[Role.SUPERVISOR][0]
     pending = report(empty_db, consequence=2)
     services.close(empty_db, pending, empty_db.get(User, pending.area.owner_id), "Done", **CLOSE)
-    urgent = report(empty_db, code="no_eye_protection", consequence=5)
+    urgent = report(empty_db, code="no_eye_protection", consequence=5, likelihood=4)
     for _ in range(3):
-        urgent = report(empty_db, code="no_eye_protection", consequence=5)
+        urgent = report(empty_db, code="no_eye_protection", consequence=5, likelihood=4)
     escalated = report(empty_db, consequence=2)
     escalated.escalation_level = 1
     home = services.role_home(empty_db, sup)
@@ -135,7 +135,7 @@ def test_plan_view_page_is_labelled_illustrative_and_explains_the_overlay(client
     login(client, MANAGER)
     for status in ("active", "overdue", "closed", "all"):
         page = _visible(client.get(f"/site?status={status}&window=30").text)
-        assert "Illustrative concept image, not a verified site plot plan" in page  # v1.7.0 map note
+        assert "Synthetic alumina-refinery plan with illustrative equipment locations" in page  # v1.7.0 map note
         assert "Calculation:" in page
         assert not re.search(r"\bsafe\b", page, re.I)
 
@@ -149,7 +149,7 @@ def test_risk_matrix_page_separates_guidance_from_project_choices(client):
     login(client, REPORTER)
     page = _visible(client.get("/matrix").text)
     assert "From the ADOSH-SF guideline" in page and "Defined by this project" in page
-    assert "project heuristic" in page.lower()
+    assert "human-selected likelihood" in page.lower()
 
 
 def test_dashboard_stays_available_for_everyone(client, db):

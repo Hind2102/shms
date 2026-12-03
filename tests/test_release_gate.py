@@ -41,7 +41,7 @@ def test_app_only_uses_released_hazards(settings, empty_db, tmp_path):
     rep = empty_db.scalar(select(User).where(User.role == Role.REPORTER))
     h = services.create_draft(empty_db, rep, dig, "x.jpg", None)
     with pytest.raises(services.WorkflowError):
-        services.confirm(empty_db, h, rep, services.Confirmation("no_hi_vis_vest", 3))
+        services.confirm(empty_db, h, rep, services.Confirmation("no_hi_vis_vest", 3, likelihood=1))
 
 
 def test_shipped_release_matches_shipped_results():

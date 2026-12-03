@@ -41,15 +41,14 @@
 <section class="panel source project">
   <h2>Defined by this project</h2>
   <div class="cols">
-    <div><h3>Likelihood from the area's history – a project heuristic</h3>
+    <div><h3>Assessment and recurrence</h3>
       <p class="small likelihood-note"><strong>{{ risk.LIKELIHOOD_NOTE }}</strong></p>
-      <p class="small">It is not a validated likelihood. The system sets the likelihood from the
-        number of confirmed hazards of the same type in the same area in the last {{ risk.lookback_days() }} days. It does not know
-        about exposure time, controls in place or reporting habits, and it has not been compared with incident data.</p>
-      <table>{% for k, v in risk.likelihood_levels().items() %}<tr><td><strong>{{ k }} {{ v.name }}</strong></td><td class="small">{{ v.history_rule }}</td></tr>{% endfor %}</table></div>
+      <p>New reports require a human-selected likelihood. Existing controls and exposure inform that choice. The same pump appearing repeatedly is a reason to review its history and source correction, not an automatic incident-probability calculation.</p>
+      <p>Historical records keep their original scores with a “legacy history” basis. Residual consequence and likelihood are reassessed separately when an action is submitted for verification.</p></div>
     <div><h3>Target close-out times</h3>
       <p class="small">The guideline asks for an action plan with a time frame (Sec. 5.3.4(f)) but sets no time frames. These targets are this project's choice:</p>
       <table>{% for b in risk.bands() %}<tr><td><span class="lvl {{ b.level }}">{{ b.level }}</span></td><td class="small">{{ b.target_days }} day{{ '' if b.target_days == 1 else 's' }}</td></tr>{% endfor %}</table>
+      <p class="small">A target date never permits continued exposure. Apply the guideline action immediately; Extreme risk requires stopping the affected activity and reducing the risk before proceeding.</p>
       <h3>Alerts</h3>
       <p class="small">High and Extreme hazards alert the safety supervisors and the Area Owner. A hazard with consequence
         {{ risk.high_consequence_min() }} or 5 also alerts them when its score is Low or Moderate, because the guideline asks for particular

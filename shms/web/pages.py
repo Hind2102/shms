@@ -16,12 +16,37 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import analysis, area_profiles, auth, escalate, flow, heatmap, policy, risk, services, site_layout, taxonomy
+from .. import (
+    analysis,
+    area_profiles,
+    auth,
+    equipment,
+    escalate,
+    flow,
+    heatmap,
+    operations,
+    operations_map,
+    policy,
+    report_context,
+    risk,
+    services,
+    site_layout,
+    taxonomy,
+)
 from ..db import get_session
 from ..detection import DetectorResult, get_detector
 from ..models import Area, Hazard, Notification, Role, Status, User, utcnow
 from ..settings import PACKAGE_DIR, get_settings
-from .deps import MAX_UPLOAD_MB, PHOTO_NAME, PhotoRejected, current_user_optional, photo_file, save_photo, store_photo
+from .deps import (
+    MAX_UPLOAD_MB,
+    PHOTO_NAME,
+    PhotoRejected,
+    current_user_optional,
+    inspect_capture,
+    photo_file,
+    save_photo,
+    store_photo,
+)
 
 log = logging.getLogger("shms")
 router = APIRouter(include_in_schema=False)
@@ -36,6 +61,9 @@ templates.env.globals.update(
     area_profiles=area_profiles,
     flow=flow,
     services=services,
+    equipment=equipment,
+    operations=operations,
+    operations_map=operations_map,
 )
 templates.env.filters["cat"] = taxonomy.name
 templates.env.filters["ppe"] = lambda code: taxonomy.get(code).ppe
@@ -149,8 +177,81 @@ def logout():
 
 @router.get("/")
 def home(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
-    """Role-specific home: the list this person has to act on first."""
-    return render(request, "home.html", user, db, home=services.role_home(db, user))
+    """One shared map-first overview; role-specific work remains below the analysis."""
+    return _operations_page(request, user, db)
+
+
+def _operations_page(request: Request, user: User, db: Session):
+    selected = operations.Selection.parse(request.query_params)
+    data = operations.compute(db, selected)
+    return render(
+        request,
+        "operations.html",
+        user,
+        db,
+        op=data,
+        selected=selected,
+        mapdata=operations_map.payload(data),
+        home=services.role_home(db, user),
+        assets=equipment.overview(db),
+        zones=site_layout.REPORTING,
+    )
+
+
+@router.get("/overview/heat.png")
+def operations_heat(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
+    data = operations.compute(db, operations.Selection.parse(request.query_params))
+    return Response(operations_map.png(data), media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/overview.csv")
+def operations_csv(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
+    data = operations.compute(db, operations.Selection.parse(request.query_params))
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "period_start",
+            "period_end",
+            "area_code",
+            "area",
+            "reported_in_period",
+            "outstanding_at_period_end",
+            "high_extreme_at_period_end",
+            "overdue_known_deadline",
+            "sum_initial_risk_scores",
+        ]
+    )
+    for row in data["charts"]["areas"]:
+        writer.writerow(
+            [
+                data["selection"].start,
+                data["selection"].end,
+                row["code"],
+                row["name"],
+                row["reports"],
+                row["active"],
+                row["high"],
+                row["overdue"],
+                row["score"],
+            ]
+        )
+    return Response(
+        buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="shms_management_period.csv"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.get("/work")
+def work_page(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
+    mine = list(
+        db.scalars(select(Hazard).where(Hazard.reporter_id == user.id).order_by(Hazard.created_at.desc()).limit(30))
+    )
+    return render(request, "work.html", user, db, home=services.role_home(db, user), mine=mine)
 
 
 @router.get("/site")
@@ -175,8 +276,8 @@ def site_plan(
         detail["overdue"] = sum(
             1 for h in detail["open"] if h.status in services.AWAITING_ACTION and h.due_at and h.due_at < now
         )
-    flagged = site_layout.flagged_areas(db) if route == "1" and area else set()
-    path = site_layout.walk_route(unit, flagged) if route == "1" and area else []
+    # A conceptual hazard map does not establish a safe walking route.
+    flagged, path = set(), []
     return render(
         request,
         "site.html",
@@ -192,11 +293,13 @@ def site_plan(
         route_requested=route == "1",
         path=path,
         flagged=flagged,
+        assets=operations_map.projected_equipment(db, heat.hazards),
     )
 
 
 @router.get("/site/heat.png")
 def site_heat(
+    layout: str = "approved",
     window: str = "",
     category: str = "",
     status: str = "",
@@ -205,7 +308,30 @@ def site_heat(
 ):
     """The heat layer for the current filters, computed from the live database on every request."""
     heat = heatmap.compute(db, heatmap.Filters.parse(window, category, status))
-    return Response(heatmap.png(heat), media_type="image/png", headers={"Cache-Control": "no-store"})
+    return Response(
+        heatmap.png(heat) if layout == "reference" else operations_map.png(operations_map.legacy_rows(heat)),
+        media_type="image/png",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.get("/equipment/{equipment_id}")
+def equipment_detail(
+    equipment_id: str, request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)
+):
+    asset = equipment.all_equipment().get(equipment_id)
+    if asset is None:
+        raise HTTPException(404, "Equipment not found")
+    cases = equipment.case_history(db, equipment_id)
+    return render(
+        request,
+        "equipment.html",
+        user,
+        db,
+        asset=asset,
+        cases=cases,
+        active=sum(h.status != Status.CLOSED for h in cases),
+    )
 
 
 @router.get("/analysis")
@@ -244,11 +370,7 @@ def analysis_csv(
 
 @router.get("/dashboard")
 def dashboard(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
-    d = services.dashboard(db)
-    recent = list(
-        db.scalars(select(Hazard).where(Hazard.status != Status.DRAFT).order_by(Hazard.created_at.desc()).limit(8))
-    )
-    return render(request, "dashboard.html", user, db, d=d, recent=recent, hotspots=services.repeat_hotspots(db)[:6])
+    return _operations_page(request, user, db)
 
 
 @router.get("/areas/{code}")
@@ -321,14 +443,24 @@ def _report_form(request: Request, user: User, db: Session, idem_key: str, **fie
         bounds=site_layout.REPORTING,
         idem_key=idem_key,
         max_upload_mb=MAX_UPLOAD_MB,
+        assets=equipment.all_equipment(),
         **fields,
     )
 
 
 @router.get("/report")
-def report_form(request: Request, area: str = "", user: User = Depends(page_user), db: Session = Depends(get_session)):
+def report_form(
+    request: Request,
+    area: str = "",
+    asset: str = "",
+    user: User = Depends(page_user),
+    db: Session = Depends(get_session),
+):
     # A fresh idempotency key per form: a double submit or a browser retry returns the same draft.
     # The area is pre-selected: ?area=CODE (from an area card), else the area of this reporter's last report.
+    selected_asset = equipment.all_equipment().get(asset)
+    if selected_asset:
+        area = selected_asset.area_code
     chosen = db.scalar(select(Area).where(Area.code == area)) if area else None
     if chosen is None:
         last = db.scalar(
@@ -336,7 +468,14 @@ def report_form(request: Request, area: str = "", user: User = Depends(page_user
         )
         chosen = last.area if last else None
     fields = {"area_id": chosen.id, "area_source": "link" if area and chosen else "last"} if chosen else {}
+    fields["equipment_id"] = selected_asset.id if selected_asset else ""
     return _report_form(request, user, db, uuid.uuid4().hex, **fields)
+
+
+@router.post("/report/photo-context")
+async def photo_context(photo: UploadFile = File(...), user: User = Depends(page_user)):
+    """Authenticated, CSRF-protected metadata preview; does not create a report or retain the photo."""
+    return report_context.context_for_photo(await inspect_capture(photo))
 
 
 @router.post("/report")
@@ -350,6 +489,7 @@ async def report_submit(
     device_lat: str = Form(""),
     device_lon: str = Form(""),
     device_accuracy: str = Form(""),
+    equipment_id: str = Form(""),
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
 ):
@@ -360,6 +500,11 @@ async def report_submit(
         )
     fields = {"area_id": area.id, "x": x, "y": y}
     try:
+        selected_asset = equipment.all_equipment().get(equipment_id) if equipment_id else None
+        if equipment_id and (selected_asset is None or selected_asset.area_code != area.code):
+            raise services.WorkflowError("Choose equipment registered in the selected area")
+        if selected_asset and x is None and y is None:
+            x, y = selected_asset.x, selected_asset.y
         device = services.parse_device_location(device_lat, device_lon, device_accuracy)
         services.validate_pin(area, x, y)
         existing = services.replay_or_conflict(db, user, area, idem_key or None, x, y)
@@ -387,6 +532,7 @@ async def report_submit(
         experimental=_experimental(photo_file(name)),
         capture=capture,
         device=device,
+        equipment_id=equipment_id or None,
     )
     db.commit()
     return RedirectResponse(f"/hazards/{h.id}/confirm", status_code=303)
@@ -429,6 +575,8 @@ def confirm_form(
         h=h,
         suggestions=services.stored_suggestions(h),
         consequences=risk.consequence_levels(),
+        areas=list(db.scalars(select(Area).order_by(Area.name))),
+        related=equipment.case_history(db, h.equipment_id, h.id),
         error=error,
     )
 
@@ -445,6 +593,18 @@ async def confirm_submit(
     closure_photo: UploadFile | None = File(None),
     control_type: str = Form(""),
     residual_consequence: str = Form(""),
+    likelihood: int | None = Form(None),
+    assessment_note: str = Form(""),
+    residual_likelihood: str = Form(""),
+    immediate_action: str = Form(""),
+    cause_note: str = Form(""),
+    source_action: str = Form(""),
+    closure_evidence_note: str = Form(""),
+    area_id: int | None = Form(None),
+    equipment_id: str | None = Form(None),
+    observed_at: str | None = Form(None),
+    location_latitude: str | None = Form(None),
+    location_longitude: str | None = Form(None),
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
 ):
@@ -455,6 +615,16 @@ async def confirm_submit(
             status_code=303,
         )
     try:
+        report_context.update_draft(
+            db,
+            h,
+            user,
+            area_id=area_id,
+            equipment_id=equipment_id,
+            observed_at=observed_at,
+            latitude=location_latitude,
+            longitude=location_longitude,
+        )
         photo = await save_photo(closure_photo, prefix="closed_") if fixed_on_spot else None
         services.confirm(
             db,
@@ -469,10 +639,22 @@ async def confirm_submit(
                 photo,
                 control_type=control_type or None,
                 residual_consequence=_level(residual_consequence),
+                likelihood=likelihood,
+                assessment_note=assessment_note,
+                residual_likelihood=_level(residual_likelihood),
+                immediate_action=immediate_action,
+                cause_note=cause_note,
+                source_action=source_action,
+                closure_evidence_note=closure_evidence_note,
             ),
         )
     except (services.WorkflowError, services.PermissionDenied, PhotoRejected) as exc:
         db.rollback()
+        submitted = {
+            key: value
+            for key, value in (await request.form()).items()
+            if isinstance(value, str) and key != "csrf_token"
+        }
         return render(
             request,
             "confirm.html",
@@ -482,6 +664,9 @@ async def confirm_submit(
             h=h,
             suggestions=services.stored_suggestions(h),
             consequences=risk.consequence_levels(),
+            areas=list(db.scalars(select(Area).order_by(Area.name))),
+            related=equipment.case_history(db, h.equipment_id, h.id),
+            submitted=submitted,
             error=exc.detail if isinstance(exc, PhotoRejected) else str(exc),
         )
     db.commit()
@@ -671,6 +856,7 @@ def hazard_detail(
             db.scalars(select(User).where(User.role.in_([Role.AREA_OWNER, Role.SUPERVISOR])).order_by(User.id))
         ),
         suggestions=services.stored_suggestions(h),
+        related=equipment.case_history(db, h.equipment_id, h.id),
         created=created,
         error=error,
     )
@@ -733,6 +919,10 @@ async def close(
     action: str = Form(...),
     control_type: str = Form(""),
     residual_consequence: str = Form(""),
+    residual_likelihood: str = Form(""),
+    cause_note: str = Form(""),
+    source_action: str = Form(""),
+    closure_evidence_note: str = Form(""),
     photo: UploadFile | None = File(None),
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
@@ -748,6 +938,10 @@ async def close(
             name,
             control_type=control_type or None,
             residual_consequence=_level(residual_consequence),
+            residual_likelihood=_level(residual_likelihood),
+            cause_note=cause_note,
+            source_action=source_action,
+            closure_evidence_note=closure_evidence_note,
         )
     except (services.WorkflowError, services.PermissionDenied, PhotoRejected) as exc:
         db.rollback()

@@ -14,9 +14,9 @@ def _has_note(page: str) -> bool:
     return risk.LIKELIHOOD_NOTE in html.unescape(page)
 
 
-def test_note_states_the_configured_lookback():
-    assert f"last {risk.lookback_days()} days" in risk.LIKELIHOOD_NOTE
-    assert "project heuristic, not the guideline's definition" in risk.LIKELIHOOD_NOTE
+def test_note_distinguishes_assessment_from_history():
+    assert "count does not automatically set likelihood" in risk.LIKELIHOOD_NOTE
+    assert "Older records retain" in risk.LIKELIHOOD_NOTE
 
 
 def test_matrix_confirm_and_hazard_pages_show_the_note(client):
@@ -24,9 +24,11 @@ def test_matrix_confirm_and_hazard_pages_show_the_note(client):
     assert _has_note(client.get("/matrix").text)
     hid = create(client).json()["id"]
     confirm = client.get(f"/hazards/{hid}/confirm").text
-    assert _has_note(confirm) and "<abbr title=" in confirm  # tooltip on the word, plus the visible note
+    assert _has_note(confirm) and 'name="likelihood"' in confirm  # tooltip on the word, plus the visible note
     client.post(
-        f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_hard_hat", "consequence": 2}
+        f"/api/hazards/{hid}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_hard_hat", "consequence": 2, "likelihood": 1},
     )
     assert _has_note(client.get(f"/hazards/{hid}").text)
 

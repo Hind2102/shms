@@ -1,0 +1,738 @@
+{
+  "study_id": "shms-3rater-20261203-925e50121221",
+  "seed": 20261203,
+  "sample_size": 60,
+  "eligible_pool": 1520,
+  "sampling": "Uniform random without replacement; excludes previous author audit and flagged train near-duplicates",
+  "manifest_sha256": "ca92d135820129d99e0963f809ae0ffae1290de8ed895680e948bc30b5592579",
+  "predictions_sha256": "efd6c9198617e54e1105cc947ed04c84c66c6dbe503c531d51855081e2b4650d",
+  "review_file_sha256": "a60fa39853493c3110e83fa82bfc5925bc53f360c21c5ec508d1209fcbf15e48",
+  "questions": {
+    "no_hard_hat": "Is at least one clearly visible head without a hard hat?",
+    "no_eye_protection": "Are at least one person's clearly visible eyes without glasses or a face shield?",
+    "no_gloves": "Is at least one clearly visible hand without a glove?"
+  },
+  "limitations": "Previously evaluated SH17 images; independent human-label audit, not untouched external validation. Visual absence is not a legal PPE-compliance determination.",
+  "items": [
+    {
+      "id": "photo_001",
+      "source_image": "pexels-photo-3810831.jpeg",
+      "source_sha256": "eeb7391fab8833170e7bbe6b1547265198ae3657fd6e481dd5fe09e79ac13a9a",
+      "review_jpeg_sha256": "0eeafa66c08e603cc49c684a4643e037452b99b201f8e1228caa5e53a1bcebbe",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_002",
+      "source_image": "pexels-photo-13119510.jpeg",
+      "source_sha256": "c55ac5f186e5c62fa4dfb36d81efe7e045f71c7897c2693062f6e84bd32ef702",
+      "review_jpeg_sha256": "5403e7c077c2ade773f5e2f9a21df5566dfcb24a8f67ba9635edd1fc487da39c",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_003",
+      "source_image": "pexels-photo-4350115.jpeg",
+      "source_sha256": "4ce44a0917faa8b2de195b58e44dba256b7b3df3c71286124ab7c066d124a491",
+      "review_jpeg_sha256": "6a16221363a2071065f933d8dbe3fdb5e9a0adddf900378ff560c33ba9684f13",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_004",
+      "source_image": "pexels-photo-5532996.jpeg",
+      "source_sha256": "15df3c023ab6eec817b3605566f232807644bf1698fc344e6ba7b06892466596",
+      "review_jpeg_sha256": "11b7843a67a39003de5befc364d84bd3059c154ad1dd9dd746a60ea99cbbe68d",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": false
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_005",
+      "source_image": "pexels-photo-5231085.jpeg",
+      "source_sha256": "478397746edef220fd1100fcbd7fbb756c9340b9175f8f198dd8f0e619816cd6",
+      "review_jpeg_sha256": "0c4251dd79302e536c1c29fd79ba352bf91d33915a75c8f31d4cd482bd3cf6d9",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_006",
+      "source_image": "pexels-photo-5532860.jpeg",
+      "source_sha256": "8c43bf834db5c6266cf31d7e5641181a8bb03740b430bd56240a4c0f22a5d2f0",
+      "review_jpeg_sha256": "b2c4aca5aed57184eebea3215be32cc907ae260d94b89c53bffb59104f321214",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": false
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_007",
+      "source_image": "pexels-photo-18509444.jpeg",
+      "source_sha256": "f5ab9255d2a7e8990533fd9d59bf687d796ded3651bf5064ee1b9b45a6271cdd",
+      "review_jpeg_sha256": "3f0e27d86701cb2207ff565634a3dcc9c498b2404bdc8b1bb95589db7f913ffb",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_008",
+      "source_image": "pexels-photo-7428666.jpeg",
+      "source_sha256": "5244e11278d84029ec2f2caef10cf2f4ba2b435f60f1a03781535c3d4c6295d6",
+      "review_jpeg_sha256": "e64a131e12eec624b83d05e143e109f2491b31af11511984b0e58177e8fd3ff7",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_009",
+      "source_image": "pexels-photo-586089.jpeg",
+      "source_sha256": "2af8b8c05fb768e32acbcc756abc4c091fb2974085800350bf1ffd90a874f81c",
+      "review_jpeg_sha256": "b9e2ef57a0585d927e29aa38478d80df2b4da48a063d11b0adb3ab601a620b6e",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": false,
+        "no_gloves": false
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_010",
+      "source_image": "pexels-photo-3823200.jpeg",
+      "source_sha256": "adbed7dfc5594f9c8a311d3afe957f58306e10ddc90fb78a92510580e58938ea",
+      "review_jpeg_sha256": "715408ade18d5878f34e96936f1ae481b8db5166dc516edc816ca78bcfdfed98",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_011",
+      "source_image": "pexels-photo-2159131.jpeg",
+      "source_sha256": "b7a205500536703d0393eb3027c67b8105c5c15ce366af458299f21f1c15bf84",
+      "review_jpeg_sha256": "e38cdc44777b34159f6e1e6e7abb97fc8d6e70b9d2c060a1497724ff73dd86b1",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_012",
+      "source_image": "pexels-photo-8067887.jpeg",
+      "source_sha256": "70e82049dd8d5668c9f970f78c2d2586b59d9b31d794a97de9d0d3fd2aa9c08b",
+      "review_jpeg_sha256": "6fa8a69cb5fc427024d98e42b8a7fe7326e013dbb600ebf5426b8dbb1ef4c765",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_013",
+      "source_image": "pexels-photo-7256915.jpeg",
+      "source_sha256": "352950c09f056144838befc36e8cd2d0f27f3bd5c0f2015d392689dbf1aebfd6",
+      "review_jpeg_sha256": "7f655ee8f28c5ad188d3c8fee93abfd5710f940ae534ec7c92c5eb15ff6bcdcc",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": false,
+        "no_gloves": false
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_014",
+      "source_image": "pexels-photo-6205518.jpeg",
+      "source_sha256": "59ae52e500eb2aa4f80d0b05704f16e5930580b1b44788d23d925b1157c4da0b",
+      "review_jpeg_sha256": "0f63e9aa1fa693dacfc126442738be988a6adb5dbf8c5fcec74d2f7a278f2519",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_015",
+      "source_image": "pexels-photo-6232017.jpeg",
+      "source_sha256": "ac6d871280226ce8bcd0e4ce157aaf8b8698206e42c6ace84f121cb39727484f",
+      "review_jpeg_sha256": "24b882a33e8fcbf271c9b04af588f797fdc9abb35a7002434e595858060c3b33",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_016",
+      "source_image": "pexels-photo-8853525.jpeg",
+      "source_sha256": "46cb5cf9ef9135e83a408af878eef5ec86a8c5a453e2a9f7bd920517fc65cf3c",
+      "review_jpeg_sha256": "520b7f9bd2272f53e55add92ad023de8149cd75452ad94bc9b3320bc6d942c18",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": false,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_017",
+      "source_image": "pexels-photo-9938570.jpeg",
+      "source_sha256": "3fa17313fe75851491369999f6a1f0b559e58d094a54ed0f58087fcdc48ae539",
+      "review_jpeg_sha256": "9911198160f071a3478019006318f44b0c53d13ea6d8bc742bd3de34f97581cb",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_018",
+      "source_image": "pexels-photo-8821536.jpeg",
+      "source_sha256": "61ee5003fcb11e839635365fc3ca7aefb3d0a12be21bcb9b0331270692d927b6",
+      "review_jpeg_sha256": "791d81c6ec177df051816f22c5b9fb875425380c56c7278e660bd18749b546c8",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": true,
+        "no_gloves": false
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_019",
+      "source_image": "pexels-photo-3873834.jpeg",
+      "source_sha256": "204b0cd6a7a08f36fa2a869b072a9f1a57c093a777e8301820b4ff5d1dac1aa6",
+      "review_jpeg_sha256": "579ef95c84edaf38084a816b1812db0ee073b91936b46388e46cdf7c2f657aee",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_020",
+      "source_image": "pexels-photo-6205479.jpeg",
+      "source_sha256": "96571462f027e42ade2c26bac92842dd5ae77eabda737bc0297f5c8100b886c3",
+      "review_jpeg_sha256": "a6d33809e1ec5eae73b2ffa8d900fcfaeea6269abe88c311ba49ae4aa41b6641",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_021",
+      "source_image": "pexels-photo-5529606.jpeg",
+      "source_sha256": "8cec9dc7f7f90839bd5059d9f99a7ed280563821927ae8766a83dcaa24976782",
+      "review_jpeg_sha256": "352c1cb7609ccf53c53e23671e9f33e036ccc30669b15aebcb2d1ccbffa4192e",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_022",
+      "source_image": "pexels-photo-7483030.jpeg",
+      "source_sha256": "fa5fb3dbfa950a5b6442ba8a33edd9df63c2fde4a988202217418f8f335e8c74",
+      "review_jpeg_sha256": "4b13f759a802fe5b2e467e1532d59b727aa354dd4f4b5ddcd5245bbadccc2d41",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": false
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_023",
+      "source_image": "pexels-photo-5231045.jpeg",
+      "source_sha256": "720b326cf60ebfc1f0bad46ec0fd15f4b6c44f4e3891bc93c87c02cc33e7b46d",
+      "review_jpeg_sha256": "99ba17058b23c91e52dc69ae1dbbc3a8fe3f642525b2b4cecfea4dea1f3bf75b",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_024",
+      "source_image": "pexels-photo-7495163.jpeg",
+      "source_sha256": "977bef3bc93414effc3379f49bd41253c4f63a4e72b44d225ae16b2cdb3e24a7",
+      "review_jpeg_sha256": "00cab9a0221e4ba7e45cf7d890340682e5acedaab8607d0a054d575de5d3ea8e",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_025",
+      "source_image": "pexels-photo-7195186.jpeg",
+      "source_sha256": "37ecafb553b5ab7997cde723311dadeb1fad6547e762a19d2eb81a079e1f7bc0",
+      "review_jpeg_sha256": "52568a8e16ddabc4fc0234e4afa8efa17c2ad6ebddbf02e718d68e8f2f0c0a9f",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_026",
+      "source_image": "pexels-photo-3823493.jpeg",
+      "source_sha256": "d331d701c74372eef4ec7a9c5756a829f6cf76e22b39e5bad10a701b618c7edf",
+      "review_jpeg_sha256": "7328b1c79fb67c471173e7a722b27473045fb4d7dd5f579ad3d878cd5c564357",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": false,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_027",
+      "source_image": "pexels-photo-8114298.jpeg",
+      "source_sha256": "ffa1c31560a2b4b43550edb6df5e38b04e80ae15176dc65a508138b18fb2af84",
+      "review_jpeg_sha256": "a65f49998ae61203ff86e9acdca2eec5612ee65825b6f489dda8759f656d4636",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_028",
+      "source_image": "pexels-photo-5974365.jpeg",
+      "source_sha256": "146f64b87712cf1b3a5226e44a8b579bbe9e3ba3f73e56936e79c9e652f29b88",
+      "review_jpeg_sha256": "b64e6fd0dd7211b8817b57f14ba97e7b3146958eee0c513facfe9d7fde6cda0a",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": false,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_029",
+      "source_image": "pexels-photo-12903193.jpeg",
+      "source_sha256": "a4c67aba242a2e25ccd919dde75efe4236db310ec75c4acaffecd10ff31bf427",
+      "review_jpeg_sha256": "9d7b72a89118deba4db0236c8ecba3b67281355ad99322f4c5c29f1256db519b",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_030",
+      "source_image": "pexels-photo-5974385.jpeg",
+      "source_sha256": "87eac81568f0c405d14dc5fee7401fad36930574baa6bb8eaa61022845c61493",
+      "review_jpeg_sha256": "9fc275108304cdb77368c2486f476c2fed53495a7471c7fd002f4a3dcd04943d",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": false,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_031",
+      "source_image": "pexels-photo-7089629.jpeg",
+      "source_sha256": "949cd38753eef36085e04ad4a76aa911eddbbd8250d7b5a8b0715642c7811db1",
+      "review_jpeg_sha256": "74bba2fe0975c4091df438559c7986ebb96753c8268306acedd8640fec139aa2",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_032",
+      "source_image": "pexels-photo-6711524.jpeg",
+      "source_sha256": "554485081c1745b63c3b8f06f123118f46bf96003fed7f2acce892ec3b4b4d20",
+      "review_jpeg_sha256": "44d40959516525ad9f62c29b02f35172bba10c52a2b31e7f64e389fb87c1bddf",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_033",
+      "source_image": "pexels-photo-12911217.jpeg",
+      "source_sha256": "aef8176754a8763d9799c0d24088a6510b5f51f96a1cce1c59f5547b464e1ff9",
+      "review_jpeg_sha256": "532c85827090d1e2d29b0311744f433dbb906269bd212882017293a053b5a491",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_034",
+      "source_image": "pexels-photo-6347966.jpeg",
+      "source_sha256": "3ecb426c58474fbab24aa2b50cb5a10d8c6f4271d60061b5bd5e2b1b99fd564d",
+      "review_jpeg_sha256": "d5a5c589803516f66e13237b17136e05b133fedb2e43df092e1ba50f237baa39",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": false,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_035",
+      "source_image": "pexels-photo-1028905.jpeg",
+      "source_sha256": "4410cd7a1911c1208866ecfdf718ea95ec7df9cc75d9aba355239ca2ee8258ef",
+      "review_jpeg_sha256": "6d5e86da67f129f163452e2513ce61dc41b4d022a1006558c80c6cd49d887b1a",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": false,
+        "no_gloves": false
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_036",
+      "source_image": "pexels-photo-7651980.jpeg",
+      "source_sha256": "b2aec731ae6d466a1c902673da503012a93a0f3568f971f1863a2515fe0da279",
+      "review_jpeg_sha256": "1dd5421e32f0a819e145b0995599be4db4b8dec579a2eeacec4995cf26e78215",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_037",
+      "source_image": "pexels-photo-6232004.jpeg",
+      "source_sha256": "c5627f55e1cc738e1b2e3a069960209c1af5e5e4689da8c9b30cd4391d651c6c",
+      "review_jpeg_sha256": "bf873333b66bd5740f9b993b6f6973b1bb8751bfe57490212ca2f6143f5ed51a",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_038",
+      "source_image": "pexels-photo-4307818.jpeg",
+      "source_sha256": "38cbda4eca543d452bf1e46855e4f5d54771f96b3650b205c32cedef89966c6d",
+      "review_jpeg_sha256": "d4a34dde411ad9d7dcab294bcc2c412db693dcc9bb698efcfce5ee01a403d036",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_039",
+      "source_image": "pexels-photo-5410050.jpeg",
+      "source_sha256": "a6bbe8ebab8e580eb1f4d6ec227a4428a97cdff1590646019e7c0cc1bebbb1f8",
+      "review_jpeg_sha256": "b2c31523dd46c8dc79f5a5380b2277f2c783136d134808f907f2f11ccc9cd124",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_040",
+      "source_image": "pexels-photo-5409756.jpeg",
+      "source_sha256": "918fb01efbbe297e78d257c66ad6e11f64bd6a238de1d997698a97f16a99e214",
+      "review_jpeg_sha256": "5bd5c08fe43a0f6b444929075b5851b759b90ed4d75bd86d378c95297160ef0c",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": false,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_041",
+      "source_image": "pexels-photo-7652041.jpeg",
+      "source_sha256": "e780bf5181afe35e63398e806a760ac74167e4c4f5e0461782a6edc9c63c12ee",
+      "review_jpeg_sha256": "b9da4a6497cabbccb501181814a39178cfc35db9b6bda6a3f42d667b3aa6ffa1",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_042",
+      "source_image": "pexels-photo-4963001.jpeg",
+      "source_sha256": "305f42f07982855c81559f4c045fc978bb717e98e269d85efaffd72ed72e5b9d",
+      "review_jpeg_sha256": "63a5fcd50c91a484ddf956a7e681ac8725145140e893ea91bd2b4626616c7c95",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_043",
+      "source_image": "pexels-photo-5239790.jpeg",
+      "source_sha256": "c66d588e790f81037b9f12cff2df533512d30d30a84af287dadf2e65f435ea20",
+      "review_jpeg_sha256": "452b79d4ebe593b460358b0501268deb4b7d80ba4a171d4347f73dfb61582c5f",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": false,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_044",
+      "source_image": "pexels-photo-5686080.jpeg",
+      "source_sha256": "05a735ce275bfc4c28e954376e8218407f296c10d05557ad8cca1dbe29b1e33a",
+      "review_jpeg_sha256": "8ba608519c93c129e5a2ad5b362bd5bc3236e096227c4559be5d0b867a9a156f",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_045",
+      "source_image": "pexels-photo-5089107.jpeg",
+      "source_sha256": "90ff26a7b1b4874e4dad31683b09deec419f5035c349169bdb496e9bc5fbc2d6",
+      "review_jpeg_sha256": "f664c3ce151cf2b3478ad3e4bbfa841732b28aeefb5883e84278a0a6a31d82db",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": false,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_046",
+      "source_image": "pexels-photo-6169678.jpeg",
+      "source_sha256": "badf40c528968804b0e3a2bf86aa36b7437ef604a6e31826c9c6ac304c9f30d4",
+      "review_jpeg_sha256": "91651813bf24dbdce5412d1556925fa1cda9e339d74307cf20948bbe70623262",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": false,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_047",
+      "source_image": "pexels-photo-15080187.jpeg",
+      "source_sha256": "ece4f8cbdae783bab1ceb7770f5b57c8d5ebd1317fda95cfe388d97683d13832",
+      "review_jpeg_sha256": "74f501f11a5941f33696cfcad94053619014194cb0913494fae0d22f3bbfa2e4",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_048",
+      "source_image": "pexels-photo-3771111.jpeg",
+      "source_sha256": "b4851e90e27d86fb512b27c4570f5a69e741cf515c1a48e6ec88d75cf98221f3",
+      "review_jpeg_sha256": "9a0438f01e04de253a62488864cc92f37c9d421eb678dc7912483f7f8d5bc82b",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_049",
+      "source_image": "pexels-photo-6205623.jpeg",
+      "source_sha256": "39a3e89c8436eb81e2a0cff8ccff093b74c10317773b00fb31e958b71899d5d7",
+      "review_jpeg_sha256": "325e77661c4ae23a5e4d4e5e5c113e8e1750893a4eedf4fdad656a29b8034b7c",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_050",
+      "source_image": "pexels-photo-4449795.jpeg",
+      "source_sha256": "1110465d06d5503667e2ba289e0752cae4d554114b8533843562761f1e133ff4",
+      "review_jpeg_sha256": "3ccc9af3dd6744145bb6201ec7332a943b04c9ce81701f6b12579761f7f31693",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": false,
+        "no_gloves": false
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_051",
+      "source_image": "pexels-photo-3377223.jpeg",
+      "source_sha256": "c5f73f088b11e486d89c70c23613a083703797d04290d2673bd22cf4a01cf0d2",
+      "review_jpeg_sha256": "a4305a708fd5c87e72108ad4a583b242f812435e7e18286c6edc40b3860e7887",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_052",
+      "source_image": "pexels-photo-5410090.jpeg",
+      "source_sha256": "26213e4a9e15601707d8b5b0ec791e99c9d31f603d1cd7c6efcd0c181042109e",
+      "review_jpeg_sha256": "2e2a6d5b0e1d12f0138b02ede97238349b1e6d873e0c2314cb678bf492336c75",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": false,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_053",
+      "source_image": "pexels-photo-2127007.jpeg",
+      "source_sha256": "b8b4116de8c1c7f050b73d7f83bffcc85265539df09b488ab5d10c227366377d",
+      "review_jpeg_sha256": "af57e4c8a5c6312f5092300e437c966ba9200de61355a043c28e1deed7546d87",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": false,
+        "no_gloves": false
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_054",
+      "source_image": "pexels-photo-7688453.jpeg",
+      "source_sha256": "779d25edebe1ec7da96a86d41317ad9ca1950e3887d126e9e74aa7706ef0ea7c",
+      "review_jpeg_sha256": "27ab4e0bb56c1662766f3f6f1b697dea8e771ef5446bfec0422f498ed0be00fb",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_055",
+      "source_image": "pexels-photo-5668887.jpeg",
+      "source_sha256": "ea9928affdff713e81f4c5837edcab5de557f3734391cf87496a8c0bf03bcbad",
+      "review_jpeg_sha256": "c9145aa068b98044e7422b102db760fc91834e0ad6de1aa73b7e2e15bc6351e9",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_056",
+      "source_image": "pexels-photo-4106857.jpeg",
+      "source_sha256": "35dc491ff9536823852f0699fd294b52ab46e57c59e1dbf0a860ded8b81b2ca1",
+      "review_jpeg_sha256": "817fed1b45db99dc70c3713121c618af10e228ecce68e6378617578c632bf7be",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": false
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_057",
+      "source_image": "pexels-photo-5409683.jpeg",
+      "source_sha256": "d49118d6e35f023d9434c97b7317b1d1aa1b7dea11855c17bea1e801ad9923d3",
+      "review_jpeg_sha256": "5f1a6865ffd2067db77b4316de92cb57fef3f2f8e9a116f921da5919cc232b13",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_058",
+      "source_image": "pexels-photo-9622942.jpeg",
+      "source_sha256": "77a38bc579245a1db2652f231d1abdd0e349b2d2ccf8d2f6a53b291a9007a802",
+      "review_jpeg_sha256": "2617df781c937186a1d33c2a7cf73099df8b87c9421e4260f739259afc945419",
+      "prediction": {
+        "no_hard_hat": false,
+        "no_eye_protection": true,
+        "no_gloves": false
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_059",
+      "source_image": "pexels-photo-5302944.jpeg",
+      "source_sha256": "ff19aa096e60b72466f4a04bf36ab795121342a64d54d71f3971dd8896d96319",
+      "review_jpeg_sha256": "998a0710706113cb7cfb94e37b6288e5ed5731ad1d7837c4372503a07c4466c9",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": true,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    },
+    {
+      "id": "photo_060",
+      "source_image": "pexels-photo-7688455.jpeg",
+      "source_sha256": "22e3c00024b33870f6d6c11ce7239918e45ed18c020648817ec7aba864e05a26",
+      "review_jpeg_sha256": "6694a8e3620bf7a6619646d1ee210bd6073743e44a0f62b8c2e90662ec4a25f4",
+      "prediction": {
+        "no_hard_hat": true,
+        "no_eye_protection": false,
+        "no_gloves": true
+      },
+      "prediction_error": null
+    }
+  ]
+}

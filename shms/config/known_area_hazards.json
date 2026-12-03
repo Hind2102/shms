@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "review_status": "Academic examples accepted by the project author; site verification pending.",
+  "review_date": "2026-12-03",
+  "note": "Known area hazards are conditional guidance, not new reports, live measurements, or an entry clearance. Their controls require site verification. They never contribute to report counts or heatmap weights.",
+  "definitions": {
+    "noise": {
+      "name": "Equipment noise",
+      "applies_when": "When noisy equipment is operating",
+      "controls": [
+        "Maintain equipment and review silencers or acoustic enclosures.",
+        "Use measured noise zones and exposure assessments.",
+        "Use suitable hearing protection as required by the site assessment."
+      ]
+    },
+    "rotation": {
+      "name": "Moving machinery",
+      "applies_when": "While filters, conveyors, pumps or drives are operating; stored energy may remain after stopping",
+      "controls": [
+        "Maintain fixed guards and restrict access to moving parts.",
+        "Apply verified energy isolation before maintenance or clearing equipment."
+      ]
+    },
+    "caustic": {
+      "name": "Hot caustic liquor",
+      "applies_when": "During operation; exposure may occur during sampling, transfers or interventions",
+      "controls": [
+        "Maintain containment and use controlled sampling arrangements.",
+        "Isolate and prepare equipment before opening it.",
+        "Use task-specific chemical PPE and maintain access to emergency showers and eyewash."
+      ]
+    },
+    "pressure": {
+      "name": "Pressure and hot surfaces",
+      "applies_when": "While process equipment contains pressurized or hot material",
+      "controls": [
+        "Maintain pressure protection, insulation and barriers.",
+        "Inspect process equipment and follow approved operating limits.",
+        "Isolate, depressurize and allow cooling before intervention under the site procedure."
+      ]
+    },
+    "confined": {
+      "name": "Confined-space entry",
+      "applies_when": "Only when entering a space identified by the site assessment",
+      "controls": [
+        "Avoid entry where practicable; use an assessed entry procedure when required.",
+        "Verify isolation, atmosphere testing, entry authorization and rescue arrangements."
+      ]
+    },
+    "height": {
+      "name": "Elevated access",
+      "applies_when": "On elevated platforms or during work at height",
+      "controls": [
+        "Maintain guardrails, grating and controlled access.",
+        "Use task-specific fall protection where the assessment requires it."
+      ]
+    },
+    "dust": {
+      "name": "Process dust",
+      "applies_when": "During material transfer, grinding, loading or other dust-producing tasks",
+      "controls": [
+        "Maintain extraction, enclosure or suitable suppression.",
+        "Use exposure monitoring and controlled housekeeping.",
+        "Use respiratory protection selected through the site assessment where required."
+      ]
+    },
+    "radiant": {
+      "name": "Radiant and equipment heat",
+      "applies_when": "Near operating calciners or other hot equipment",
+      "controls": [
+        "Maintain heat shields, insulation and barriers.",
+        "Assess exposure and work duration; provide recovery breaks.",
+        "Use suitable task-specific protective equipment where required."
+      ]
+    },
+    "traffic": {
+      "name": "Moving vehicles",
+      "applies_when": "Where vehicles and pedestrians may interact",
+      "controls": [
+        "Separate pedestrian and vehicle routes and use designated crossings.",
+        "Apply the site traffic plan, visibility controls and access restrictions."
+      ]
+    },
+    "chemicals": {
+      "name": "Corrosive chemical transfer",
+      "applies_when": "During storage, transfer, sampling or maintenance",
+      "controls": [
+        "Maintain bunds and compatible hoses and connections.",
+        "Follow controlled transfer procedures and verify connections.",
+        "Use chemical PPE selected for the substance and task; keep emergency washing facilities accessible."
+      ]
+    },
+    "electricity": {
+      "name": "Electrical energy",
+      "applies_when": "Near electrical equipment; intervention requires task authorization",
+      "controls": [
+        "Restrict electrical access to authorized personnel.",
+        "Use approved isolation and verification procedures.",
+        "Select task-specific electrical protective measures through the site assessment."
+      ]
+    },
+    "water": {
+      "name": "Open water",
+      "applies_when": "Near basin edges or when work creates a fall-into-water exposure",
+      "controls": [
+        "Maintain edge barriers and controlled access.",
+        "Provide appropriate rescue arrangements and task-specific protection."
+      ]
+    },
+    "hotwork": {
+      "name": "Hot work and machining",
+      "applies_when": "During welding, cutting or machining tasks",
+      "controls": [
+        "Use the relevant work authorization, guarding and local ventilation.",
+        "Control ignition sources and use task-specific eye, face and other protection."
+      ]
+    },
+    "weather": {
+      "name": "Outdoor heat and sun",
+      "applies_when": "During outdoor work when weather and workload create heat exposure",
+      "controls": [
+        "Monitor heat conditions and assess the task and protective clothing.",
+        "Provide shaded or cooled recovery areas, drinking water and work-rest arrangements.",
+        "Acclimatize workers and reschedule strenuous tasks where needed."
+      ]
+    }
+  },
+  "areas": {
+    "BXH": [
+      "dust",
+      "rotation",
+      "traffic",
+      "noise"
+    ],
+    "GRD": [
+      "noise",
+      "rotation",
+      "dust",
+      "caustic"
+    ],
+    "DIG": [
+      "caustic",
+      "pressure"
+    ],
+    "CLR": [
+      "caustic",
+      "rotation",
+      "confined"
+    ],
+    "PRC": [
+      "height",
+      "rotation",
+      "pressure",
+      "caustic"
+    ],
+    "EVP": [
+      "pressure",
+      "caustic"
+    ],
+    "HYD": [
+      "noise",
+      "rotation",
+      "caustic"
+    ],
+    "FLT": [
+      "caustic",
+      "pressure"
+    ],
+    "CAL": [
+      "radiant",
+      "dust",
+      "noise"
+    ],
+    "ALS": [
+      "dust",
+      "traffic",
+      "height"
+    ],
+    "TNK": [
+      "chemicals",
+      "confined"
+    ],
+    "LIM": [
+      "dust",
+      "chemicals"
+    ],
+    "PWR": [
+      "electricity",
+      "rotation",
+      "noise",
+      "water"
+    ],
+    "WKS": [
+      "hotwork",
+      "rotation",
+      "noise",
+      "electricity"
+    ],
+    "LAB": [
+      "chemicals"
+    ],
+    "WTR": [
+      "water"
+    ]
+  },
+  "outdoor_guidance": [
+    "weather"
+  ],
+  "sources": [
+    "https://www.cdc.gov/niosh/noise/prevent/engineering.html",
+    "https://www.cdc.gov/niosh/hierarchy-of-controls/about/index.html",
+    "https://www.cdc.gov/niosh/heat-stress/recommendations/",
+    "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.212",
+    "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147/"
+  ]
+}

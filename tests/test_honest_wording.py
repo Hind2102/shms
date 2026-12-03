@@ -52,7 +52,9 @@ def test_ai_failure_lets_reporter_choose_every_checked_type(client, monkeypatch)
 def test_hazard_page_does_not_call_an_empty_ai_result_no_hazard(client):
     hid = _draft(client, "site_clean.jpg")
     client.post(
-        f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_gloves", "consequence": 2}
+        f"/api/hazards/{hid}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_gloves", "consequence": 2, "likelihood": 1},
     )
     login(client, REPORTER)
     text = _visible_text(client.get(f"/hazards/{hid}").text)

@@ -31,9 +31,10 @@ def test_shipped_release_keeps_hard_hat_enabled_with_the_note():
     assert rel["notes"]["no_hard_hat"]["label"] == LABEL
 
 
-def test_note_only_for_hard_hat(shipped_release):
+def test_each_ppe_suggestion_discloses_its_evidence_limit(shipped_release):
     assert taxonomy.release_note("no_hard_hat") == LABEL
-    assert taxonomy.release_note("no_gloves") is None and taxonomy.release_note("no_eye_protection") is None
+    for code in ("no_gloves", "no_eye_protection"):
+        assert "no independent refinery validation" in taxonomy.release_note(code)
 
 
 def test_confirm_page_labels_the_hard_hat_suggestion(client, shipped_release):

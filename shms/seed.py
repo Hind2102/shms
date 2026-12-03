@@ -442,6 +442,22 @@ def seed(db: Session, n_history: int = N_HISTORY, now: datetime | None = None, r
         # v1.7.0 additions use their own random streams, so the v1.4.1/v1.5 history above is unchanged.
         _profile_history(db, random.Random(rng_seed + 1), areas, reporters, supervisor, now)
     _place_pins(db, random.Random(rng_seed + 2))
+    # Explicitly synthetic equipment associations; existing databases are never silently reassigned.
+    from .equipment import REGISTER, all_equipment
+
+    # Freeze the original 36 associations: map additions must not redistribute demo history.
+    assets = all_equipment(REGISTER)
+    by_area = {a.code: [v for v in assets.values() if v.area_code == a.code] for a in areas}
+    for h in db.scalars(select(Hazard).order_by(Hazard.id)):
+        choices = by_area.get(h.area.code, [])
+        if choices:
+            asset = choices[(h.id - 1) % len(choices)]
+            h.equipment_id, h.x, h.y = asset.id, asset.x, asset.y
+        h.risk_basis = "synthetic_assessed"
+        if h.closure_action:
+            h.cause_note = "Synthetic source investigation; not a field finding"
+            h.source_action = h.closure_action
+
     db.commit()
 
 
@@ -462,6 +478,10 @@ def _history(db, rng, areas, reporters, supervisor, times, now) -> None:
             services.Confirmation(
                 category_code=cat,
                 consequence=cons,
+                likelihood=rng.choices((1, 2, 3, 4), (0.35, 0.43, 0.17, 0.05))[0],
+                assessment_note="Synthetic assessment for workflow demonstration",
+                closure_evidence_note="Synthetic inspection record",
+                residual_likelihood=1,
                 description=f"Synthetic report: {taxonomy.get(cat).name.lower()}. {context}".strip(),
                 fixed_on_spot=on_spot,
                 closure_action=action if on_spot else "",
@@ -477,7 +497,15 @@ def _history(db, rng, areas, reporters, supervisor, times, now) -> None:
             if rng.random() < min(0.97, 0.35 + age / 60):
                 close_at = min(now, t + timedelta(days=rng.uniform(0.2, 1.6) * (h.due_at - t).days + 0.1))
                 services.close(
-                    db, h, area.owner, action, at=close_at, control_type=control, residual_consequence=residual
+                    db,
+                    h,
+                    area.owner,
+                    action,
+                    at=close_at,
+                    control_type=control,
+                    residual_consequence=residual,
+                    residual_likelihood=1,
+                    closure_evidence_note="Synthetic inspection record",
                 )
         if close_at is not None:
             # The safety supervisor verifies closures a few days later; recent ones are still waiting.
@@ -490,7 +518,7 @@ def _profile_history(db, rng, areas, reporters, supervisor, now) -> None:
     """Reports of the area-profile hazard types (steam leak, noise, …) in every zone, LAB included."""
     for _ in range(N_PROFILE_HISTORY):
         area = rng.choice(areas)
-        # The area's two main profile hazards: repeats in one area are what raise likelihood on a real site.
+        # Sample area-relevant hazards; likelihood is a separate synthetic assessment.
         cats = [c for c in area_profiles.get(area.code)["typical_hazards"] if c in PROFILE_CONSEQUENCE][:2]
         if not cats:
             continue
@@ -507,6 +535,10 @@ def _profile_history(db, rng, areas, reporters, supervisor, now) -> None:
             services.Confirmation(
                 category_code=cat,
                 consequence=cons,
+                likelihood=rng.choices((1, 2, 3, 4), (0.35, 0.43, 0.17, 0.05))[0],
+                assessment_note="Synthetic assessment for workflow demonstration",
+                closure_evidence_note="Synthetic inspection record",
+                residual_likelihood=1,
                 description=f"Synthetic report: {taxonomy.get(cat).name.lower()}. {PROFILE_CONTEXT[cat]}",
             ),
             at=t,
@@ -521,6 +553,8 @@ def _profile_history(db, rng, areas, reporters, supervisor, now) -> None:
                 at=close_at,
                 control_type=control,
                 residual_consequence=residual,
+                residual_likelihood=1,
+                closure_evidence_note="Synthetic inspection record",
             )
             verify_at = close_at + timedelta(days=rng.uniform(0.5, 3))
             if verify_at < now:

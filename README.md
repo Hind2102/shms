@@ -15,19 +15,34 @@ Two local AI back-ends are compared: **YOLO** detectors trained on SH17 and a **
 
 | | |
 |---|---|
-| **Team** | Hind Alhmoudi (sole member) – requirements, hazard taxonomy and risk matrix, architecture, all code, tests, evaluation, label-audit tooling and report preparation |
+| **Team** | Hind Alhmoudi (sole member) – domain requirements, project decisions, author review, original label audit and submission. AI coding assistants helped with implementation, tests, documentation and the December redesign; Hind reviews and owns the final work. |
 | **Course** | Software Engineering and Programming – Master in Applied Artificial Intelligence |
-| **Tested on** | macOS 26.6 on an Apple M5 Pro (24 GB) with Python 3.12.14 (see `docs/verification.md`); GitHub Actions on Ubuntu and macOS with Python 3.11 and 3.12, plus a Docker build and smoke test, on every push and pull request |
+| **Tested on** | macOS 26.6.2 arm64, Python 3.12.14 for the December changes, using the existing project environment. CI configuration targets Ubuntu/macOS and Python 3.11/3.12; its result for this revision must be checked on the pull request. Historical hardware and Docker measurements are in `docs/verification.md`. |
 | **Paid APIs** | None |
 | **Licence** | GNU AGPL-3.0 (`LICENSE`), because the app uses Ultralytics YOLO (AGPL-3.0) |
 
 ---
 
+## December update (v1.8.0)
+
+The application now has a shared blue/white operations workspace, the approved detailed refinery illustration with 130 selectable equipment records, asset-linked reporting and recurrence history, editable capture context, and independently assessed initial/residual likelihood. The AI remains an experimental PPE assistant. Report volume is not an incident probability; neither a photo nor a software workflow establishes regulatory compliance.
+
+- Opening page: large interactive map, shared date/area/type filters, management trends and closure measures, followed by live role work. Default: current month, with older unresolved hazards carried forward. Weekly, monthly, quarterly, half-yearly and three-year views use available history only. Known area hazards stay a separate guidance layer. See [map-first operations](docs/MAP_FIRST_OPERATIONS.md).
+- Map controls: expand an area to see its labelled pumps and tanks, select equipment, and open a preselected report. Search works across the whole site by equipment/area/DEMO label. The detailed illustration is the default. Filter tanks/pumps, use numbered labels within each area, and independently toggle heat, report pins, equipment markers/labels and known area hazards. A simplified plan remains optional. Known hazards have conditional controls and never add to report counts or heat weights. See [map implementation](docs/site_layout.md). Existing databases need migration 0014; custom report pins and assessments are preserved.
+- Equipment expansion changes only the selectable catalogue: 36 original seed assets plus 94 additions (the earlier 72-asset register is preserved). New items have no seeded reports. Stable IDs, original coordinates, the 254 sample hazard records and AI evaluation files are preserved. Labels such as “Tank 1” are area-specific; stored IDs remain unique.
+- Roles: everyone can report; area owners plan and evidence corrections; safety supervisors independently verify; managers review performance. `/work` separates immediate controls from permanent actions.
+- Changes and evidence: [December implementation notes](docs/DEC3_IMPLEMENTATION.md).
+- Three independent reviewers: [study instructions](docs/independent_review.md). Results are **pending human annotations**.
+- Reference mapping: [17 categories](docs/hazard_category_mapping.md), with [reference review](docs/REFERENCE_REVIEW_DEC3.md).
+- Existing databases: back up the database and uploads, then run `alembic upgrade head`. Old assessments retain their historical basis. The original Desktop checkout was not modified by this working branch.
+- Run without model downloads for software review: `SHMS_DETECTOR=mock uvicorn shms.asgi:app --reload`. Mock predictions are artificial and explicitly labelled.
+- For real inference use the documented YOLOv9e setup. A missing/mismatched release file disables AI suggestions while manual reporting remains available.
+
 ## Running the demo
 
 **There is no hosted demo.** A free Hugging Face Space was planned, but Hugging Face now requires a paid (PRO) plan
 for Docker Spaces: creating one returned *402 Payment Required* on 2026-11-27. Run the demo on your own machine
-instead. It uses the real AI (YOLOv8s), and you can make it reachable from a phone for a short time (below).
+instead. The commands below select the evaluated YOLOv9e configuration, and you can make it reachable from a phone for a short time (below).
 
 **Demo mode** (`SHMS_DEMO_MODE=1`) is for showing the app to others:
 - every page shows *"Public demo – do not upload confidential, personal or site photos; data resets on restart."*;
@@ -42,7 +57,7 @@ Leave demo mode off for normal local use and grading (see [Usage](#usage)).
 ```bash
 source .venv/bin/activate
 mkdir -p demo                                   # demo-only data, git-ignored, wiped on every start
-SHMS_DEMO_MODE=1 SHMS_DETECTOR=yolo SHMS_YOLO_WEIGHTS=models/sh17_yolo8s.pt SHMS_RATE_LIMIT_PER_MIN=30 \
+SHMS_DEMO_MODE=1 SHMS_DETECTOR=yolo SHMS_YOLO_WEIGHTS=models/sh17_yolo9e.pt SHMS_RATE_LIMIT_PER_MIN=30 \
 SHMS_SECRET_KEY="$(openssl rand -base64 32)" \
 SHMS_DATABASE_URL=sqlite:///demo/shms_demo.db SHMS_UPLOAD_DIR=demo/uploads SHMS_MAIL_OUTBOX=demo/outbox \
 uvicorn shms.asgi:app --port 8765 --proxy-headers
@@ -54,10 +69,10 @@ uvicorn shms.asgi:app --port 8765 --proxy-headers
 docker build -t shms .
 SHMS_SECRET_KEY="$(openssl rand -base64 32)" docker run --rm -p 8765:8000 \
   -v "$PWD/models:/app/models:ro" -e SHMS_SECRET_KEY -e SHMS_DEMO_MODE=1 -e SHMS_RATE_LIMIT_PER_MIN=30 \
-  -e SHMS_YOLO_WEIGHTS=/app/models/sh17_yolo8s.pt shms
+  -e SHMS_YOLO_WEIGHTS=/app/models/sh17_yolo9e.pt shms
 ```
 
-Then open <http://localhost:8765>. Both commands were run on 2026-11-27: banner shown, data reset, YOLOv8s loaded.
+Then open <http://localhost:8765>. The earlier YOLOv8s demo was tested on 2026-11-27. These updated YOLOv9e commands match the current runtime evidence gate; the new branch has not been re-tested through a live browser or Docker here.
 
 | Username | Role | Try |
 |---|---|---|
@@ -163,6 +178,8 @@ cd shms
 python3 -m venv .venv                  # macOS: python3.12 -m venv .venv (see Prerequisites)
 source .venv/bin/activate              # Windows: .venv\Scripts\activate
 pip install -e ".[dev,yolo]" matplotlib
+# Optional for the recorded Mac/Python environment:
+# pip install -c constraints-macos-py312.txt -e ".[dev,yolo]" matplotlib
 python scripts/download_models.py --all   # SH17 YOLOv9e (used) + YOLOv8s (fallback), SHA-256 verified
 cp .env.example .env
 ```
@@ -203,14 +220,13 @@ The risk matrix follows the **ADOSH-SF Technical Guideline "Process of Risk Mana
 consequence levels and definitions from Table 1 (human health and safety; production loss and cost shown as guidance),
 likelihood levels from Table 2, and the Table 3 grid with its band names (Low 1–3, Moderate 4–6, High 8–12, Extreme
 15–25; score 5 is Moderate, 9 and 10 High and 16 Extreme, read from the table's cell colours) and action texts. The
-`/matrix` page separates this from what the project defined: the history-based likelihood (similar hazards in the
-same area in the last 365 days: 0 → 1, 1 → 2, 2 → 3, 3–5 → 4, ≥ 6 → 5), the close-out targets (the guideline sets no time frames) and the alert rule (High/Extreme, or
+`/matrix` page separates this from what the project defined: human-assessed likelihood, the separately displayed equipment recurrence, the close-out targets (the guideline sets no time frames) and the alert rule (High/Extreme, or
 consequence ≥ 4 in any band, after Sec. 5(b)). Closures record the control type from the hierarchy of controls
 (Sec. 5.3.4(c)) and the residual risk (Appendix 2). Source, page numbers and the PDF's SHA-256:
 [docs/risk_matrix_source.md](docs/risk_matrix_source.md). Values are in `shms/config/risk_matrix.json`; hazard
 categories are in `shms/config/taxonomy.json`.
 
-> **Likelihood:** ADOSH-SF likelihood describes how likely harm is; SHMS estimates it from how often similar hazards were reported in the same area in the last 365 days – a project heuristic, not the guideline's definition.
+> **Likelihood:** Assess the likelihood of harm using the exposure, existing controls and relevant experience. Past reports inform the assessment; their count does not automatically set likelihood. Older records retain their labelled history-based score.
 
 **Upgrading an existing database:** `alembic upgrade head` (back up the `.db` file first). Migration `0008_adosh_v4`
 adds the closure fields and re-scores every confirmed hazard to the v4.0 matrix, writing an audit event
@@ -236,7 +252,7 @@ uvicorn shms.asgi:app --reload       # or: make run
 ```
 
 Open <http://127.0.0.1:8000>. (If port 8000 is busy, add `--port 8765` and open that port instead.) On first start the database is created and filled with a synthesized refinery
-(15 reporting zones, 9 users, 210 historical hazards over 6 months; history regenerated in v1.4.1 and extended to the new zones in v1.5.0 – see *What is implemented*). Sign in with one of the **demo accounts** below. The password is the
+(16 reporting areas, 130 selectable equipment items, 9 users and a generated six-month history tied to the original 36 equipment items; all cases and assessments are synthetic). Sign in with one of the **demo accounts** below. The password is the
 same for all of them and is a documented demo value, **not a secret**: `shms-demo-2026`.
 
 | Username | Person (synthesized) | Role |
@@ -254,14 +270,13 @@ Main workflow:
 
 1. **Report** – as *Ahmed (Operator)*: *Report hazard* → choose area → take/upload a photo (try
    `data/samples/`). Photograph the floor or access route for a physical condition, or a person and task for missing PPE.
-   SHMS reads GPS latitude/longitude and the original capture timestamp from supported photo EXIF metadata before storing the resized JPEG. Review these on the confirmation page. A timestamp without an offset is shown in camera local time. Missing tags leave fields unavailable. The reporting area and optional illustrative map pin are selected separately. The server records the submission time independently. Existing databases require Alembic revision `0007_photo_capture` (see *Upgrading an existing database*).
-2. **Confirm and score** – choose the condition you observed or confirm a PPE suggestion, choose the worst credible consequence. Likelihood is set by the system (a project heuristic, see *Configuration*) and is
-   computed from the area's history and the risk level and target close date are shown. Tick *I already fixed it
+   SHMS reads GPS latitude/longitude and the original capture timestamp from supported photo EXIF metadata before storing the resized JPEG. Review these on the confirmation page. A timestamp without an offset is shown in camera local time. Missing tags leave fields unavailable. Area and equipment are editable. A unique nearby asset is suggested only when the photo has GPS and the asset register has configured real coordinates. The supplied synthetic map deliberately has no invented GPS coordinates. The server records the submission time independently. Existing databases require Alembic revision `0013_equipment_assessment` (see *Upgrading an existing database*).
+2. **Confirm and score** – choose the condition you observed or confirm a PPE suggestion, assess both the worst credible consequence and likelihood using exposure and controls. Add the assessment rationale; the risk level and project target date are shown. Repeated reports provide context and add hotspot intensity without automatically changing likelihood. Tick *I already fixed it
    on the spot* to record the action taken and a closing photo.
 3. **Plan, close, verify** – the hazard goes to the Area Owner (e.g. *Khalid* for Digestion); High and Extreme
    hazards, and any hazard with consequence 4 or 5, alert the safety supervisor (*Sara*); the alert says why. The owner
    plans an action (action owner + deadline) and closes it with what was done, the type of control (elimination …
-   PPE) and the residual consequence. A closure is final only after **verification** by the supervisor or the reporter – never
+   PPE), residual consequence and residual likelihood. A photo or recorded completion evidence is required. Recurring equipment cases also need an investigation note and source action. A closure is final only after **verification** by the supervisor or the reporter – never
    by the person who closed it; they can also **reject** it (back to open, reason required). A verified hazard can
    be **reopened** with a reason. Every status change is a rule in `services.ALLOWED_TRANSITIONS` and is kept in
    the audit trail with from/to status, who and when.
@@ -293,15 +308,12 @@ Main workflow:
    and requires sign-in.
    Select a reporting zone to see its **area profile** (typical hazards and required PPE as pictograms; project
    assumptions), active cases, overdue actions and recent closures.
-   **Check before entering** can draw a suggested route from the south gate along the road centre-lines that avoids
-   every road beside a zone with active High or Extreme cases, or says honestly why no route is available. Follow site
-   rules and permits.
+   **Check before entering** shows area hazards and PPE. The synthetic map does not provide entry-route guidance.
    Reports can include an optional point inside the chosen zone's polygon, selected by tap or by entering coordinates.
    The map groups nearby pins and links to the contributing cases.
    **Concept layout only — roads, equipment and facility positions are indicative and require a verified site plot
-   plan.** The map is an illustrative concept based on public photographs, not a verified plot plan; zone codes and
-   PPE lists are project assumptions. 15 reporting zones (BXH, DIG, GRD, CLR, FLT, PRC, EVP, CAL, HYD, ALS, TNK, LIM,
-   PWR, WKS, WTR) and one support area (LAB). See [site layout](docs/site_layout.md) and
+   plan.** The current map is an original, synthetic vector schematic, not a verified plot plan; zone codes and
+   PPE lists are project assumptions. 16 reporting areas (BXH, DIG, GRD, CLR, FLT, PRC, EVP, CAL, HYD, ALS, TNK, LIM, PWR, WKS, WTR, LAB). See [site layout](docs/site_layout.md) and
    [desktop and phone screenshots](docs/screenshots/).
 
 **Overdue escalation** (project rule): an open or planned hazard past its target date is escalated to the safety
@@ -356,7 +368,7 @@ created before migrations existed (no `alembic_version` table) are recognised an
 pytest                 # or: make test
 ```
 
-The 446-test suite runs without a model or GPU (the YOLO tests run automatically when the weights are present); about 2 minutes on
+The test suite runs without a model or GPU (the YOLO tests run automatically when the weights are present); about 2 minutes on
 GitHub's Ubuntu runners, 30–80 s on the test laptop depending on load. They cover every cell of the risk matrix against the ADOSH-SF Table 3 grid, the alert rules, the hierarchy-of-controls and residual-risk closure fields, the
 PPE rules, area-specific PPE checks, idempotent reporting, database constraints and migrations (an old database is
 upgraded with identical rows, and the v4.0 re-scoring with its audit events), every state-machine transition and every action from every wrong state, permissions
@@ -527,7 +539,7 @@ cause unknown** (details in `docs/verification.md`).
 
 | Status | What |
 |---|---|
-| **Implemented + tested** | photo report with AI suggestion and manual fallback; risk scoring on the ADOSH-SF v4.0 5 × 5 matrix, alerts for High/Extreme or consequence ≥ 4, control type (hierarchy of controls) and residual risk at closure; workflow draft → open → planned → pending verification → closed with reject/reopen, four-eyes verification and a from/to audit trail; overdue escalation; in-app notifications; sign-in with hashed passwords, signed sessions, CSRF, hashed API tokens, per-object access rules, safe uploads; Alembic migrations; role home pages, process plan, area details, optional pins, illustrative walkway routing, dashboard, risk-matrix page; AI monitoring and `/metrics`; release gate; offline evaluation on SH17 and the external dataset; Docker image; CI |
+| **Implemented + tested** | photo report with AI suggestion and manual fallback; risk scoring on the ADOSH-SF v4.0 5 × 5 matrix, alerts for High/Extreme or consequence ≥ 4, control type (hierarchy of controls) and residual risk at closure; workflow draft → open → planned → pending verification → closed with reject/reopen, four-eyes verification and a from/to audit trail; overdue escalation; in-app notifications; sign-in with hashed passwords, signed sessions, CSRF, hashed API tokens, per-object access rules, safe uploads; Alembic migrations; role home pages, process plan, area details, optional pins, equipment history, dashboard, risk-matrix page; AI monitoring and `/metrics`; release gate; offline evaluation on SH17 and the external dataset; Docker image; CI |
 | **Simulated** | all people, areas, layout and 6-month hazard history (synthesized); reporter acceptance on held-out data; e-mail (written to a local outbox, never sent); demo accounts with one documented password |
 | **Experimental** | liquid-on-the-floor and obstructed-walkway check (synthetic warehouse benchmark and a small positive-only external liquid check; flag off by default); the vision-language model as a PPE detector |
 | **Human checks done** | SH17 label audit by the author personally (commit `4693bc8`; single reviewer, not a multi-annotator study); realism review by a refinery safety supervisor, November 2026 – it covered the site layout and the **earlier** synthetic history (v1.4.0 and before); the history was regenerated afterwards in v1.4.1 (realistic frequencies per area, consequences mostly C2–C3, mixed closure controls) and that regenerated history has not been reviewed; risk matrix checked against the ADOSH-SF v4.0 PDF ([source](docs/risk_matrix_source.md)) |

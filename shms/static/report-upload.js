@@ -66,3 +66,32 @@
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   });
 })();
+
+// Preview and metadata assistance. Late responses never overwrite a user's selection.
+(() => {
+  const form=document.getElementById('hazard-report');if(!form)return;
+  const photo=form.elements.photo,area=form.elements.area_id,equipment=form.elements.equipment_id;
+  const preview=document.getElementById('photo-preview'),context=document.getElementById('photo-context');
+  let objectUrl,controller,sequence=0,areaEdited=false;
+  function filterEquipment(){const code=area.selectedOptions[0]?.dataset.code;for(const option of equipment.options){option.hidden=Boolean(option.value&&option.dataset.area!==code);option.disabled=option.hidden;}if(equipment.selectedOptions[0]?.disabled)equipment.value='';}
+  area.addEventListener('change',e=>{if(e.isTrusted)areaEdited=true;filterEquipment();});
+  equipment.addEventListener('change',e=>{if(e.isTrusted)areaEdited=true;const selected=equipment.selectedOptions[0];if(selected?.value){form.elements.x.value=selected.dataset.x;form.elements.y.value=selected.dataset.y;form.elements.x.dispatchEvent(new Event('input'));form.elements.y.dispatchEvent(new Event('input'));}});
+  filterEquipment();
+  photo.addEventListener('change',async()=>{
+    const file=photo.files[0],current=++sequence;controller?.abort();if(objectUrl)URL.revokeObjectURL(objectUrl);preview.hidden=true;context.hidden=true;
+    if(!file||!photo.validity.valid)return;
+    objectUrl=URL.createObjectURL(file);preview.src=objectUrl;preview.hidden=false;preview.onerror=()=>{preview.hidden=true;};
+    context.hidden=false;context.textContent='Reading the photo’s capture time and GPS…';
+    const body=new FormData();body.append('photo',file);body.append('csrf_token',form.elements.csrf_token.value);controller=new AbortController();
+    try{
+      const response=await fetch('/report/photo-context',{method:'POST',body,signal:controller.signal});if(!response.ok)throw new Error('Metadata unavailable');
+      const data=await response.json();if(current!==sequence)return;context.replaceChildren();
+      const title=document.createElement('strong');title.textContent='Photo details';context.append(title);
+      const time=document.createElement('p');time.textContent=data.captured_at?`Captured: ${data.captured_at}`:'Capture time not recorded in this photo.';context.append(time);
+      const location=document.createElement('p');location.textContent=data.message;context.append(location);
+      if(data.latitude!==null){const gps=document.createElement('p');gps.className='small';gps.textContent=`Photo GPS: ${data.latitude}, ${data.longitude}`;context.append(gps);}
+      if(data.equipment_id&&!areaEdited){const candidate=data.candidates[0],option=[...area.options].find(o=>o.dataset.code===candidate.area_code);if(option){area.value=option.value;area.dispatchEvent(new Event('change'));equipment.value=data.equipment_id;equipment.dispatchEvent(new Event('change'));}}
+    }catch(error){if(error.name==='AbortError'||current!==sequence)return;context.textContent='Photo details could not be read yet. You can still upload and confirm them manually.';}
+  });
+  const drop=document.querySelector('.photo-drop');for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add('dragover');});for(const event of ['dragleave','drop'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.remove('dragover');});drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length===1){photo.files=e.dataTransfer.files;photo.dispatchEvent(new Event('change'));}});
+})();

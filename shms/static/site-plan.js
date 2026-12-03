@@ -1,5 +1,6 @@
 (() => {
   const svg = document.getElementById('plan');
+  if (!svg) return;
   const box = svg.viewBox.baseVal;
   const x0 = box.x, y0 = box.y, width = box.width, height = box.height;
   let x = x0, y = y0, w = width, h = height;
@@ -9,11 +10,12 @@
     y = bound(y, y0, height - h);
     svg.setAttribute('viewBox', [x, y, w, h].join(' '));
     svg.classList.toggle('is-zoomed', w < width);
+    const label = document.getElementById('zoom-level');
+    if (label) label.textContent = `${Math.round(width / w * 100)}%`;
   }
   // Zoom cap: stop where one image pixel would cover more than data-max-zoom-px screen pixels (the image has no
   // larger source, so further zoom would only blur it).
-  const maxPx = Number(svg.dataset.maxZoomPx || 2);
-  const minWidth = () => Math.min(width, Math.max(width * 0.05, svg.clientWidth / maxPx));
+  const minWidth = () => Math.min(width, Math.max(width * 0.05, svg.clientWidth / Number(svg.dataset.maxZoomPx || 2)));
   function zoom(factor, cx = x + w / 2, cy = y + h / 2) {
     const next = Math.max(minWidth(), Math.min(width, w * factor));
     x = cx - (cx - x) * next / w;
@@ -29,6 +31,26 @@
     render();
   }
   function reset() { w = width; h = height; x = x0; y = y0; render(); }
+  svg.addEventListener('shms:reset-map', reset);
+  svg.addEventListener('shms:map-base-changed', () => zoom(1));
+  svg.addEventListener('shms:focus-area', event => {
+    const target = event.detail;
+    if (![target.x, target.y, target.width, target.height].every(Number.isFinite) || target.width <= 0 || target.height <= 0) return;
+    w = Math.min(width, Math.max(minWidth(), target.width + 80, (target.height + 80) * width / height));
+    h = w * height / width;
+    x = target.x + target.width / 2 - w / 2;
+    y = target.y + target.height / 2 - h / 2;
+    render();
+  });
+  svg.addEventListener('shms:focus-asset', event => {
+    const target = event.detail;
+    if (!Number.isFinite(target.x) || !Number.isFinite(target.y)) return;
+    w = Math.min(width, Math.max(minWidth(), 650));
+    h = w * height / width;
+    x = target.x - w / 2;
+    y = target.y - h / 2;
+    render();
+  });
   function changeZoom(action) {
     if (action === 'reset') reset();
     else zoom(action === 'in' ? 0.7 : 1 / 0.7);
@@ -63,9 +85,10 @@
     const [a, b] = [...touches.values()];
     const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
     const mid = point({clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2});
-    if (pinch) zoom(pinch / dist, mid.x, mid.y);
+    if (pinch && dist > 0) zoom(pinch / dist, mid.x, mid.y);
     pinch = dist;
     drag = null;
+    moved = true;
     e.preventDefault();
   });
   const lift = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };

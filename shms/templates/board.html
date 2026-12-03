@@ -27,7 +27,7 @@
     <section class="board-map" aria-label="Risk heat map">
       <svg viewBox="0 {{ site_layout.TITLE_STRIP_H }} {{ site_layout.VIEW_W }} {{ site_layout.VIEW_H - site_layout.TITLE_STRIP_H }}" role="img" aria-label="Site risk heat map of active hazards. Zones with records: {% for c, zh in heat.zones.items() if zh.count %}{{ zh.name }} {{ zh.count }}{{ ', ' if not loop.last }}{% endfor %}.">
         <defs><pattern id="no-records" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><rect width="10" height="10" fill="#ffffff" fill-opacity=".55"/><path d="M0 0V10" stroke="#37474f" stroke-width="3"/></pattern></defs>
-        <image href="{{ site_layout.MAP_URL }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}"/>
+        <image href="{{ operations_map.IMAGE_URL }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}"/>
         <image href="/site/heat.png?{{ heat.filters.query() }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" preserveAspectRatio="none"/>
         {% for code, z in zones.items() %}{% set zh = heat.zones[code] %}
         {% if not zh.count %}<polygon points="{{ z.points_attr }}" fill="url(#no-records)" stroke="#37474f" stroke-width="2"/>{% endif %}

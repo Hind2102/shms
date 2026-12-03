@@ -1,0 +1,1551 @@
+{
+  "schema_version": 1,
+  "coordinate_status": "synthetic_plan_only",
+  "note": "Approved detailed drawing: additive catalogue for selectable principal equipment. Original IDs, stored coordinates and seeded history are preserved. The layout is illustrative, not surveyed.",
+  "illustration_note": "The drawing repeats DEMO-P16 at cooling water. PWR-PU018 has no printed alias to avoid confusing it with HYD-PU016. Tank 5 in Digestion and numbered tanks in other areas are distinct area-qualified assets.",
+  "display_labels": {
+    "DIG-TK110": "Tank 1",
+    "DIG-TK111": "Tank 2",
+    "CLR-TK140": "Tank 5",
+    "CLR-TK141": "Tank 6",
+    "PRC-TK150": "Tank 9",
+    "PRC-TK151": "Tank 10",
+    "PRC-TK152": "Tank 11",
+    "PWR-TK291": "Tank 18",
+    "EVP-TK130": "Tank 1",
+    "EVP-TK131": "Tank 5",
+    "TNK-TK270": "Tank 1",
+    "ALS-TK260": "Silo 1",
+    "ALS-TK261": "Silo 3",
+    "LIM-SL280": "Lime silo 1",
+    "WTR-TK320": "Basin 1"
+  },
+  "assets": [
+    {
+      "id": "DIG-TK003",
+      "name": "Digestion tank 3",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 268,
+      "y": 489,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK003",
+        "DEMO-T03"
+      ],
+      "map_label": "DEMO-T03",
+      "map_name": "Tank 3"
+    },
+    {
+      "id": "DIG-TK004",
+      "name": "Digestion tank 4",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 268,
+      "y": 520,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK004",
+        "DEMO-T04"
+      ],
+      "map_label": "DEMO-T04",
+      "map_name": "Tank 4"
+    },
+    {
+      "id": "DIG-TK005",
+      "name": "Digestion tank 5",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 268,
+      "y": 551,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK005"
+      ],
+      "map_label": null,
+      "map_name": "Tank 5"
+    },
+    {
+      "id": "DIG-PU003",
+      "name": "Digestion pump 3",
+      "area_code": "DIG",
+      "kind": "pump",
+      "x": 226,
+      "y": 705,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU003",
+        "DEMO-P03"
+      ],
+      "map_label": "DEMO-P03",
+      "map_name": "Pump 3"
+    },
+    {
+      "id": "DIG-PU004",
+      "name": "Digestion pump 4",
+      "area_code": "DIG",
+      "kind": "pump",
+      "x": 226,
+      "y": 746,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU004",
+        "DEMO-P04"
+      ],
+      "map_label": "DEMO-P04",
+      "map_name": "Pump 4"
+    },
+    {
+      "id": "CLR-TK007",
+      "name": "Clarifier tank 7",
+      "area_code": "CLR",
+      "kind": "tank",
+      "x": 500,
+      "y": 650,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK007",
+        "DEMO-T07"
+      ],
+      "map_label": "DEMO-T07",
+      "map_name": "Tank 7"
+    },
+    {
+      "id": "CLR-TK008",
+      "name": "Clarifier tank 8",
+      "area_code": "CLR",
+      "kind": "tank",
+      "x": 600,
+      "y": 650,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK008",
+        "DEMO-T08"
+      ],
+      "map_label": "DEMO-T08",
+      "map_name": "Tank 8"
+    },
+    {
+      "id": "CLR-PU006",
+      "name": "Clarification pump 6",
+      "area_code": "CLR",
+      "kind": "pump",
+      "x": 600,
+      "y": 695,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU006",
+        "DEMO-P06"
+      ],
+      "map_label": "DEMO-P06",
+      "map_name": "Pump 6"
+    },
+    {
+      "id": "PRC-TK012",
+      "name": "Precipitation tank 12",
+      "area_code": "PRC",
+      "kind": "tank",
+      "x": 922,
+      "y": 591,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK012",
+        "DEMO-T12"
+      ],
+      "map_label": "DEMO-T12",
+      "map_name": "Tank 12"
+    },
+    {
+      "id": "PRC-TK013",
+      "name": "Classification tank 13",
+      "area_code": "PRC",
+      "kind": "tank",
+      "x": 1007,
+      "y": 606,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK013",
+        "DEMO-T13"
+      ],
+      "map_label": "DEMO-T13",
+      "map_name": "Tank 13"
+    },
+    {
+      "id": "PRC-TK014",
+      "name": "Classification tank 14",
+      "area_code": "PRC",
+      "kind": "tank",
+      "x": 1057,
+      "y": 606,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK014",
+        "DEMO-T14"
+      ],
+      "map_label": "DEMO-T14",
+      "map_name": "Tank 14"
+    },
+    {
+      "id": "PRC-PU007",
+      "name": "Precipitation pump 7",
+      "area_code": "PRC",
+      "kind": "pump",
+      "x": 737,
+      "y": 644,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU007",
+        "DEMO-P07"
+      ],
+      "map_label": "DEMO-P07",
+      "map_name": "Pump 7"
+    },
+    {
+      "id": "PRC-PU009",
+      "name": "Precipitation pump 9",
+      "area_code": "PRC",
+      "kind": "pump",
+      "x": 859,
+      "y": 644,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU009",
+        "DEMO-P09"
+      ],
+      "map_label": "DEMO-P09",
+      "map_name": "Pump 9"
+    },
+    {
+      "id": "PRC-PU010",
+      "name": "Precipitation pump 10",
+      "area_code": "PRC",
+      "kind": "pump",
+      "x": 922,
+      "y": 644,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU010",
+        "DEMO-P10"
+      ],
+      "map_label": "DEMO-P10",
+      "map_name": "Pump 10"
+    },
+    {
+      "id": "PRC-PU011",
+      "name": "Precipitation pump 11",
+      "area_code": "PRC",
+      "kind": "pump",
+      "x": 1005,
+      "y": 644,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU011",
+        "DEMO-P11"
+      ],
+      "map_label": "DEMO-P11",
+      "map_name": "Pump 11"
+    },
+    {
+      "id": "PRC-PU012",
+      "name": "Precipitation pump 12",
+      "area_code": "PRC",
+      "kind": "pump",
+      "x": 1059,
+      "y": 644,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU012",
+        "DEMO-P12"
+      ],
+      "map_label": "DEMO-P12",
+      "map_name": "Pump 12"
+    },
+    {
+      "id": "HYD-TK015",
+      "name": "Hydrate tank 15",
+      "area_code": "HYD",
+      "kind": "tank",
+      "x": 508,
+      "y": 746,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK015",
+        "DEMO-T15"
+      ],
+      "map_label": "DEMO-T15",
+      "map_name": "Tank 15"
+    },
+    {
+      "id": "HYD-TK016",
+      "name": "Hydrate tank 16",
+      "area_code": "HYD",
+      "kind": "tank",
+      "x": 585,
+      "y": 746,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK016",
+        "DEMO-T16"
+      ],
+      "map_label": "DEMO-T16",
+      "map_name": "Tank 16"
+    },
+    {
+      "id": "HYD-PU015",
+      "name": "Hydrate pump 15",
+      "area_code": "HYD",
+      "kind": "pump",
+      "x": 692,
+      "y": 767,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU015",
+        "DEMO-P15"
+      ],
+      "map_label": "DEMO-P15",
+      "map_name": "Pump 15"
+    },
+    {
+      "id": "HYD-PU016",
+      "name": "Hydrate pump 16",
+      "area_code": "HYD",
+      "kind": "pump",
+      "x": 807,
+      "y": 767,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU016",
+        "DEMO-P16"
+      ],
+      "map_label": "DEMO-P16",
+      "map_name": "Pump 16"
+    },
+    {
+      "id": "PWR-TK017",
+      "name": "Cooling-water tank 17",
+      "area_code": "PWR",
+      "kind": "tank",
+      "x": 1469,
+      "y": 550,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK017",
+        "DEMO-T17"
+      ],
+      "map_label": "DEMO-T17",
+      "map_name": "Tank 17"
+    },
+    {
+      "id": "PWR-PU018",
+      "name": "Cooling-water pump 18",
+      "area_code": "PWR",
+      "kind": "pump",
+      "x": 1538,
+      "y": 597,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU018"
+      ],
+      "map_label": null,
+      "map_name": "Pump 18"
+    },
+    {
+      "id": "FLT-TK019",
+      "name": "CCL wash tank 19",
+      "area_code": "FLT",
+      "kind": "tank",
+      "x": 980,
+      "y": 754,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK019",
+        "DEMO-T19"
+      ],
+      "map_label": "DEMO-T19",
+      "map_name": "Tank 19"
+    },
+    {
+      "id": "CAL-PU020",
+      "name": "Calcination pump 20",
+      "area_code": "CAL",
+      "kind": "pump",
+      "x": 1224,
+      "y": 650,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "PU020",
+        "DEMO-P20"
+      ],
+      "map_label": "DEMO-P20",
+      "map_name": "Pump 20"
+    },
+    {
+      "id": "EVP-TK002",
+      "name": "Evaporation tank 2",
+      "area_code": "EVP",
+      "kind": "tank",
+      "x": 994,
+      "y": 331,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK002"
+      ],
+      "map_label": null,
+      "map_name": "Tank 2"
+    },
+    {
+      "id": "EVP-TK003",
+      "name": "Evaporation tank 3",
+      "area_code": "EVP",
+      "kind": "tank",
+      "x": 1022,
+      "y": 331,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK003"
+      ],
+      "map_label": null,
+      "map_name": "Tank 3"
+    },
+    {
+      "id": "EVP-TK004",
+      "name": "Evaporation tank 4",
+      "area_code": "EVP",
+      "kind": "tank",
+      "x": 1049,
+      "y": 331,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK004"
+      ],
+      "map_label": null,
+      "map_name": "Tank 4"
+    },
+    {
+      "id": "ALS-TK002",
+      "name": "Alumina silo 2",
+      "area_code": "ALS",
+      "kind": "tank",
+      "x": 1170,
+      "y": 758,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK002"
+      ],
+      "map_label": null,
+      "map_name": "Silo 2"
+    },
+    {
+      "id": "ALS-TK004",
+      "name": "Alumina silo 4",
+      "area_code": "ALS",
+      "kind": "tank",
+      "x": 1270,
+      "y": 758,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK004"
+      ],
+      "map_label": null,
+      "map_name": "Silo 4"
+    },
+    {
+      "id": "TNK-TK002",
+      "name": "Caustic tank 2",
+      "area_code": "TNK",
+      "kind": "tank",
+      "x": 1413,
+      "y": 342,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK002"
+      ],
+      "map_label": null,
+      "map_name": "Tank 2"
+    },
+    {
+      "id": "TNK-TK003",
+      "name": "Caustic tank 3",
+      "area_code": "TNK",
+      "kind": "tank",
+      "x": 1438,
+      "y": 342,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK003"
+      ],
+      "map_label": null,
+      "map_name": "Tank 3"
+    },
+    {
+      "id": "TNK-TK004",
+      "name": "Caustic tank 4",
+      "area_code": "TNK",
+      "kind": "tank",
+      "x": 1388,
+      "y": 369,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK004"
+      ],
+      "map_label": null,
+      "map_name": "Tank 4"
+    },
+    {
+      "id": "TNK-TK005",
+      "name": "Caustic tank 5",
+      "area_code": "TNK",
+      "kind": "tank",
+      "x": 1413,
+      "y": 369,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK005"
+      ],
+      "map_label": null,
+      "map_name": "Tank 5"
+    },
+    {
+      "id": "TNK-TK006",
+      "name": "Caustic tank 6",
+      "area_code": "TNK",
+      "kind": "tank",
+      "x": 1438,
+      "y": 369,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK006"
+      ],
+      "map_label": null,
+      "map_name": "Tank 6"
+    },
+    {
+      "id": "WTR-TK002",
+      "name": "Water basin 2",
+      "area_code": "WTR",
+      "kind": "tank",
+      "x": 820,
+      "y": 839,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK002"
+      ],
+      "map_label": null,
+      "map_name": "Basin 2"
+    },
+    {
+      "id": "WTR-TK003",
+      "name": "Water basin 3",
+      "area_code": "WTR",
+      "kind": "tank",
+      "x": 1160,
+      "y": 839,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "TK003"
+      ],
+      "map_label": null,
+      "map_name": "Basin 3"
+    },
+    {
+      "id": "DIG-TK006",
+      "name": "Digestion tank 6",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 263,
+      "y": 646,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T06"
+      ],
+      "map_label": null,
+      "map_name": "Digestion tank 6"
+    },
+    {
+      "id": "DIG-TK007",
+      "name": "Digestion tank 7",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 263,
+      "y": 692,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T07"
+      ],
+      "map_label": null,
+      "map_name": "Digestion tank 7"
+    },
+    {
+      "id": "DIG-TK008",
+      "name": "Digestion tank 8",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 263,
+      "y": 738,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T08"
+      ],
+      "map_label": null,
+      "map_name": "Digestion tank 8"
+    },
+    {
+      "id": "DIG-VA01",
+      "name": "Digestion vessel A01",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 338,
+      "y": 391,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T30"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel A01"
+    },
+    {
+      "id": "DIG-VA02",
+      "name": "Digestion vessel A02",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 338,
+      "y": 423,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T31"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel A02"
+    },
+    {
+      "id": "DIG-VA03",
+      "name": "Digestion vessel A03",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 338,
+      "y": 457,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T32"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel A03"
+    },
+    {
+      "id": "DIG-VA04",
+      "name": "Digestion vessel A04",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 338,
+      "y": 491,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T33"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel A04"
+    },
+    {
+      "id": "DIG-VA05",
+      "name": "Digestion vessel A05",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 338,
+      "y": 525,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T34"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel A05"
+    },
+    {
+      "id": "DIG-VA06",
+      "name": "Digestion vessel A06",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 338,
+      "y": 560,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T35"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel A06"
+    },
+    {
+      "id": "DIG-VA07",
+      "name": "Digestion vessel A07",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 338,
+      "y": 597,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T36"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel A07"
+    },
+    {
+      "id": "DIG-VA08",
+      "name": "Digestion vessel A08",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 338,
+      "y": 632,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T37"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel A08"
+    },
+    {
+      "id": "DIG-VA09",
+      "name": "Digestion vessel A09",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 338,
+      "y": 667,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T38"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel A09"
+    },
+    {
+      "id": "DIG-VA10",
+      "name": "Digestion vessel A10",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 338,
+      "y": 701,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T39"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel A10"
+    },
+    {
+      "id": "DIG-VA11",
+      "name": "Digestion vessel A11",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 338,
+      "y": 735,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T40"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel A11"
+    },
+    {
+      "id": "DIG-VB01",
+      "name": "Digestion vessel B01",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 371,
+      "y": 360,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T41"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel B01"
+    },
+    {
+      "id": "DIG-VB02",
+      "name": "Digestion vessel B02",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 371,
+      "y": 391,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T42"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel B02"
+    },
+    {
+      "id": "DIG-VB03",
+      "name": "Digestion vessel B03",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 371,
+      "y": 423,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T43"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel B03"
+    },
+    {
+      "id": "DIG-VB04",
+      "name": "Digestion vessel B04",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 371,
+      "y": 457,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T44"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel B04"
+    },
+    {
+      "id": "DIG-VB05",
+      "name": "Digestion vessel B05",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 371,
+      "y": 491,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T45"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel B05"
+    },
+    {
+      "id": "DIG-VB06",
+      "name": "Digestion vessel B06",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 371,
+      "y": 525,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T46"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel B06"
+    },
+    {
+      "id": "DIG-VB07",
+      "name": "Digestion vessel B07",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 371,
+      "y": 560,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T47"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel B07"
+    },
+    {
+      "id": "DIG-VB08",
+      "name": "Digestion vessel B08",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 371,
+      "y": 597,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T48"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel B08"
+    },
+    {
+      "id": "DIG-VB09",
+      "name": "Digestion vessel B09",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 371,
+      "y": 632,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T49"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel B09"
+    },
+    {
+      "id": "DIG-VB10",
+      "name": "Digestion vessel B10",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 371,
+      "y": 667,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T50"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel B10"
+    },
+    {
+      "id": "DIG-VB11",
+      "name": "Digestion vessel B11",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 371,
+      "y": 701,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T51"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel B11"
+    },
+    {
+      "id": "DIG-VB12",
+      "name": "Digestion vessel B12",
+      "area_code": "DIG",
+      "kind": "tank",
+      "x": 371,
+      "y": 735,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T52"
+      ],
+      "map_label": null,
+      "map_name": "Digestion vessel B12"
+    },
+    {
+      "id": "BXH-WH201",
+      "name": "Bauxite storage shed 1",
+      "area_code": "BXH",
+      "kind": "equipment",
+      "x": 685,
+      "y": 200,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "WH01"
+      ],
+      "map_label": null,
+      "map_name": "Bauxite storage shed 1"
+    },
+    {
+      "id": "BXH-WH202",
+      "name": "Bauxite storage shed 2",
+      "area_code": "BXH",
+      "kind": "equipment",
+      "x": 1135,
+      "y": 179,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "WH02"
+      ],
+      "map_label": null,
+      "map_name": "Bauxite storage shed 2"
+    },
+    {
+      "id": "BXH-WH203",
+      "name": "Bauxite handling shed 3",
+      "area_code": "BXH",
+      "kind": "equipment",
+      "x": 1093,
+      "y": 246,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "WH03"
+      ],
+      "map_label": null,
+      "map_name": "Bauxite handling shed 3"
+    },
+    {
+      "id": "BXH-HP201",
+      "name": "Transfer hopper 1",
+      "area_code": "BXH",
+      "kind": "equipment",
+      "x": 359,
+      "y": 236,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "HP02"
+      ],
+      "map_label": null,
+      "map_name": "Transfer hopper 1"
+    },
+    {
+      "id": "BXH-HP202",
+      "name": "Transfer hopper 2",
+      "area_code": "BXH",
+      "kind": "equipment",
+      "x": 777,
+      "y": 263,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "HP03"
+      ],
+      "map_label": null,
+      "map_name": "Transfer hopper 2"
+    },
+    {
+      "id": "BXH-HP203",
+      "name": "Transfer hopper 3",
+      "area_code": "BXH",
+      "kind": "equipment",
+      "x": 1313,
+      "y": 171,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "HP04"
+      ],
+      "map_label": null,
+      "map_name": "Transfer hopper 3"
+    },
+    {
+      "id": "GRD-PU202",
+      "name": "Slurry pump 2",
+      "area_code": "GRD",
+      "kind": "pump",
+      "x": 458,
+      "y": 420,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "P24"
+      ],
+      "map_label": null,
+      "map_name": "Slurry pump 2"
+    },
+    {
+      "id": "GRD-EQ201",
+      "name": "Grinding support skid 1",
+      "area_code": "GRD",
+      "kind": "equipment",
+      "x": 485,
+      "y": 327,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "GR01"
+      ],
+      "map_label": null,
+      "map_name": "Grinding support skid 1"
+    },
+    {
+      "id": "GRD-EQ202",
+      "name": "Grinding support skid 2",
+      "area_code": "GRD",
+      "kind": "equipment",
+      "x": 711,
+      "y": 328,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "GR02"
+      ],
+      "map_label": null,
+      "map_name": "Grinding support skid 2"
+    },
+    {
+      "id": "EVP-TK201",
+      "name": "Evaporation receiver 1",
+      "area_code": "EVP",
+      "kind": "tank",
+      "x": 809,
+      "y": 421,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "EV-R01"
+      ],
+      "map_label": null,
+      "map_name": "Evaporation receiver 1"
+    },
+    {
+      "id": "EVP-TK202",
+      "name": "Evaporation receiver 2",
+      "area_code": "EVP",
+      "kind": "tank",
+      "x": 834,
+      "y": 421,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "EV-R02"
+      ],
+      "map_label": null,
+      "map_name": "Evaporation receiver 2"
+    },
+    {
+      "id": "EVP-EQ201",
+      "name": "Evaporation bank cell 1",
+      "area_code": "EVP",
+      "kind": "equipment",
+      "x": 934,
+      "y": 425,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "EV-U01"
+      ],
+      "map_label": null,
+      "map_name": "Evaporation bank cell 1"
+    },
+    {
+      "id": "EVP-EQ202",
+      "name": "Evaporation bank cell 2",
+      "area_code": "EVP",
+      "kind": "equipment",
+      "x": 956,
+      "y": 425,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "EV-U02"
+      ],
+      "map_label": null,
+      "map_name": "Evaporation bank cell 2"
+    },
+    {
+      "id": "EVP-EQ203",
+      "name": "Evaporation bank cell 3",
+      "area_code": "EVP",
+      "kind": "equipment",
+      "x": 978,
+      "y": 425,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "EV-U03"
+      ],
+      "map_label": null,
+      "map_name": "Evaporation bank cell 3"
+    },
+    {
+      "id": "EVP-EQ204",
+      "name": "Evaporation bank cell 4",
+      "area_code": "EVP",
+      "kind": "equipment",
+      "x": 1000,
+      "y": 425,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "EV-U04"
+      ],
+      "map_label": null,
+      "map_name": "Evaporation bank cell 4"
+    },
+    {
+      "id": "EVP-EQ205",
+      "name": "Evaporation bank cell 5",
+      "area_code": "EVP",
+      "kind": "equipment",
+      "x": 1023,
+      "y": 425,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "EV-U05"
+      ],
+      "map_label": null,
+      "map_name": "Evaporation bank cell 5"
+    },
+    {
+      "id": "EVP-EQ206",
+      "name": "Evaporation bank cell 6",
+      "area_code": "EVP",
+      "kind": "equipment",
+      "x": 1045,
+      "y": 425,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "EV-U06"
+      ],
+      "map_label": null,
+      "map_name": "Evaporation bank cell 6"
+    },
+    {
+      "id": "EVP-EQ207",
+      "name": "Evaporation bank cell 7",
+      "area_code": "EVP",
+      "kind": "equipment",
+      "x": 1067,
+      "y": 425,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "EV-U07"
+      ],
+      "map_label": null,
+      "map_name": "Evaporation bank cell 7"
+    },
+    {
+      "id": "EVP-EQ208",
+      "name": "Evaporation bank cell 8",
+      "area_code": "EVP",
+      "kind": "equipment",
+      "x": 1089,
+      "y": 425,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "EV-U08"
+      ],
+      "map_label": null,
+      "map_name": "Evaporation bank cell 8"
+    },
+    {
+      "id": "EVP-HX201",
+      "name": "Liquor heat-exchange skid 1",
+      "area_code": "EVP",
+      "kind": "equipment",
+      "x": 809,
+      "y": 344,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "EV-HX01"
+      ],
+      "map_label": null,
+      "map_name": "Liquor heat-exchange skid 1"
+    },
+    {
+      "id": "EVP-EQ209",
+      "name": "Evaporation support skid 1",
+      "area_code": "EVP",
+      "kind": "equipment",
+      "x": 1205,
+      "y": 425,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "EV-S01"
+      ],
+      "map_label": null,
+      "map_name": "Evaporation support skid 1"
+    },
+    {
+      "id": "PRC-TK017",
+      "name": "Precipitation tank 17",
+      "area_code": "PRC",
+      "kind": "tank",
+      "x": 936,
+      "y": 599,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "T17"
+      ],
+      "map_label": null,
+      "map_name": "Precipitation tank 17"
+    },
+    {
+      "id": "PRC-PU013",
+      "name": "Classification pump 13",
+      "area_code": "PRC",
+      "kind": "pump",
+      "x": 1057,
+      "y": 663,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "P13"
+      ],
+      "map_label": null,
+      "map_name": "Classification pump 13"
+    },
+    {
+      "id": "CAL-ST201",
+      "name": "Calcination stack 1",
+      "area_code": "CAL",
+      "kind": "equipment",
+      "x": 1286,
+      "y": 549,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "ST01"
+      ],
+      "map_label": null,
+      "map_name": "Calcination stack 1"
+    },
+    {
+      "id": "FLT-TK201",
+      "name": "Wash receiver 1",
+      "area_code": "FLT",
+      "kind": "tank",
+      "x": 974,
+      "y": 768,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "CW-T01"
+      ],
+      "map_label": null,
+      "map_name": "Wash receiver 1"
+    },
+    {
+      "id": "FLT-PU201",
+      "name": "Wash support pump 1",
+      "area_code": "FLT",
+      "kind": "pump",
+      "x": 964,
+      "y": 790,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "P20"
+      ],
+      "map_label": null,
+      "map_name": "Wash support pump 1"
+    },
+    {
+      "id": "LIM-SL002",
+      "name": "Lime silo 2",
+      "area_code": "LIM",
+      "kind": "tank",
+      "x": 1397,
+      "y": 446,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "LS02"
+      ],
+      "map_label": null,
+      "map_name": "Lime silo 2"
+    },
+    {
+      "id": "LIM-SL003",
+      "name": "Lime silo 3",
+      "area_code": "LIM",
+      "kind": "tank",
+      "x": 1418,
+      "y": 446,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "LS03"
+      ],
+      "map_label": null,
+      "map_name": "Lime silo 3"
+    },
+    {
+      "id": "LIM-SL004",
+      "name": "Lime silo 4",
+      "area_code": "LIM",
+      "kind": "tank",
+      "x": 1377,
+      "y": 422,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "LS04"
+      ],
+      "map_label": null,
+      "map_name": "Lime silo 4"
+    },
+    {
+      "id": "LIM-SL005",
+      "name": "Lime silo 5",
+      "area_code": "LIM",
+      "kind": "tank",
+      "x": 1397,
+      "y": 422,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "LS05"
+      ],
+      "map_label": null,
+      "map_name": "Lime silo 5"
+    },
+    {
+      "id": "LIM-SL006",
+      "name": "Lime silo 6",
+      "area_code": "LIM",
+      "kind": "tank",
+      "x": 1418,
+      "y": 422,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "LS06"
+      ],
+      "map_label": null,
+      "map_name": "Lime silo 6"
+    },
+    {
+      "id": "WKS-ST302",
+      "name": "Stores building 1",
+      "area_code": "WKS",
+      "kind": "equipment",
+      "x": 1520,
+      "y": 668,
+      "latitude": null,
+      "longitude": null,
+      "gps_radius_m": 25,
+      "aliases": [
+        "WS02"
+      ],
+      "map_label": null,
+      "map_name": "Stores building 1"
+    }
+  ]
+}

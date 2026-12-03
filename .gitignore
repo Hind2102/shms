@@ -44,3 +44,8 @@ evaluation/results/*/sh17_dhash_cache.json
 
 # Local public-demo data (SHMS_DEMO_MODE wipes it on every start)
 demo/
+
+# Rebuildable offline previews and embedded reviewer photos (not source code)
+preview/
+review/**/*.html
+review/**/*.zip

@@ -80,6 +80,20 @@ async def save_photo(upload: UploadFile | None, prefix: str = "") -> str | None:
     return name
 
 
+async def inspect_capture(upload: UploadFile) -> PhotoCapture:
+    """Read bounded metadata for autofill; final submission still validates and re-encodes the image."""
+    data = await upload.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise _reject(413, f"Choose a photo smaller than {MAX_UPLOAD_MB} MB")
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            if im.format not in ALLOWED_FORMATS or im.width * im.height > MAX_PIXELS:
+                raise _reject(422, "Choose a supported photo within the pixel limit")
+            return photo_capture(im)
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise _reject(422, "This photo could not be read") from exc
+
+
 async def store_photo(
     upload: UploadFile | None, prefix: str = "", *, capture: bool = False
 ) -> tuple[str | None, PhotoCapture]:

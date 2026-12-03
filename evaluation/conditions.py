@@ -67,6 +67,9 @@ def main() -> None:
     ap.add_argument("--split", choices=["dev", "test"], required=True)
     ap.add_argument("--prompt", choices=sorted(PROMPTS), required=True)
     ap.add_argument("--model", default="qwen2.5vl:7b")
+    ap.add_argument(
+        "--rescore", action="store_true", help="Use complete cached predictions and preserve inference metadata"
+    )
     args = ap.parse_args()
 
     folder = "train" if args.split == "dev" else "test"
@@ -77,10 +80,13 @@ def main() -> None:
     out = HERE / "results" / name
     out.mkdir(parents=True, exist_ok=True)
     pred_file = out / "predictions.jsonl"
+    old_metrics = json.loads((out / "metrics.json").read_text()) if (out / "metrics.json").is_file() else {}
     preds = {}
     if pred_file.is_file():
         preds = {p["file_name"]: p for p in map(json.loads, pred_file.read_text().splitlines())}
     todo = [r for r in rows if r["file_name"] not in preds]
+    if args.rescore and todo:
+        raise SystemExit("--rescore requires all predictions to be cached")
     with pred_file.open("a") as f:
         for i, r in enumerate(todo, 1):
             t0 = time.perf_counter()
@@ -109,7 +115,9 @@ def main() -> None:
             h: _metrics([r for r in ok if not ambiguous(r, h)], preds, h) for h in HAZARDS
         },
         "latency": latency_summary([preds[r["file_name"]]["latency_ms"] for r in rows][1:]),
-        "environment": {"python": platform.python_version(), "date": datetime.now(UTC).isoformat(timespec="seconds")},
+        "environment": old_metrics.get("environment")
+        if args.rescore
+        else {"python": platform.python_version(), "date": datetime.now(UTC).isoformat(timespec="seconds")},
     }
     metrics["mean_mcc"] = sum(metrics["hazards"][h]["mcc"] for h in HAZARDS) / len(HAZARDS)
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2))

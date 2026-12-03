@@ -29,7 +29,9 @@ def test_every_status_maps_to_exactly_one_highlighted_stage(client, db):
     create(client)
     hid = create(client).json()["id"]
     client.post(
-        f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_gloves", "consequence": 3}
+        f"/api/hazards/{hid}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_gloves", "consequence": 3, "likelihood": 1},
     )
     client.post(f"/api/hazards/{hid}/plan", headers=h(OWNER_DIG), json={"action": "Issue gloves"})
     db.expire_all()
@@ -55,7 +57,9 @@ def test_confirmed_is_never_current_and_drafts_sit_at_reported(client):
 def test_done_stages_carry_who_and_when_from_the_audit_trail(client, db):
     hid = create(client).json()["id"]
     client.post(
-        f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_gloves", "consequence": 3}
+        f"/api/hazards/{hid}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_gloves", "consequence": 3, "likelihood": 1},
     )
     client.post(f"/api/hazards/{hid}/plan", headers=h(OWNER_DIG), json={"action": "Issue gloves"})
     hz = db.get(Hazard, hid)
@@ -81,6 +85,7 @@ def test_fixed_on_the_spot_skips_assignment_and_planning(client, db):
             "fixed_on_spot": True,
             "closure_action": "Gloves on",
             **CLOSE,
+            "likelihood": 1,
         },
     )
     assert r.status_code == 200
@@ -96,7 +101,9 @@ def test_fixed_on_the_spot_skips_assignment_and_planning(client, db):
 def test_rejected_and_reopened_side_paths_and_owners(client, db):
     hid = create(client).json()["id"]
     client.post(
-        f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_gloves", "consequence": 3}
+        f"/api/hazards/{hid}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_gloves", "consequence": 3, "likelihood": 1},
     )
     client.post(f"/api/hazards/{hid}/close", headers=h(OWNER_DIG), json={"action": "Gloves issued", **CLOSE})
     client.post(f"/api/hazards/{hid}/reject", headers=h(SUPERVISOR), json={"reason": "Still bare hands"})
@@ -204,7 +211,9 @@ def test_quick_actions_follow_permissions(client, db):
     if hz is None:
         hid = create(client).json()["id"]
         client.post(
-            f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_gloves", "consequence": 3}
+            f"/api/hazards/{hid}/confirm",
+            headers=h(REPORTER),
+            json={"category_code": "no_gloves", "consequence": 3, "likelihood": 1},
         )
         hz = db.get(Hazard, hid)
     login(client, OWNER_DIG)
@@ -229,13 +238,14 @@ def test_verify_in_one_click_from_the_list(client, db):
 
 
 @pytest.mark.parametrize("user_id", [REPORTER, OWNER_DIG, SUPERVISOR, MANAGER])
-def test_every_role_home_opens_with_what_needs_action_now(client, db, user_id):
+def test_every_role_home_opens_with_map_and_keeps_current_action_cards(client, db, user_id):
     from shms.models import User
 
     login(client, user_id)
     page = client.get("/").text
     cards = services.action_cards(db, db.get(User, user_id), utcnow())
-    assert page.index('class="action-cards"') < page.index("</section>")
+    # Requested redesign: map first, management analysis next, live action cards below.
+    assert page.index('id="ops-plan"') < page.index('id="management"') < page.index('class="action-cards"')
     for c in cards:
         assert f'<span class="n">{c["n"]}</span><span class="t">{c["title"]}</span>' in page
     assert not re.search(r"\bsafe\b", _text(page), re.I)

@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from shms import services, site_layout, taxonomy
+from shms import operations_map, services, site_layout, taxonomy
 from shms.models import Area, Hazard, Status
 from shms.seed import ACTION_TEXT, PPE_FINDINGS
 from shms.settings import PACKAGE_DIR, override_settings
@@ -34,7 +34,8 @@ def test_area_card_shows_ppe_pictograms_with_labels_hazards_route_and_permit_not
     for item in area.ppe_list:
         assert f"<span>{item}</span>" in card  # every pictogram has its text label
     assert '<symbol id="ppe-hat"' in page and "#005eb8" in page  # own drawing, blue mandatory circle
-    assert "Open hazards" in card and "Suggested route" in card and "route=1" in card
+    # The illustrative plan cannot establish an entry route; retain hazards and PPE guidance.
+    assert "Open hazards" in card and "Suggested route" not in card and "route=1" not in card
     assert "Permits and site rules still apply" in card
     assert 'href="/report?area=DIG"' in card
 
@@ -76,7 +77,7 @@ def test_board_is_read_only_refreshes_every_minute_and_lists_high_and_extreme(cl
     ]
     assert f'<span class="bk-v">{len(urgent)}</span>' in page
     assert all(f">{x.area.code}</strong>" in page for x in urgent[:12])
-    assert f'href="{site_layout.MAP_URL}"' in page
+    assert f'href="{operations_map.IMAGE_URL}"' in page
 
 
 def test_board_dark_background_option(client):
@@ -121,9 +122,17 @@ def test_report_and_confirm_put_their_submit_in_the_bottom_bar(client):
 def test_supervisor_verifies_from_the_bottom_bar(client):
     hid = create(client).json()["id"]
     client.post(
-        f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_hard_hat", "consequence": 2}
+        f"/api/hazards/{hid}/confirm",
+        headers=h(REPORTER),
+        json={"category_code": "no_hard_hat", "consequence": 2, "likelihood": 1},
     )
-    body = {"action": "Hard hat issued", "control_type": "ppe", "residual_consequence": 1}
+    body = {
+        "action": "Hard hat issued",
+        "control_type": "ppe",
+        "residual_consequence": 1,
+        "residual_likelihood": 1,
+        "closure_evidence_note": "Test inspection evidence",
+    }
     client.post(f"/api/hazards/{hid}/close", headers=h(OWNER_DIG), json=body)
     login(client, SUPERVISOR)
     bar = client.get(f"/hazards/{hid}").text.split('class="bottom-bar"')[1]
@@ -144,10 +153,10 @@ def test_report_form_preselects_the_area_of_the_last_report_or_the_linked_area(c
     login(client, REPORTER)
     client.post("/report", data={"area_id": 7}, files={"photo": ("p.jpg", jpeg_bytes(), "image/jpeg")})
     page = client.get("/report").text
-    assert re.search(r'<option value="7" selected', page) and "area of your last report" in page
+    assert re.search(r'<option value="7"[^>]* selected', page) and "area of your last report" in page
     als = db.scalar(select(Area).where(Area.code == "ALS"))
     page = client.get("/report?area=ALS").text
-    assert re.search(rf'<option value="{als.id}" selected', page) and "Area from the link" in page
+    assert re.search(rf'<option value="{als.id}"[^>]* selected', page) and "Area from the link" in page
     assert page.index('id="photo"') < page.index('id="area"')  # photo first
 
 

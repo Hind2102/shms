@@ -1,5 +1,5 @@
 {# Closure fields from ADOSH-SF v4.0: hierarchy of controls (Sec. 5.3.4(c)) and residual risk (Appendix 2).
-   Expects `h` (the hazard; its likelihood is used for the residual score) and optional `prefix` for element ids. #}
+   Both residual consequence and residual likelihood are assessed independently. #}
 {% set pf = prefix | default('cl') %}
 <fieldset class="radio-list"><legend>Type of control (hierarchy of controls – choose the highest that applies)</legend>
   {% for code, c in risk.control_types().items() %}
@@ -8,20 +8,16 @@
   {% endfor %}
 </fieldset>
 <label for="{{ pf }}-res">Residual consequence after the control</label>
-<select id="{{ pf }}-res" name="residual_consequence" data-likelihood="{{ h.likelihood or '' }}" {% if required_controls | default(true) %}required{% endif %}>
+<select id="{{ pf }}-res" name="residual_consequence"  {% if required_controls | default(true) %}required{% endif %}>
   <option value="" selected disabled>Choose 1–5</option>
   {% for lvl, spec in risk.consequence_levels().items() %}<option value="{{ lvl }}">{{ lvl }} – {{ spec.name }}</option>{% endfor %}
 </select>
-<p class="small" id="{{ pf }}-res-out" aria-live="polite">{% if h.likelihood %}Residual risk = residual consequence × likelihood {{ h.likelihood }}.{% else %}Residual risk = residual consequence × the likelihood set when the report is scored.{% endif %}</p>
+<label for="{{ pf }}-res-likelihood">Residual likelihood after the control</label>
+<select id="{{ pf }}-res-likelihood" name="residual_likelihood" {% if required_controls | default(true) %}required{% endif %}><option value="" disabled selected>Reassess likelihood 1–5</option>{% for lvl,spec in risk.likelihood_levels().items() %}<option value="{{ lvl }}">{{ lvl }} · {{ spec.name }}</option>{% endfor %}</select>
+<p class="risk-preview" id="{{ pf }}-res-out" aria-live="polite">Assess both dimensions after the control. Consequence may stay the same while likelihood decreases.</p>
+<label for="{{ pf }}-cause">Source investigation</label><textarea id="{{ pf }}-cause" name="cause_note" placeholder="What caused the issue? Record uncertainty if the cause is not confirmed."></textarea>
+<label for="{{ pf }}-source-action">Source correction or follow-up action</label><textarea id="{{ pf }}-source-action" name="source_action" placeholder="How was the source addressed, beyond cleaning up? Required for recurring equipment reports."></textarea>
+<label for="{{ pf }}-evidence">Alternative closure evidence (required if no closing photo)</label><textarea id="{{ pf }}-evidence" name="closure_evidence_note" placeholder="Inspection result, work order or test evidence, and why a photo is unavailable or unsuitable"></textarea>
 <script>
-(() => {
-  const sel = document.getElementById('{{ pf }}-res'), out = document.getElementById('{{ pf }}-res-out');
-  const bands = {{ risk.matrix_config()['bands'] | tojson }};
-  sel.addEventListener('change', () => {
-    const lk = parseInt(sel.dataset.likelihood, 10), c = parseInt(sel.value, 10);
-    if (!lk || !c) return;
-    const s = c * lk, b = bands.find(x => x.min <= s && s <= x.max);
-    out.textContent = `Residual risk: C${c} × L${lk} = ${s} (${b.level}). Original: {{ h.risk_score or '' }} ({{ h.risk_level or '' }}).`;
-  });
-})();
+(() => { const c=document.getElementById('{{ pf }}-res'), l=document.getElementById('{{ pf }}-res-likelihood'), out=document.getElementById('{{ pf }}-res-out'); const bands={{ risk.matrix_config()['bands']|tojson }}; function update(){if(!c.value||!l.value)return;const score=Number(c.value)*Number(l.value), b=bands.find(v=>score>=v.min&&score<=v.max);out.textContent=`Residual risk: C${c.value} × L${l.value} = ${score} (${b.level}).`;}c.addEventListener('change',update);l.addEventListener('change',update); })();
 </script>

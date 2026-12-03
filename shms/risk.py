@@ -14,10 +14,11 @@ from functools import lru_cache
 from .settings import PACKAGE_DIR
 
 LEVELS = (1, 2, 3, 4, 5)
-# Shown wherever SHMS displays a likelihood (v1.4.1). Keep the 365 in step with lookback_days (tested).
+# Shared assessment wording; historic count-based scores retain their provenance.
 LIKELIHOOD_NOTE = (
-    "ADOSH-SF likelihood describes how likely harm is; SHMS estimates it from how often similar hazards were "
-    "reported in the same area in the last 365 days – a project heuristic, not the guideline's definition."
+    "Assess the likelihood of harm using the exposure, existing controls and relevant experience. "
+    "Past reports inform the assessment; their count does not automatically set likelihood. "
+    "Older records retain their labelled history-based score."
 )
 
 
@@ -70,7 +71,7 @@ def _check_level(name: str, value: int) -> None:
 
 
 def likelihood_from_history(similar_count: int) -> int:
-    """Map the number of similar past hazards in an area to a likelihood level 1-5."""
+    """Legacy demo-history generator only; never used to assess a new report."""
     if similar_count < 0:
         raise ValueError("similar_count cannot be negative")
     for level, spec in sorted(likelihood_levels().items()):

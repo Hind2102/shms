@@ -3,7 +3,7 @@
 import pytest
 from sqlalchemy import select
 
-from shms import risk, services, site_layout
+from shms import operations_map, risk, services
 from shms.models import Area, Hazard, Status
 from shms.site_layout import REPORTING
 from tests.conftest import jpeg_bytes, login
@@ -67,7 +67,9 @@ def test_page_creates_pin_and_map_clusters_only_active_confirmed_reports(client,
     other = submit(client, {**point, "x": point["x"] + 2}).json()["id"]
     for hid in (other, draft_id):
         result = client.post(
-            f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_hard_hat", "consequence": 3}
+            f"/api/hazards/{hid}/confirm",
+            headers=h(REPORTER),
+            json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
         )
         assert result.status_code == 200
     db.expire_all()
@@ -123,6 +125,6 @@ def test_pin_must_lie_inside_the_zone_polygon(empty_db, point, ok):
 def test_report_form_offers_the_zone_polygon_for_pin_selection(client):
     login(client, REPORTER)
     page = client.get("/report").text
-    assert 'id="report-map"' in page and f'href="{site_layout.MAP_URL}"' in page
+    assert 'id="report-map"' in page and f'href="{operations_map.IMAGE_URL}"' in page
     assert f'data-points="{REPORTING["DIG"].points_attr}"' in page
     assert 'polygon id="pin-bounds"' in page

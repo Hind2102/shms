@@ -19,7 +19,7 @@ from statistics import median
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import risk, taxonomy
+from . import equipment, risk, taxonomy
 from .detection import DetectorResult
 from .models import Area, Hazard, HazardEvent, Role, Status, User, utcnow
 from .photo_metadata import PhotoCapture
@@ -97,17 +97,23 @@ def _clear_closure(h: Hazard) -> None:
     h.closed_on_spot = False
     h.verified_at = h.verified_by_id = None
     h.control_type = h.residual_consequence = h.residual_score = h.residual_level = None
+    h.residual_likelihood = h.cause_note = h.source_action = h.closure_evidence_note = None
 
 
-def _record_controls(h: Hazard, control_type: str | None, residual_consequence: int | None) -> str:
+def _record_controls(
+    h: Hazard, control_type: str | None, residual_consequence: int | None, residual_likelihood: int | None
+) -> str:
     """ADOSH-SF Sec. 5.3.4(c) control type and Appendix 2 residual risk, both required for every new closure.
-    Residual risk = residual consequence x the hazard's likelihood. Returns the audit-trail suffix."""
+    Both residual dimensions are assessed after the control. Returns the audit-trail suffix."""
     controls = risk.control_types()
     if control_type not in controls:
         raise WorkflowError("Choose the type of control from the hierarchy of controls")
     if residual_consequence not in risk.LEVELS:
         raise WorkflowError("Choose the residual consequence (1-5) after the control")
-    r = risk.score(residual_consequence, h.likelihood)
+    if residual_likelihood not in risk.LEVELS:
+        raise WorkflowError("Choose the residual likelihood (1-5) after the control")
+    r = risk.score(residual_consequence, residual_likelihood)
+    h.residual_likelihood = r.likelihood
     h.control_type, h.residual_consequence, h.residual_score, h.residual_level = (
         control_type,
         r.consequence,
@@ -232,17 +238,27 @@ def create_draft(
     y: int | None = None,
     capture: PhotoCapture = PhotoCapture(),
     device: DeviceLocation | None = None,
+    equipment_id: str | None = None,
 ) -> Hazard:
+    if equipment_id:
+        asset = equipment.all_equipment().get(equipment_id)
+        if asset is None or asset.area_code != area.code:
+            raise WorkflowError("Choose equipment registered in the selected area")
+        if x is None and y is None:
+            x, y = asset.x, asset.y
     validate_pin(area, x, y)
     lat, lon, accuracy, source = report_location(capture, device)
     h = Hazard(
         area=area,
+        equipment_id=equipment_id,
         x=x,
         y=y,
         reporter_id=reporter.id,
         status=Status.DRAFT,
         photo_path=photo_path,
         photo_captured_at=capture.taken_at,
+        observed_at=capture.taken_at,
+        observation_source="photo" if capture.taken_at else None,
         photo_latitude=capture.latitude,
         photo_longitude=capture.longitude,
         location_latitude=lat,
@@ -289,6 +305,13 @@ class Confirmation:
     closure_photo_path: str | None = None
     control_type: str | None = None  # required when fixed on the spot
     residual_consequence: int | None = None  # required when fixed on the spot
+    likelihood: int | None = None
+    assessment_note: str = ""
+    residual_likelihood: int | None = None
+    immediate_action: str = ""
+    cause_note: str = ""
+    source_action: str = ""
+    closure_evidence_note: str = ""
 
 
 def confirm(db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime | None = None) -> Hazard:
@@ -303,6 +326,8 @@ def confirm(db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime |
         raise WorkflowError(f"{taxonomy.get(c.category_code).name} is not a PPE requirement in {h.area.name}")
     if c.consequence not in risk.LEVELS:
         raise WorkflowError("Consequence must be 1-5")
+    if c.likelihood not in risk.LEVELS:
+        raise WorkflowError("Assess likelihood from 1-5; report counts do not determine it")
     if c.fixed_on_spot and not c.closure_action.strip():
         raise WorkflowError("Describe the action taken when the hazard was fixed on the spot")
     now = at or utcnow()
@@ -310,7 +335,10 @@ def confirm(db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime |
     h.category_code = c.category_code
     h.description = c.description.strip()
     h.ai_accepted = (c.category_code == h.ai_top_code) if h.ai_top_code else None
-    h.likelihood = risk.likelihood_from_history(similar_count(db, h.area_id, c.category_code, now, exclude_id=h.id))
+    h.likelihood = c.likelihood
+    h.risk_basis = "human_assessed"
+    h.assessment_note = c.assessment_note.strip() or None
+    h.immediate_action = c.immediate_action.strip() or None
     r = risk.score(c.consequence, h.likelihood)
     h.consequence, h.risk_score, h.risk_level = r.consequence, r.score, r.level
     h.due_at = now + timedelta(days=r.target_days)
@@ -325,7 +353,8 @@ def confirm(db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime |
     )
 
     if c.fixed_on_spot:
-        suffix = _record_controls(h, c.control_type, c.residual_consequence)
+        suffix = _record_controls(h, c.control_type, c.residual_consequence, c.residual_likelihood)
+        _closure_evidence(db, h, c.closure_photo_path, c.closure_evidence_note, c.cause_note, c.source_action)
         h.closed_on_spot = True
         h.closed_at, h.closed_by_id = now, actor.id
         h.closure_action = c.closure_action.strip()
@@ -409,6 +438,10 @@ def close(
     *,
     control_type: str | None = None,
     residual_consequence: int | None = None,
+    residual_likelihood: int | None = None,
+    cause_note: str = "",
+    source_action: str = "",
+    closure_evidence_note: str = "",
 ) -> Hazard:
     """OPEN/PLANNED -> PENDING_VERIFICATION: the owner documents what was done, the type of control
     (ADOSH-SF hierarchy of controls) and the residual consequence; someone else verifies it."""
@@ -418,13 +451,26 @@ def close(
     _check_move(h, Status.PENDING_VERIFICATION)
     if not action.strip():
         raise WorkflowError("Describe the action taken to close the hazard")
-    suffix = _record_controls(h, control_type, residual_consequence)
+    suffix = _record_controls(h, control_type, residual_consequence, residual_likelihood)
+    _closure_evidence(db, h, photo_path, closure_evidence_note, cause_note, source_action)
     now = at or utcnow()
     h.closed_at, h.closed_by_id = now, actor.id
     h.closure_action, h.closure_photo_path = action.strip(), photo_path
     _move(db, h, actor, Status.PENDING_VERIFICATION, "closed", h.closure_action + suffix, at=now)
     db.flush()
     return h
+
+
+def _closure_evidence(
+    db: Session, h: Hazard, photo: str | None, evidence_note: str, cause_note: str, source_action: str
+) -> None:
+    if not photo and not evidence_note.strip():
+        raise WorkflowError("Add a closing photo or describe the alternative inspection evidence")
+    if equipment.case_history(db, h.equipment_id, h.id) and not (cause_note.strip() and source_action.strip()):
+        raise WorkflowError("This equipment has earlier reports: record the source investigation and corrective action")
+    h.cause_note = cause_note.strip() or None
+    h.source_action = source_action.strip() or None
+    h.closure_evidence_note = evidence_note.strip() or None
 
 
 def can_verify(user: User, h: Hazard) -> bool:
@@ -437,6 +483,8 @@ def verify(db: Session, h: Hazard, actor: User, note: str = "", at: datetime | N
     _require_state(h, {Status.PENDING_VERIFICATION}, "verify")
     if not can_verify(actor, h) or actor.id == h.closed_by_id:
         raise PermissionDenied("A supervisor or the reporter, not the person who closed it, must verify the closure")
+    if h.risk_basis == "human_assessed" and not note.strip():
+        raise WorkflowError("Describe what you checked before verifying the closure")
     now = at or utcnow()
     _move(db, h, actor, Status.CLOSED, "verified", note.strip() or "Closure verified", at=now)
     h.verified_at, h.verified_by_id = now, actor.id
