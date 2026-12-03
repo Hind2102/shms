@@ -18,6 +18,9 @@
     <input id="photo" type="file" name="photo" accept="image/*,.heic,.heif" required aria-describedby="photo-status" data-max-mb="{{ max_upload_mb }}">
     <div id="photo-status" class="photo-status small" role="status" aria-live="polite">JPEG, HEIC, PNG or WebP, up to {{ max_upload_mb }} MB. Large photos are reduced automatically.</div>
     <img id="photo-preview" class="photo-preview" alt="Your selected hazard photo" hidden><div class="autofill-card" id="photo-context" hidden role="status" aria-live="polite"></div>
+    <div class="field-grid"><div><label for="report-observed-at">Observation time</label><input id="report-observed-at" name="observed_at" type="text" placeholder="Filled from the photo when available"></div><div><label>&nbsp;</label><button type="button" class="btn secondary" id="report-now">I am observing this now</button></div></div><p class="small muted">Photo capture time and submission time are kept separately. Use “now” only when reporting on the spot.</p>
+    {% if get_settings().review_mode %}<details class="learning-guidance"><summary>Try photo time and location autofill</summary><p>Download the labelled GPS fixture, then upload it here. It contains a test timestamp and simulated coordinates. Choose Pump 210 from the nearby-equipment list. Your real location is not moved onto the synthetic map.</p><a class="btn secondary" href="/report/location-sample.jpg" download>Download location test photo</a><p class="small">Use this only to test metadata. It is not a hazard-detection evaluation image.</p></details>{% endif %}
+    <div id="nearby-equipment" class="autofill-card" hidden></div>
     <label for="area">2 · Where is the hazard?</label>
     <select id="area" name="area_id" required>
       {% if not area_id %}<option value="" selected disabled>Choose the area</option>{% endif %}
@@ -27,7 +30,7 @@
               {% if u %}data-x="{{ u.x }}" data-y="{{ u.y }}" data-w="{{ u.w }}" data-h="{{ u.h }}" data-points="{{ u.points_attr }}"{% endif %}>{{ a.name }} ({{ a.code }})</option>
       {% endfor %}
     </select>
-    <label for="equipment-id">Equipment (optional)</label>
+    <label for="equipment-search">Find the nearest equipment</label><input id="equipment-search" type="search" placeholder="Search equipment name or ID in this area"><label for="equipment-id">Equipment (optional)</label>
     <select id="equipment-id" name="equipment_id"><option value="">Area only / equipment unknown</option>{% for item in assets.values() %}<option value="{{ item.id }}" data-area="{{ item.area_code }}" data-x="{{ item.x }}" data-y="{{ item.y }}" {% if equipment_id == item.id %}selected{% endif %}>{{ item.id }} · {{ item.label }}{% if item.label != item.name %} · {{ item.name }}{% endif %}{% if item.map_label %} ({{ item.map_label }}){% endif %}</option>{% endfor %}</select>
     <p class="small muted">Choose a pump or tank to connect repeated reports and place the hotspot on the map.</p>
 

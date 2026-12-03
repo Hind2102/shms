@@ -41,3 +41,18 @@ The scorer requires three complete, distinct reviewer IDs for the same study. It
 For comparison with the frozen model, a binary reference requires at least two **yes** or two **no** votes. Other combinations remain unresolved; exclusions and coverage are reported. Precision, recall, specificity, F1, confusion counts and image-bootstrap 95% intervals are computed on the assessable consensus subset. Inference errors are reported separately. This avoids turning uncertainty into a negative label. Report class support and wide intervals explicitly: 60 photos may contain few negative examples, so high precision/recall alone is insufficient.
 
 Do not fill in results or describe the reviewers' agreement until the real CSVs have been received and scored.
+
+## Fillable PDF option (same frozen study)
+
+Hind requested a PDF for herself and two safety supervisors. `scripts/export_independent_review_pdf.py` exports the exact existing review JPEGs in the same order, checking their hashes against the frozen coordinator manifest. It produces 61 pages (instructions + 60 photos) with 184 fields: reviewer ID, role, date, independence declaration and 180 answers. No model outputs or source filenames are included. Use R1/R2/R3; enter Y/N/U/X for the existing four labels, save the PDF, reopen to check the fields, and return independently.
+
+```bash
+python scripts/export_independent_review_pdf.py --out SHMS_Independent_Photo_Review.pdf
+# Optional PDF-reader dependency; not required to run SHMS:
+python -m pip install 'pypdf>=5,<7'
+python -m evaluation.import_review_pdf SHMS_R1.pdf \
+  --manifest review/three_rater_20261203/coordinator_manifest.json --out R1.csv
+# Repeat for R2 and R3, then use the existing score command above.
+```
+
+The importer rejects missing answers and missing independence declarations, checks the study identifier, and refuses to overwrite an existing CSV. Handwritten/flattened annotations need faithful transcription and reviewer confirmation; never infer an answer from a photo. Retain the returned PDFs as the source records. This is the same human-label audit of previously evaluated SH17 images, not new independent refinery validation.

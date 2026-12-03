@@ -22,6 +22,16 @@ def current_user_optional(request: Request, db: Session = Depends(get_session)) 
     from .. import auth
 
     uid = auth.read_session(request.cookies.get(auth.SESSION_COOKIE))
+    if get_settings().review_mode:
+        from sqlalchemy import select
+
+        from ..review_mode import PERSONAS, check_request
+
+        check_request(request)
+        selected = db.get(User, uid) if uid is not None else None
+        if selected and selected.username in PERSONAS:
+            return selected
+        return db.scalar(select(User).where(User.username == "yousef"))
     return db.get(User, uid) if uid is not None else None
 
 

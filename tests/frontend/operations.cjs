@@ -58,3 +58,14 @@ document.fire('keydown',{key:'Escape'});assert(!card.classList.contains('is-expa
 buttons[2].fire('click');assert.equal(elements['ops-plan'].attrs.viewBox,'0 64 1672 847');
 assert.match(charts[0].innerHTML,/Reports received/);
 console.log('PASS: equipment selection/prefill, search/type filtering, SVG layers, shared date/area/category submission, expansion and keyboard reset.');
+
+// Zoom bounds and pointer-centred scaling are independent of viewport resolution.
+const {clampView,zoomView}=require('../../shms/static/operations.js');
+const base={x:0,y:45,w:1672,h:896};
+const z=zoomView(base,base,.5,700,400);
+assert.equal(z.w,836);assert.equal(z.x+(.5*(700-base.x)),700);
+assert.equal(z.y+(.5*(400-base.y)),400);
+const min=zoomView(base,z,.00001,700,400);assert.equal(min.w,209);
+const fit=zoomView(base,min,100);assert.deepEqual(fit,base);
+assert.deepEqual(clampView(base,{x:-999,y:9999,w:836}),{x:0,y:493,w:836,h:448});
+console.log('PASS: zoom anchor, aspect ratio, minimum/maximum zoom and pan bounds.');

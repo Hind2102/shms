@@ -24,11 +24,14 @@ from .. import (
     escalate,
     flow,
     heatmap,
+    management_insights,
     operations,
     operations_map,
     policy,
     report_context,
+    review_mode,
     risk,
+    schematic_map,
     services,
     site_layout,
     taxonomy,
@@ -64,6 +67,7 @@ templates.env.globals.update(
     equipment=equipment,
     operations=operations,
     operations_map=operations_map,
+    review_personas=review_mode.PERSONAS,
 )
 templates.env.filters["cat"] = taxonomy.name
 templates.env.filters["ppe"] = lambda code: taxonomy.get(code).ppe
@@ -172,6 +176,28 @@ def logout():
     return resp
 
 
+@router.post("/review/role")
+def review_role(request: Request, persona: str = Form(...), db: Session = Depends(get_session)):
+    if not get_settings().review_mode:
+        raise HTTPException(404, "Role preview is disabled")
+    review_mode.check_request(request)
+    if persona not in review_mode.PERSONAS:
+        raise HTTPException(422, "Choose one of the demonstration roles")
+    user = db.scalar(select(User).where(User.username == persona))
+    if user is None:
+        raise HTTPException(404, "Demonstration user is unavailable")
+    response = RedirectResponse("/", status_code=303)
+    response.set_cookie(
+        auth.SESSION_COOKIE,
+        auth.sign_session(user.id),
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+        max_age=auth.SESSION_SECONDS,
+    )
+    return response
+
+
 # ------------------------------------------------------------------ dashboard & areas
 
 
@@ -190,8 +216,9 @@ def _operations_page(request: Request, user: User, db: Session):
         user,
         db,
         op=data,
+        insights=management_insights.build(data),
         selected=selected,
-        mapdata=operations_map.payload(data),
+        mapdata=schematic_map.payload(data),
         home=services.role_home(db, user),
         assets=equipment.overview(db),
         zones=site_layout.REPORTING,
@@ -201,7 +228,7 @@ def _operations_page(request: Request, user: User, db: Session):
 @router.get("/overview/heat.png")
 def operations_heat(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
     data = operations.compute(db, operations.Selection.parse(request.query_params))
-    return Response(operations_map.png(data), media_type="image/png", headers={"Cache-Control": "no-store"})
+    return Response(schematic_map.png(data), media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/overview.csv")
@@ -478,6 +505,30 @@ async def photo_context(photo: UploadFile = File(...), user: User = Depends(page
     return report_context.context_for_photo(await inspect_capture(photo))
 
 
+@router.get("/report/location-sample.jpg")
+def location_sample(user: User = Depends(page_user)):
+    if not get_settings().review_mode:
+        raise HTTPException(404, "Location fixture is available in local review mode")
+    return FileResponse(PACKAGE_DIR / "static" / "location_demo.jpg", filename="SHMS_simulated_location.jpg")
+
+
+@router.post("/report/device-context")
+def device_context(
+    latitude: str = Form(...), longitude: str = Form(...), accuracy: str = Form(""), user: User = Depends(page_user)
+):
+    device = services.parse_device_location(latitude, longitude, accuracy)
+    if device is None:
+        raise HTTPException(422, "Share a device location or choose equipment manually")
+    candidates = equipment.gps_candidates(device.latitude, device.longitude)
+    return {
+        "candidates": candidates,
+        "source": "device",
+        "message": "Choose from nearby registered equipment."
+        if candidates
+        else "Current location recorded. This illustrative site has no surveyed GPS register; choose the equipment manually.",
+    }
+
+
 @router.post("/report")
 async def report_submit(
     request: Request,
@@ -490,6 +541,7 @@ async def report_submit(
     device_lon: str = Form(""),
     device_accuracy: str = Form(""),
     equipment_id: str = Form(""),
+    observed_at: str = Form(""),
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
 ):
@@ -506,6 +558,11 @@ async def report_submit(
         if selected_asset and x is None and y is None:
             x, y = selected_asset.x, selected_asset.y
         device = services.parse_device_location(device_lat, device_lon, device_accuracy)
+        if observed_at:
+            try:
+                datetime.fromisoformat(observed_at)
+            except ValueError as exc:
+                raise services.WorkflowError("Enter a valid observation date and time") from exc
         services.validate_pin(area, x, y)
         existing = services.replay_or_conflict(db, user, area, idem_key or None, x, y)
     except services.IdempotencyConflict as exc:
@@ -534,6 +591,8 @@ async def report_submit(
         device=device,
         equipment_id=equipment_id or None,
     )
+    if observed_at:
+        report_context.update_draft(db, h, user, observed_at=observed_at)
     db.commit()
     return RedirectResponse(f"/hazards/{h.id}/confirm", status_code=303)
 

@@ -23,6 +23,14 @@ jobs:
           python -m pip install ruff
           ruff check .
           ruff format --check .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Frontend event and geometry harnesses
+        run: |
+          node tests/frontend/operations.cjs
+          node tests/frontend/map_workspace.cjs
+          node tests/frontend/blind_review.cjs
       - name: Run tests
         run: python -m pytest -v
 

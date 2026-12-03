@@ -62,6 +62,10 @@ def message_page(title: str, message: str, status: int) -> HTMLResponse:
 
 def create_app(database_url: str | None = None, seed_demo: bool = True) -> FastAPI:
     settings = get_settings()
+    if settings.review_mode:
+        from .review_mode import check_config
+
+        check_config(settings, database_url or settings.database_url)
     if settings.demo_mode:
         demo.check_config(settings)
         demo.check_not_project_data(settings, database_url or settings.database_url)
@@ -71,6 +75,10 @@ def create_app(database_url: str | None = None, seed_demo: bool = True) -> FastA
     if seed_demo:
         with new_session() as db:
             seed(db)
+            if settings.review_mode:
+                from .review_seed import seed_review_history
+
+                seed_review_history(db)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -79,7 +87,7 @@ def create_app(database_url: str | None = None, seed_demo: bool = True) -> FastA
             threading.Thread(target=_warm_up, daemon=True).start()
         yield
 
-    app = FastAPI(title="Site Hazard Management System (SHMS)", version="1.8.0", lifespan=lifespan)
+    app = FastAPI(title="Site Hazard Management System (SHMS)", version="1.9.0", lifespan=lifespan)
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     app.mount("/static", StaticFiles(directory=str(PACKAGE_DIR / "static")), name="static")
     app.middleware("http")(telemetry.timing_middleware)

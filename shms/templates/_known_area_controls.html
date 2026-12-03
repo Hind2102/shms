@@ -1,7 +1,7 @@
 {# `profile_code` is an area code; guidance never creates or scores a report. #}
 <div class="known-controls">
   {% for item in area_profiles.known_hazards(profile_code) %}
-  <details class="known-control" {% if loop.first %}open{% endif %}>
+  <details class="known-control">
     <summary>{{ item.name }}</summary>
     <p class="control-applies"><strong>Applies:</strong> {{ item.applies_when }}.</p>
     <ul>{% for control in item.controls %}<li>{{ control }}</li>{% endfor %}</ul>

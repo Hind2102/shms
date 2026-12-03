@@ -147,7 +147,7 @@ def test_legend_states_scale_calculation_window_and_denominator(client):
     text = re.sub(r"<[^>]+>", " ", page)
     assert "Lower recorded concentration" in text and "Higher recorded concentration" in text
     assert "How hotspot intensity is calculated" in text and "fixed reference weight of 50" in text
-    assert "reported in the last 90 days" in text and "Worker without gloves" in text
+    assert "reported in the last 90 days" in text and "Hand protection gap" in text
     assert "Denominator:" in text and "with a map pin" in text
     assert not re.search(r"\bsafe\b", text, re.I)
 

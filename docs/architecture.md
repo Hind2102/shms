@@ -115,3 +115,7 @@ Shared assessment wording shown in the application:
 `GET /` and `/dashboard` → `operations.Selection` (site-local period and shared filters) → `operations.compute` (audit-based status snapshot and documented cohort measures) → `operations.html`. The authenticated PNG and CSV endpoints consume the same selection contract. `operations_map` projects stable equipment defaults onto the approved image without rewriting stored pins; custom pins retain their location. It generates a continuous fixed-scale report-density layer. Zone risk, density and known area guidance remain separate. The browser renders accessible SVG trends and labelled bars without an external chart service. All mutations still use the existing service/state-machine layer. `/work` uses the existing role queues and displays immediate and planned actions separately.
 
 [Measure definitions, limits, roles and tests](MAP_FIRST_OPERATIONS.md).
+
+## Equipment-first review extension
+
+Home uses `schematic_map` to generate native equipment geometry and project stored pins without rewriting them; `management_insights` derives descriptive type/location/repeat views from the existing period cohort. `review_mode` provides an explicit local-only persona selector; `review_seed` adds idempotent synthetic scenarios only to the isolated review database. The normal authentication, API and service workflow retain their contracts. [Details and limits](EQUIPMENT_FIRST_REVIEW.md).

@@ -226,7 +226,9 @@ def test_map_first_home_role_workspace_and_reporting_available_to_all(client, us
     assert response.status_code == 200
     html = response.text
     assert html.index('id="ops-plan"') < html.index('id="management"') < html.index('id="my-work"')
-    assert html.count("data-map-asset=") == 130 and plan.IMAGE_URL in html
+    # User requested native equipment objects instead of the approved raster background.
+    assert html.count("data-map-asset=") == 130 and 'class="asset-body"' in html
+    assert plan.IMAGE_URL not in html
     payload = json.loads(re.search(r'<script type="application/json" id="ops-data">(.*?)</script>', html, re.S)[1])
     assert {c["area"] for c in payload["map"]["cases"]} <= {"DIG"}
     assert len(payload["charts"]["trend"]) >= 12
