@@ -82,6 +82,12 @@ def _move(db: Session, h: Hazard, actor: User, new: Status, kind: str, note: str
     )
 
 
+def stored_suggestions(h: Hazard) -> list[dict]:
+    """The AI output stored with a report, without hazard types the app no longer uses (reports made before v1.7.1
+    can hold a hi-vis vest suggestion). The stored JSON itself is not changed."""
+    return [s for s in json.loads(h.ai_suggestions or "[]") if s.get("code") in taxonomy.categories()]
+
+
 def _event(db: Session, h: Hazard, actor: User, kind: str, note: str = "", at: datetime | None = None) -> None:
     db.add(HazardEvent(hazard=h, actor_id=actor.id, kind=kind, note=note, at=at or utcnow()))
 
@@ -253,10 +259,12 @@ def create_draft(
         h.ai_model = result.model
         h.ai_latency_ms = round(result.latency_ms, 1)
         h.ai_error = result.error
+        # Detector output for hazard types the app does not use (the evaluated vest check) is dropped.
+        known = [s for s in result.suggestions if s.code in taxonomy.categories()]
         h.ai_suggestions = json.dumps(
-            [{**s.to_dict(), "required": s.code in required} for s in result.suggestions] + list(experimental or [])
+            [{**s.to_dict(), "required": s.code in required} for s in known] + list(experimental or [])
         )
-        top = max((s for s in result.suggestions if s.code in required), key=lambda s: s.confidence, default=None)
+        top = max((s for s in known if s.code in required), key=lambda s: s.confidence, default=None)
         h.ai_top_code = top.code if top else None
     db.add(h)
     db.flush()

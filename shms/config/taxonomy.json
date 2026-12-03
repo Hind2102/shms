@@ -29,15 +29,6 @@
       "ppe": "Gloves"
     },
     {
-      "code": "no_hi_vis_vest",
-      "name": "Worker without high-visibility vest",
-      "group": "PPE non-compliance",
-      "ai": true,
-      "default_consequence": 3,
-      "why": "Struck by mobile plant or vehicles in traffic areas.",
-      "ppe": "Hi-vis vest"
-    },
-    {
       "code": "floor_liquid",
       "name": "Possible liquid on the floor",
       "group": "Physical condition",

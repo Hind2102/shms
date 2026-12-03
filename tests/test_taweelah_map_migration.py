@@ -12,6 +12,7 @@ from shms.seed import LAB_CHECKS, ZONE_PPE
 from tests.test_migrations import _old_db, _snapshot
 
 MIGRATION = importlib.import_module("shms.migrations.versions.0011_taweelah_map")
+NO_VEST = importlib.import_module("shms.migrations.versions.0012_remove_vest")
 
 
 def _at_0010_with_pins(tmp_path):
@@ -97,10 +98,11 @@ def test_downgrade_restores_names_ppe_and_pins_and_keeps_lab(tmp_path):
 def test_frozen_values_match_the_config_the_profiles_and_the_seed():
     for code, z in site_layout.REPORTING.items():
         assert [tuple(p) for p in MIGRATION.NEW_POLY[code]] == list(z.points), code
-        assert MIGRATION.NEW_PPE[code] == ", ".join(area_profiles.get(code)["required_ppe"]), code
+        # 0012 (v1.7.1) then removes the hi-vis vest; the profiles hold the result
+        assert NO_VEST.strip_vest_ppe(MIGRATION.NEW_PPE[code]) == ", ".join(area_profiles.get(code)["required_ppe"])
     assert {code: new for code, (_, new) in MIGRATION.NAMES.items()} == {
         c: site_layout.zone(c).name for c in MIGRATION.NAMES
     }
     seeded = {code: ppe for code, _, ppe in ZONE_PPE}
-    assert seeded == MIGRATION.NEW_PPE
+    assert seeded == {code: NO_VEST.strip_vest_ppe(ppe) for code, ppe in MIGRATION.NEW_PPE.items()}
     assert MIGRATION.LAB[3] == LAB_CHECKS

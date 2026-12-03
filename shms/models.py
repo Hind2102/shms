@@ -68,7 +68,7 @@ class Area(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     required_ppe: Mapped[str] = mapped_column(Text, default="")  # comma-separated, shown to people entering
     # Hazard codes the AI checks in this area (the PPE this area requires), comma-separated
-    ai_checks: Mapped[str] = mapped_column(Text, default="no_hard_hat,no_eye_protection,no_gloves,no_hi_vis_vest")
+    ai_checks: Mapped[str] = mapped_column(Text, default="no_hard_hat,no_eye_protection,no_gloves")
     # Rectangle on the synthesized refinery layout (SVG user units, 1000 x 600 canvas)
     x: Mapped[int] = mapped_column(Integer, default=0)
     y: Mapped[int] = mapped_column(Integer, default=0)
@@ -89,7 +89,6 @@ class Area(Base):
             "no_hard_hat": ("hard hat", "helmet"),
             "no_eye_protection": ("glasses", "goggles", "face shield", "visor"),
             "no_gloves": ("glove",),
-            "no_hi_vis_vest": ("hi-vis", "vest"),
         }
         words = [w for code in self.check_codes for w in covered.get(code, ())]
         return [p for p in self.ppe_list if not any(w in p.lower() for w in words)]

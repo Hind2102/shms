@@ -17,7 +17,7 @@ class MockDetector(HazardDetector):
     """
 
     name = "mock"
-    _codes = ("no_hard_hat", "no_hi_vis_vest", "no_gloves", "no_eye_protection")
+    _codes = ("no_hard_hat", "no_gloves", "no_eye_protection")  # the app's PPE checks (no vest since v1.7.1)
 
     def _predict(self, image_path: Path) -> tuple[list[Suggestion], list[Box]]:
         stem = image_path.name.lower()

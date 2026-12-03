@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Response, UploadFile
@@ -10,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import policy, services
+from .. import policy, services, taxonomy
 from ..db import get_session
 from ..detection import get_detector  # noqa: F401 - the detector seam tests patch (pages.run_detector is used)
 from ..models import Area, Hazard, Status, User
@@ -50,7 +49,7 @@ class ReasonIn(BaseModel):
 
 
 def hazard_out(h: Hazard) -> dict:
-    suggestions = json.loads(h.ai_suggestions or "[]")
+    suggestions = services.stored_suggestions(h)
     for observation in suggestions:
         if observation.get("experimental"):
             # Older reports stored free text which could speculate about the liquid.
@@ -135,7 +134,7 @@ async def detect(photo: UploadFile = File(...), user: User = Depends(current_use
         "model": r.model,
         "latency_ms": round(r.latency_ms, 1),
         "error": r.error,
-        "suggestions": [s.to_dict() for s in r.suggestions],
+        "suggestions": [s.to_dict() for s in r.suggestions if s.code in taxonomy.categories()],
     }
 
 

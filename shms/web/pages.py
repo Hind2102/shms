@@ -37,7 +37,7 @@ templates.env.globals.update(
     flow=flow,
     services=services,
 )
-templates.env.filters["cat"] = lambda code: taxonomy.get(code).name if code else "Not classified"
+templates.env.filters["cat"] = taxonomy.name
 templates.env.filters["ppe"] = lambda code: taxonomy.get(code).ppe
 templates.env.filters["dt"] = lambda d: d.strftime("%d %b %Y %H:%M") if d else ""
 templates.env.filters["localtime"] = lambda d: d + timedelta(hours=get_settings().site_utc_offset_h) if d else d
@@ -427,7 +427,7 @@ def confirm_form(
         user,
         db,
         h=h,
-        suggestions=json.loads(h.ai_suggestions or "[]"),
+        suggestions=services.stored_suggestions(h),
         consequences=risk.consequence_levels(),
         error=error,
     )
@@ -480,7 +480,7 @@ async def confirm_submit(
             db,
             status_code=exc.status_code if isinstance(exc, PhotoRejected) else 200,
             h=h,
-            suggestions=json.loads(h.ai_suggestions or "[]"),
+            suggestions=services.stored_suggestions(h),
             consequences=risk.consequence_levels(),
             error=exc.detail if isinstance(exc, PhotoRejected) else str(exc),
         )
@@ -670,7 +670,7 @@ def hazard_detail(
         owners=list(
             db.scalars(select(User).where(User.role.in_([Role.AREA_OWNER, Role.SUPERVISOR])).order_by(User.id))
         ),
-        suggestions=json.loads(h.ai_suggestions or "[]"),
+        suggestions=services.stored_suggestions(h),
         created=created,
         error=error,
     )

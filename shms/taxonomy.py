@@ -35,6 +35,15 @@ def get(code: str) -> Category:
         raise ValueError(f"Unknown hazard category: {code!r}") from exc
 
 
+def name(code: str | None) -> str:
+    """Display name. A code that is no longer in the taxonomy (a retired check, kept in old AI output) is shown as
+    retired instead of failing the page."""
+    if not code:
+        return "Not classified"
+    c = categories().get(code)
+    return c.name if c else "Retired hazard type"
+
+
 def ai_codes() -> list[str]:
     """Categories the AI is allowed to suggest (the evaluated subset)."""
     return [c.code for c in categories().values() if c.ai]
