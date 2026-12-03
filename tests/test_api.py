@@ -145,7 +145,7 @@ def test_html_report_flow(client):
     )
     assert r.status_code == 303 and r.headers["location"].endswith("/confirm")
     page = client.get(r.headers["location"]).text
-    assert "AI suggestion" in page and "Worker without eye / face protection" in page
+    assert "AI suggestion" in page and "Eye / face protection gap" in page
     r = client.post(
         r.headers["location"],
         data={

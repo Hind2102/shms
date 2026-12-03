@@ -46,7 +46,7 @@ def test_confirm_page_labels_the_hard_hat_suggestion(client, shipped_release):
         follow_redirects=True,
     )
     text = _text(r.text)
-    assert "Worker without hard hat" in text and LABEL in text
+    assert "Head protection gap" in text and LABEL in text
 
 
 def test_area_page_labels_the_hard_hat_check(client, shipped_release):

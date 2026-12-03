@@ -111,11 +111,11 @@ def payload(overview: dict) -> dict:
     }
 
 
-def density(overview: dict) -> np.ndarray:
+def density(overview: dict, project=position) -> np.ndarray:
     grid = np.zeros(heatmap._grid())
     rows, cols = grid.shape
     for row in overview["map_rows"]:
-        x, y = position(row["hazard"])
+        x, y = project(row["hazard"])
         if x is None or y is None:
             continue
         weight = row["score"]
@@ -128,8 +128,8 @@ def density(overview: dict) -> np.ndarray:
     return np.clip(heatmap._blur(grid, 7.5) / heatmap._reference_peak(), 0, 1)
 
 
-def png(overview: dict) -> bytes:
-    field = density(overview)
+def png(overview: dict, project=position) -> bytes:
+    field = density(overview, project)
     stops = (
         (0, (35, 155, 99)),
         (0.25, (169, 202, 62)),

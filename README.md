@@ -23,6 +23,14 @@ Two local AI back-ends are compared: **YOLO** detectors trained on SH17 and a **
 
 ---
 
+## Equipment-first walkthrough (v1.9)
+
+For the current local review, run **`python scripts/start_review.py`** and open **http://127.0.0.1:8766**. It uses a separate persistent `review-instance/shms_review.db` and a **View as** selector instead of repeated sign-in. It binds locally only. YOLOv9e is selected when the documented weights are present; otherwise predictions are clearly labelled mock. Production-style authentication remains unchanged in the normal application.
+
+Home now uses 130 individually selectable native SVG equipment symbols, scroll/pinch/keyboard zoom and independent road/process layers. The management snapshot combines types, locations, repeated equipment/type pairs, urgency and closure performance. Risk guidance is inline. The review database adds 390 explicitly synthetic scenarios across three years; the original 254-row seed, equipment IDs and AI evaluation files are unchanged. Photo time/GPS remains separate from upload location, with a labelled GPS test fixture for demonstrating nearest-equipment selection.
+
+See [implementation, launch and verification limits](docs/EQUIPMENT_FIRST_REVIEW.md) and [independent PDF review instructions](docs/independent_review.md). The three human reviews and final report are still pending. Older revision descriptions below are historical where they conflict with this section.
+
 ## December update (v1.8.0)
 
 The application now has a shared blue/white operations workspace, the approved detailed refinery illustration with 130 selectable equipment records, asset-linked reporting and recurrence history, editable capture context, and independently assessed initial/residual likelihood. The AI remains an experimental PPE assistant. Report volume is not an incident probability; neither a photo nor a software workflow establishes regulatory compliance.
@@ -550,7 +558,7 @@ cause unknown** (details in `docs/verification.md`).
 * All people, areas and records in the app are synthesized; no refinery data is included.
 * Photos are processed locally; nothing is sent to external services.
 * Demo accounts share one documented demo password; a deployment would use the company's single sign-on and set
-  `SHMS_SECRET_KEY`. Uploaded photos are checked (JPEG/PNG/WebP, ≤ 20 MB, ≤ 40 megapixels) and re-encoded.
+  `SHMS_SECRET_KEY`. Uploaded photos are checked (JPEG/HEIC/PNG/WebP, ≤ 30 MB, with bounded decoding and resizing) and re-encoded.
 * In every area, workers can manually choose floor liquid, obstructed walkway, open machine-panel cover, floor opening or missing grating, visible corrosion, or another physical condition. These use the usual risk, assignment, closure and verification workflow. An open panel does not establish energisation, and surface appearance does not identify a substance. Only area-required, released PPE checks can become the AI's top suggestion.
 * Validation on refinery photos and independent human review of project-created labels remain future work. The model cannot certify a site as safe.
 * SH17 images come from Pexels (manufacturing settings), not refineries, so field performance may differ.

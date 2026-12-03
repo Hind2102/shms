@@ -49,12 +49,13 @@
   {% include "_observation_fields.html" %}
   <h2>Confirm and assess</h2>
   <p class="muted small">Confirm what you observed, then assess the credible consequence and likelihood. A photograph alone cannot identify a liquid or measure temperature, noise or pressure.</p>
+  {% include '_learning_guidance.html' %}
   <label for="cat">Hazard type</label>
   <select id="cat" name="category_code" required>
     <option value="" disabled {% if not top %}selected{% endif %}>Choose the observed hazard</option>
-    {% for c in taxonomy.categories().values() %}
+    {% for group,cats in taxonomy.grouped().items() %}<optgroup label="{{ group }}">{% for c in cats %}
       <option value="{{ c.code }}" data-cons="{{ c.default_consequence }}" {% if top and top.code == c.code %}selected{% endif %}>{{ c.name }}{% if taxonomy.release_note(c.code) %} (AI: unverified suggestion){% endif %}{% if top and top.code == c.code %} (AI suggestion){% endif %}</option>
-    {% endfor %}
+    {% endfor %}</optgroup>{% endfor %}
   </select>
   <p class="muted small">PPE choices follow the selected area's requirements. Review the area profile for task-specific controls.</p>
 
@@ -71,13 +72,13 @@
   <p class="small muted likelihood-note">{{ risk.LIKELIHOOD_NOTE }}</p>
   <label for="assessment-note">Assessment rationale</label><textarea id="assessment-note" name="assessment_note" placeholder="Exposure, current controls and why this likelihood is credible"></textarea>
   <div id="risk-preview" class="risk-preview" aria-live="polite">Select consequence and likelihood to preview the risk.</div>
-  <p class="small muted">Consequence 4 or 5 always alerts the safety supervisor. <a href="/matrix">View the scoring guidance</a>.</p>
+  <details class="inline-risk-guide"><summary>Risk scoring reference</summary>{% include '_risk_quick_guide.html' %}</details>
 
   <label for="desc">What did you observe?</label>
-  <textarea id="desc" name="description" placeholder="e.g. liquid pooled across the walkway beside the digestion pump"></textarea>
+  <textarea id="desc" name="description" placeholder="Describe the equipment, task and control gap. Avoid names or blame."></textarea>
 
   <label for="immediate-action">Immediate containment or action already taken</label><textarea id="immediate-action" name="immediate_action" placeholder="Record what was done, or leave blank if no action was taken"></textarea>
-  <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="fixed" name="fixed_on_spot" value="true" style="width:auto"> I already fixed it on the spot</label>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="fixed" name="fixed_on_spot" value="true" style="width:auto"> I corrected the issue on the spot; ready for independent verification</label>
   <div id="fixfields" class="hide">
     <label for="act">Action taken</label>
     <textarea id="act" name="closure_action" placeholder="Describe the corrective action taken"></textarea>

@@ -49,3 +49,5 @@ demo/
 preview/
 review/**/*.html
 review/**/*.zip
+
+review-instance/

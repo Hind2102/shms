@@ -3,8 +3,8 @@
   "categories": [
     {
       "code": "no_hard_hat",
-      "name": "Worker without hard hat",
-      "group": "PPE non-compliance",
+      "name": "Head protection gap",
+      "group": "Protection gap",
       "ai": true,
       "default_consequence": 3,
       "why": "Falling objects and head strikes on pipework and structures.",
@@ -12,8 +12,8 @@
     },
     {
       "code": "no_eye_protection",
-      "name": "Worker without eye / face protection",
-      "group": "PPE non-compliance",
+      "name": "Eye / face protection gap",
+      "group": "Protection gap",
       "ai": true,
       "default_consequence": 4,
       "why": "Caustic splash to the eyes can cause permanent loss of sight.",
@@ -21,8 +21,8 @@
     },
     {
       "code": "no_gloves",
-      "name": "Worker without gloves",
-      "group": "PPE non-compliance",
+      "name": "Hand protection gap",
+      "group": "Protection gap",
       "ai": true,
       "default_consequence": 3,
       "why": "Caustic burns, hot surfaces and sharp edges.",
@@ -137,6 +137,30 @@
       "group": "Physical condition",
       "ai": false,
       "default_consequence": 3
+    },
+    {
+      "code": "unsafe_access",
+      "name": "Restricted access or line-of-fire concern",
+      "group": "At-risk activity",
+      "ai": false,
+      "default_consequence": 4,
+      "why": "Manually reported task or control gap; investigate the conditions that made the activity possible."
+    },
+    {
+      "code": "unsafe_equipment_use",
+      "name": "Equipment use or isolation concern",
+      "group": "At-risk activity",
+      "ai": false,
+      "default_consequence": 4,
+      "why": "Manually reported task or control gap; investigate the conditions that made the activity possible."
+    },
+    {
+      "code": "unsafe_manual_handling",
+      "name": "Manual handling task concern",
+      "group": "At-risk activity",
+      "ai": false,
+      "default_consequence": 3,
+      "why": "Manually reported task or control gap; investigate the conditions that made the activity possible."
     }
   ]
 }

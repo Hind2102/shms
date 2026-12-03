@@ -43,3 +43,8 @@ The optional liquid/obstruction VLM remains off by default. It is not counted as
 These are proposed support mappings, not claims that the app satisfies the standard. The full licensed ISO clause text was not independently checked in the December review. See [reference review and primary sources](REFERENCE_REVIEW_DEC3.md) and [matrix transcription](risk_matrix_source.md).
 
 Primary indexes: [OSHA 29 CFR 1910](https://www.ecfr.gov/current/title-29/subtitle-B/chapter-XVII/part-1910), [HSE legislation](https://www.hse.gov.uk/legislation/), [ISO 45001](https://www.iso.org/standard/45001), [ADPHC technical guidelines](https://www.adphc.gov.ae/en/Legislation/Technical-Guidelines).
+
+
+## v1.9 manual task-concern additions
+
+The application now has 20 categories. The three original PPE codes are displayed as protection gaps, and three manual task concerns were added: restricted access / line of fire, equipment use / isolation, and manual handling. These are observations for investigation, not automatic findings of worker misconduct. They are not AI-validated. HSE human-factors guidance supports reviewing the task, equipment and organisational contributors (https://www.hse.gov.uk/humanfactors/topics/humanfail.htm). This addition does not claim that each task concern is mapped to a specific local legal obligation.

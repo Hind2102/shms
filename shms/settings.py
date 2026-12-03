@@ -68,6 +68,8 @@ class Settings:
     # Public demo (Hugging Face Space): warning banner on every page, fresh seeded data on every start, a secret key
     # and a real detector are required. Off for local and graded use.
     demo_mode: bool = field(default_factory=lambda: _env("DEMO_MODE", "0") == "1")
+    # Local, isolated walkthrough with switchable synthetic personas (no password prompts).
+    review_mode: bool = field(default_factory=lambda: _env("REVIEW_MODE", "0") == "1")
     # Form and API submissions (POST/PUT/PATCH/DELETE) allowed per client IP per minute; 0 = no limit.
     rate_limit_per_min: int = field(default_factory=lambda: int(_env("RATE_LIMIT_PER_MIN", "0")))
 

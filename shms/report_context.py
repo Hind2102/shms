@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import datetime
 
 from sqlalchemy.orm import Session
 
 from . import equipment, services
 from .models import Area, Hazard, Role, Status, User
+from .settings import get_settings
 
 
 def update_draft(
@@ -73,6 +75,13 @@ def update_draft(
 
 def context_for_photo(capture) -> dict:
     assets = equipment.all_equipment()
+    fixture = get_settings().review_mode and (capture.latitude, capture.longitude) == (0.0, 0.0)
+    if fixture:
+        # Explicit training fixture, not survey coordinates. Never modifies the register.
+        assets = {
+            key: replace(assets[key], latitude=lat, longitude=0.0, gps_radius_m=60)
+            for key, lat in [("HYD-PU210", 0.0), ("HYD-PU220", 0.0002), ("HYD-DF230", 0.0004)]
+        }
     candidates = equipment.gps_candidates(capture.latitude, capture.longitude, assets)
     configured = any(a.latitude is not None for a in assets.values())
     if capture.latitude is None:
@@ -85,6 +94,8 @@ def context_for_photo(capture) -> dict:
         message = "Several equipment locations are close to this photo's GPS. Confirm the correct equipment."
     else:
         message = "Nearby equipment suggested from the photo's GPS. Confirm it before submitting."
+    if fixture:
+        message = "SIMULATED GPS fixture: Pump 210 is the nearest demo asset. These are not refinery coordinates. Choose and confirm an asset below."
     return {
         "captured_at": capture.taken_at,
         "latitude": capture.latitude,
@@ -93,4 +104,5 @@ def context_for_photo(capture) -> dict:
         "candidates": candidates,
         "equipment_id": candidates[0]["id"] if len(candidates) == 1 else None,
         "message": message,
+        "simulated": fixture,
     }

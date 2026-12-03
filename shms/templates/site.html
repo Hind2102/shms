@@ -4,7 +4,7 @@
 {% block title %}Site risk map{% endblock %}
 {% block body_class %}wide map-workspace{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/site-plan.css"><link rel="stylesheet" href="/static/map-workspace.css">{% endblock %}
-{% block content %}
+{% block content %}<p class="alert info">Illustrated reference view. <a href="/#risk-map">Open the interactive equipment map on Home</a>.</p>
 {% set f = heat.filters %}
 <header class="map-page-header"><div><span class="eyebrow">ALUMINA REFINERY</span><h1>Site overview</h1><p>Explore equipment, review hazards and follow up on recurring issues.</p></div><a href="/report" class="btn primary">Report a hazard</a></header>
 <form class="filters plan-filters map-filter-bar" method="get" action="/site" aria-label="Heat map filters">
