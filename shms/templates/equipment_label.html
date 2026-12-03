@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ asset.id }} · Equipment label{% endblock %}
+{% block head %}
+<style>
+  .label-controls { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+  .equipment-label { box-sizing: border-box; width: min(100%, 28rem); padding: 1.5rem; border: 1.5pt solid #101820; border-radius: .4rem; color: #101820; background: white; text-align: center; break-inside: avoid; }
+  .equipment-label h1 { margin: .25rem 0; font-size: 1.8rem; color: inherit; }
+  .equipment-label p { margin: .5rem 0; }
+  .equipment-label .asset-tag { font: bold 1.4rem monospace; }
+  .equipment-label .qr-image { display: block; width: 48mm; max-width: 100%; height: auto; margin: .25rem auto; image-rendering: pixelated; }
+  .equipment-label a { display: block; color: inherit; overflow-wrap: anywhere; }
+  @media print {
+    @page { margin: 12mm; }
+    body.workspace, body.workspace main#main { display: block; min-height: auto; margin: 0; padding: 0; background: white; }
+    body > :not(main), .label-controls { display: none !important; }
+    .equipment-label { width: 100mm; max-width: 100%; padding: 5mm; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="label-controls">
+  <a class="btn secondary" href="/equipment/{{ asset.id }}">Equipment history</a>
+  <button class="btn primary" type="button" onclick="window.print()">Print label</button>
+</div>
+<article class="equipment-label">
+  <p>SHMS · Equipment reporting</p>
+  <h1>{{ asset.name }}</h1>
+  {% if asset.label != asset.name %}<p>{{ asset.label }}</p>{% endif %}
+  <p class="asset-tag">{{ asset.id }}</p>
+  <p>{% if area_name %}{{ area_name }} ({{ asset.area_code }}){% else %}Area {{ asset.area_code }}{% endif %}</p>
+  <img class="qr-image" src="data:image/png;base64,{{ qr_png }}" alt="QR code for reporting at {{ asset.id }}">
+  <p>Scan to report a hazard, or open <a href="{{ scan_url }}">{{ scan_url }}</a></p>
+  {% if local_only %}<p><strong>Local preview</strong> · Open the link on this computer.</p>{% endif %}
+</article>
+{% endblock %}

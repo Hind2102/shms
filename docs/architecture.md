@@ -67,6 +67,14 @@ flowchart LR
 | `web/telemetry.py` | Request timing middleware and Prometheus `/metrics` | Text exposition format |
 | `evaluation/` | Offline, reproducible measurement on SH17's held-out split, plus robustness and load tests | CLI scripts writing JSON/CSV/PNG to `evaluation/results/` |
 
+### Evidence and equipment labels
+
+The closure library queries the current closed state and independent verification fields. It applies the case visibility policy and serves stored photos through the existing protected photo route. Reopening a case removes it from the library while preserving its audit events.
+
+The management briefing reads the same selected-period cohorts as Home. Its evidence links preserve the date bounds, area and category. Period receipts, end-of-period outstanding cases and period verification events have different denominators.
+
+Printable labels encode a registered equipment ID in a local QR image. An ordinary signed-out scan retains that ID through login. The report handler validates the asset and area on submission. The configured public origin applies to normal authenticated operation. The persona walkthrough generates loopback links.
+
 ## Key design decisions
 
 1. **AI behind an interface, failures are non-blocking.** A detector error is stored on the report and shown to

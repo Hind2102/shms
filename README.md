@@ -29,9 +29,30 @@ For the current local review, run **`python scripts/start_review.py`** and open 
 
 Home now uses 130 individually selectable native SVG equipment symbols, scroll/pinch/keyboard zoom and independent road/process layers. The management snapshot combines types, locations, repeated equipment/type pairs, urgency and closure performance. Risk guidance is inline. The review database adds 390 explicitly synthetic scenarios across three years; the original 254-row seed, equipment IDs and AI evaluation files are unchanged. Photo time/GPS remains separate from upload location, with a labelled GPS test fixture for demonstrating nearest-equipment selection.
 
-See [implementation, launch and verification limits](docs/EQUIPMENT_FIRST_REVIEW.md) and [independent PDF review instructions](docs/independent_review.md). The three human reviews and final report are still pending. Older revision descriptions below are historical where they conflict with this section.
+See [implementation, launch and verification limits](docs/EQUIPMENT_FIRST_REVIEW.md) and [independent PDF review instructions](docs/independent_review.md). The supplementary three-person audit awaits genuine independent returns. The main report is packaged separately with the source commit and verification record. Older revision descriptions below are historical where they conflict with this section.
 
-## December update (v1.8.0)
+### Submission walkthrough
+
+On Home, select **Pump 210** and open its report or equipment history. Equipment detail provides a printable QR label. Configure `SHMS_PUBLIC_BASE_URL` for a reachable authenticated application when using a phone. Loopback review labels work on the same device only. The corrective-actions library shows currently verified closures and their recorded evidence; assess the suitability of any previous action separately. The management briefing links its period totals, priorities and repeated equipment/type pairs to the supporting cases. Detailed charts follow the briefing.
+
+For a reproducible software check, run these commands from the repository root in the active virtual environment:
+
+```bash
+python -m pytest
+ruff check . && ruff format --check .
+node tests/frontend/operations.cjs
+node tests/frontend/map_workspace.cjs
+node tests/frontend/blind_review.cjs
+python scripts/verify_submission.py workflow
+python scripts/verify_submission.py fallback
+python scripts/verify_submission.py real  # requires models/sh17_yolo9e.pt
+```
+
+The last three commands use disposable, loopback-only servers. The workflow timer includes upload, automatic test-client confirmation and dashboard retrieval; it excludes human decision time. The submission status file records the measured run, full test count and CI state for its exact commit.
+
+For a physical label in normal mode, set `SHMS_PUBLIC_BASE_URL` to the authenticated deployment origin (scheme, hostname and optional port). No reachable phone endpoint was used for the submission checks.
+
+## Historical December update (v1.8.0)
 
 The application now has a shared blue/white operations workspace, the approved detailed refinery illustration with 130 selectable equipment records, asset-linked reporting and recurrence history, editable capture context, and independently assessed initial/residual likelihood. The AI remains an experimental PPE assistant. Report volume is not an incident probability; neither a photo nor a software workflow establishes regulatory compliance.
 
@@ -42,7 +63,7 @@ The application now has a shared blue/white operations workspace, the approved d
 - Changes and evidence: [December implementation notes](docs/DEC3_IMPLEMENTATION.md).
 - Three independent reviewers: [study instructions](docs/independent_review.md). Results are **pending human annotations**.
 - Reference mapping: [17 categories](docs/hazard_category_mapping.md), with [reference review](docs/REFERENCE_REVIEW_DEC3.md).
-- Existing databases: back up the database and uploads, then run `alembic upgrade head`. Old assessments retain their historical basis. The original Desktop checkout was not modified by this working branch.
+- Existing databases: back up the database and uploads, then run `alembic upgrade head`. Old assessments retain their historical basis. The dedicated review launcher keeps its demonstration records separate from the configured database.
 - Run without model downloads for software review: `SHMS_DETECTOR=mock uvicorn shms.asgi:app --reload`. Mock predictions are artificial and explicitly labelled.
 - For real inference use the documented YOLOv9e setup. A missing/mismatched release file disables AI suggestions while manual reporting remains available.
 
@@ -189,7 +210,7 @@ pip install -e ".[dev,yolo]" matplotlib
 # Optional for the recorded Mac/Python environment:
 # pip install -c constraints-macos-py312.txt -e ".[dev,yolo]" matplotlib
 python scripts/download_models.py --all   # SH17 YOLOv9e (used) + YOLOv8s (fallback), SHA-256 verified
-cp .env.example .env
+test -f .env || cp .env.example .env
 ```
 
 Optional – the vision-language model:
@@ -278,7 +299,7 @@ Main workflow:
 
 1. **Report** – as *Ahmed (Operator)*: *Report hazard* → choose area → take/upload a photo (try
    `data/samples/`). Photograph the floor or access route for a physical condition, or a person and task for missing PPE.
-   SHMS reads GPS latitude/longitude and the original capture timestamp from supported photo EXIF metadata before storing the resized JPEG. Review these on the confirmation page. A timestamp without an offset is shown in camera local time. Missing tags leave fields unavailable. Area and equipment are editable. A unique nearby asset is suggested only when the photo has GPS and the asset register has configured real coordinates. The supplied synthetic map deliberately has no invented GPS coordinates. The server records the submission time independently. Existing databases require Alembic revision `0013_equipment_assessment` (see *Upgrading an existing database*).
+   SHMS reads GPS latitude/longitude and the original capture timestamp from supported photo EXIF metadata before storing the resized JPEG. Review these on the confirmation page. A timestamp without an offset is shown in camera local time. Missing tags leave fields unavailable. Area and equipment are editable. A unique nearby asset is suggested only when the photo has GPS and the asset register has configured real coordinates. The supplied synthetic map deliberately has no invented GPS coordinates. The server records the submission time independently. Existing databases require the current Alembic head (see *Upgrading an existing database*).
 2. **Confirm and score** – choose the condition you observed or confirm a PPE suggestion, assess both the worst credible consequence and likelihood using exposure and controls. Add the assessment rationale; the risk level and project target date are shown. Repeated reports provide context and add hotspot intensity without automatically changing likelihood. Tick *I already fixed it
    on the spot* to record the action taken and a closing photo.
 3. **Plan, close, verify** – the hazard goes to the Area Owner (e.g. *Khalid* for Digestion); High and Extreme
@@ -376,8 +397,7 @@ created before migrations existed (no `alembic_version` table) are recognised an
 pytest                 # or: make test
 ```
 
-The test suite runs without a model or GPU (the YOLO tests run automatically when the weights are present); about 2 minutes on
-GitHub's Ubuntu runners, 30–80 s on the test laptop depending on load. They cover every cell of the risk matrix against the ADOSH-SF Table 3 grid, the alert rules, the hierarchy-of-controls and residual-risk closure fields, the
+The test suite runs without a model or GPU (the YOLO tests run automatically when the weights are present); duration depends on the installed extras and hardware. They cover every cell of the risk matrix against the ADOSH-SF Table 3 grid, the alert rules, the hierarchy-of-controls and residual-risk closure fields, the
 PPE rules, area-specific PPE checks, idempotent reporting, database constraints and migrations (an old database is
 upgraded with identical rows, and the v4.0 re-scoring with its audit events), every state-machine transition and every action from every wrong state, permissions
 per role, sign-in, CSRF, API tokens, upload checks, escalation and the test mail outbox, the role home pages and plan
@@ -533,9 +553,9 @@ For Docker, start the optional service with `docker compose --profile vlm up -d`
 | Load: 8 concurrent users | no errors | ✅ 0 errors; p95 371 ms (YOLOv9e), 181 ms (YOLOv8s) (`load_test_*.json`) |
 | Train/test leakage | none | ✅ 0 file overlaps, 0 near-duplicates (pre-training overlap of YOLO/Qwen unknown) |
 | Reporter accepts AI suggestion without change (proposal) | ≥ 80 % | simulated 97.2 % (lenient, not field data); real acceptance recorded per report on *AI monitoring* |
-| New report visible on dashboard | visible on next dashboard request (proposal: within 5 min) | Functional visibility verified in `tests/test_api.py::test_full_workflow_and_dashboard_update`; elapsed time not separately measured |
+| New report visible on dashboard | visible on next dashboard request (proposal: within 5 min) | See the submission record for the isolated, automated upload-through-dashboard timing; field response time remains unmeasured |
 | Derived test labels agree with expert | report accuracy and κ | 100 photos per category. Agreement and κ were 81%, 0.35 for hard hats, 61%, 0.13 for eyes/face and 86%, 0.55 for gloves. |
-| Automated tests and lint | all pass | ✅ `pytest` (305 in Phase 6), `ruff`; GitHub Actions green on every merged pull request, including the Docker smoke test |
+| Automated tests and lint | all pass | See the commit-specific submission verification record. Historical Phase 6 suite: 305 tests. |
 
 Detection mAP50 (object level, 17 classes – a different quantity from the image-level results above) measured
 with the published weights was 63.6 (YOLOv9e) and 54.9 (YOLOv8s), 6–8 points below the SH17 paper (70.9 / 63.7)
@@ -548,7 +568,7 @@ cause unknown** (details in `docs/verification.md`).
 | Status | What |
 |---|---|
 | **Implemented + tested** | photo report with AI suggestion and manual fallback; risk scoring on the ADOSH-SF v4.0 5 × 5 matrix, alerts for High/Extreme or consequence ≥ 4, control type (hierarchy of controls) and residual risk at closure; workflow draft → open → planned → pending verification → closed with reject/reopen, four-eyes verification and a from/to audit trail; overdue escalation; in-app notifications; sign-in with hashed passwords, signed sessions, CSRF, hashed API tokens, per-object access rules, safe uploads; Alembic migrations; role home pages, process plan, area details, optional pins, equipment history, dashboard, risk-matrix page; AI monitoring and `/metrics`; release gate; offline evaluation on SH17 and the external dataset; Docker image; CI |
-| **Simulated** | all people, areas, layout and 6-month hazard history (synthesized); reporter acceptance on held-out data; e-mail (written to a local outbox, never sent); demo accounts with one documented password |
+| **Simulated** | all people, areas and layout; six-month normal seed and three-year extended review history; reporter acceptance on held-out data; e-mail (written to a local outbox, never sent); demo accounts with one documented password |
 | **Experimental** | liquid-on-the-floor and obstructed-walkway check (synthetic warehouse benchmark and a small positive-only external liquid check; flag off by default); the vision-language model as a PPE detector |
 | **Human checks done** | SH17 label audit by the author personally (commit `4693bc8`; single reviewer, not a multi-annotator study); realism review by a refinery safety supervisor, November 2026 – it covered the site layout and the **earlier** synthetic history (v1.4.0 and before); the history was regenerated afterwards in v1.4.1 (realistic frequencies per area, consequences mostly C2–C3, mixed closure controls) and that regenerated history has not been reviewed; risk matrix checked against the ADOSH-SF v4.0 PDF ([source](docs/risk_matrix_source.md)) |
 | **Planned / not done** | single sign-on; real refinery photos with multi-annotator labels; external validation of eye protection and gloves |

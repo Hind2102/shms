@@ -127,10 +127,10 @@ class Selection:
     def upper(self) -> datetime:
         return datetime.combine(self.end + timedelta(days=1), time.min) - offset()
 
-    def query(self) -> str:
+    def query(self, *, fixed_dates: bool = False) -> str:
         return urlencode(
             {
-                "period": self.period,
+                "period": "custom" if fixed_dates else self.period,
                 "start": self.start.isoformat(),
                 "end": self.end.isoformat(),
                 "group": self.group,
@@ -335,6 +335,7 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
         "rows": rows,
         "cohort": cohort,
         "outstanding": outstanding,
+        "verified": [r for r in rows if r["hazard"].id in verified_ids],
         "map_rows": map_rows,
         "coverage_start": min(initial_dates) if initial_dates else None,
         "coverage_end": max(initial_dates) if initial_dates else None,

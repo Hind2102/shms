@@ -19,7 +19,7 @@ from . import demo, services
 from .db import create_all, init_engine, new_session
 from .seed import seed
 from .settings import PACKAGE_DIR, get_settings
-from .web import api, pages, ratelimit, telemetry
+from .web import api, closures, equipment_labels, pages, ratelimit, telemetry
 
 log = logging.getLogger("shms")
 
@@ -96,6 +96,8 @@ def create_app(database_url: str | None = None, seed_demo: bool = True) -> FastA
     app.include_router(api.router)
     app.include_router(telemetry.router)
     app.include_router(pages.router)
+    app.include_router(closures.router)
+    app.include_router(equipment_labels.router)
 
     @app.exception_handler(Exception)
     async def _unexpected(req: Request, exc: Exception):

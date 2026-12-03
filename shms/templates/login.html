@@ -3,9 +3,11 @@
 {% block content %}
 <div class="card" style="max-width:420px;margin:30px auto">
   <h1>Sign in</h1>
+  {% if asset %}<p>Sign in to report at <strong>{{ asset.name }}</strong> ({{ asset.id }}).</p>{% endif %}
   {% if error %}<div class="alert err small" role="alert">{{ error }}</div>{% endif %}
   <form method="post" action="/login">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if asset %}<input type="hidden" name="report_asset" value="{{ asset.id }}">{% endif %}
     <label for="u">Username</label>
     <input type="text" id="u" name="username" autocomplete="username" required autofocus>
     <label for="p">Password</label>

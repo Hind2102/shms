@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_macros.html" import level %}
+{% block title %}Closure library{% endblock %}
+{% block head %}
+<style>
+.closure-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr)); align-items:end; gap:0 14px; }
+.closure-filters .btn { margin-top:12px; }
+.closure-example h2 { margin:0; }
+.closure-example .small { margin:4px 0 12px; }
+.closure-example summary { cursor:pointer; font-weight:650; padding:8px 0; }
+.closure-evidence { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:14px 28px; }
+.closure-evidence dt { font-size:.875rem; font-weight:650; color:#506078; }
+.closure-evidence dd { margin:3px 0 0; overflow-wrap:anywhere; }
+.closure-photos { display:flex; flex-wrap:wrap; gap:16px; }
+.closure-photos figure { margin:0 0 12px; }
+.closure-photos img { width:200px; max-width:100%; height:135px; object-fit:contain; background:var(--bg); border:1px solid var(--line); border-radius:6px; }
+</style>
+{% endblock %}
+{% macro risk_assessment(score, band, consequence, likelihood) -%}
+  {% if score is not none %}{{ level(band) }} {{ score }}{% if consequence is not none %} · C{{ consequence }}{% endif %}{% if likelihood is not none %} × L{{ likelihood }}{% endif %}{% else %}Not recorded{% endif %}
+{%- endmacro %}
+{% block content %}
+<header class="workspace-hero"><div><h1>Closure library</h1>
+  <p>Find a similar verified case and see what the team changed and checked. Assess the current task, exposure and controls before applying a past correction.</p>
+</div></header>
+<form class="panel closure-filters" action="/closures" method="get" role="search" aria-label="Search verified closures">
+  <div><label for="closure-q">Search cases</label><input id="closure-q" type="search" name="q" value="{{ filters.q }}" placeholder="Case number, action or evidence"></div>
+  <div><label for="closure-area">Area</label><select id="closure-area" name="area"><option value="">All areas</option>
+    {% for a in areas %}<option value="{{ a.code }}" {% if filters.area == a.code %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+  </select></div>
+  <div><label for="closure-asset">Equipment</label><select id="closure-asset" name="asset"><option value="">All equipment</option>
+    {% for id, item in assets|dictsort %}<option value="{{ id }}" {% if filters.asset == id %}selected{% endif %}>{{ id }} · {{ item.label }}</option>{% endfor %}
+  </select></div>
+  <div><label for="closure-category">Hazard type</label><select id="closure-category" name="category"><option value="">All types</option>
+    {% for c in taxonomy.categories().values()|sort(attribute='name') %}<option value="{{ c.code }}" {% if filters.category == c.code %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+  </select></div>
+  <div><label for="closure-control">Control type</label><select id="closure-control" name="control"><option value="">All controls</option>
+    {% for code, c in risk.control_types().items() %}<option value="{{ code }}" {% if filters.control == code %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+  </select></div>
+  <div><label for="closure-level">Initial risk level</label><select id="closure-level" name="level"><option value="">All levels</option>
+    {% for l in operations.LEVELS %}<option value="{{ l }}" {% if filters.level == l %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select></div>
+  <div><label for="closure-start">Verified from</label><input id="closure-start" name="start" type="date" value="{{ filters.start }}"></div>
+  <div><label for="closure-end">Verified through</label><input id="closure-end" name="end" type="date" value="{{ filters.end }}"></div>
+  <button type="submit" class="btn primary">Search closures</button>
+  {% if filtered %}<a class="btn secondary" href="/closures">Clear filters</a>{% endif %}
+</form>
+{% if cases %}
+<p><strong>{{ total }} verified closure{{ '' if total == 1 else 's' }}</strong> · Most recently verified first</p>
+{% for h, note in cases %}
+  {% set item = assets.get(h.equipment_id) %}
+  <article class="panel closure-example">
+    <h2><a href="/hazards/{{ h.id }}">Case #{{ h.id }} · {{ h.category_code|cat }}</a></h2>
+    <p class="small muted">{{ h.area.name }} · {% if h.equipment_id %}{{ h.equipment_id }}{% if item %} ({{ item.label }}){% endif %}{% else %}Area-level report{% endif %} · Verified {{ h.verified_at|localtime|dt }} site time</p>
+    {% if h.description %}<p>{{ h.description }}</p>{% endif %}
+    <p><strong>Closure action</strong><br>{{ h.closure_action }}</p>
+    <details><summary>View controls and evidence</summary>
+      <dl class="closure-evidence">
+        {% for label, value in [('Immediate control', h.immediate_action), ('Planned action', h.planned_action),
+          ('Source investigation', h.cause_note), ('Source correction', h.source_action),
+          ('Control type', h.control_type|control), ('Inspection evidence', h.closure_evidence_note),
+          ('Independent verification note', note)] %}
+        <div><dt>{{ label }}</dt><dd>{{ value or 'Not recorded' }}</dd></div>
+        {% endfor %}
+        <div><dt>Initial risk</dt><dd>{{ risk_assessment(h.risk_score, h.risk_level, h.consequence, h.likelihood) }}{% if h.assessment_note %}<br>{{ h.assessment_note }}{% endif %}</dd></div>
+        <div><dt>Residual risk</dt><dd>{{ risk_assessment(h.residual_score, h.residual_level, h.residual_consequence, h.residual_likelihood) }}</dd></div>
+        <div><dt>Closed by</dt><dd>{{ h.closed_by.name }}{% if h.closed_at %} · {{ h.closed_at|localtime|dt }} site time{% endif %}{% if h.closed_on_spot %} · Fixed on the spot{% endif %}</dd></div>
+        <div><dt>Verified by</dt><dd>{{ h.verified_by.name }}</dd></div>
+      </dl>
+      <div class="closure-photos">
+        {% for caption, path in [('Report photo', h.photo_path), ('Closure photo', h.closure_photo_path)] %}
+        {% if path %}<figure><a href="/photos/{{ path }}"><img loading="lazy" src="/photos/{{ path }}" alt="{{ caption }} for case #{{ h.id }}"></a><figcaption>{{ caption }}</figcaption></figure>{% endif %}
+        {% endfor %}
+        {% if not h.photo_path and not h.closure_photo_path %}<p class="small muted">No photos recorded.</p>{% endif %}
+      </div>
+      <a href="/hazards/{{ h.id }}">Open full case #{{ h.id }} and audit trail</a>
+    </details>
+  </article>
+{% endfor %}
+{% if pages > 1 %}<nav aria-label="Closure library pages" class="quick-actions">
+  {% if page > 1 %}<a class="btn secondary" href="?{{ request.url.include_query_params(page=page-1).query }}">Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn secondary" href="?{{ request.url.include_query_params(page=page+1).query }}">Next</a>{% endif %}
+</nav>{% endif %}
+{% elif filtered %}
+<section class="panel"><h2>No matching verified closures</h2><p>Try another search term or <a href="/closures">clear the filters</a> to browse all examples.</p></section>
+{% else %}
+<section class="panel"><h2>No verified closures yet</h2><p>A case appears here after a second person verifies its closure. See current cases in the <a href="/hazards">hazard register</a>.</p></section>
+{% endif %}
+{% endblock %}

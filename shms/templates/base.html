@@ -11,7 +11,7 @@
 <body class="workspace {% block body_class %}{% endblock %}">
 <a class="skip-link" href="#main">Skip to main content</a>
 {% if get_settings().demo_mode %}<div class="demo-banner" role="note">Public demo – do not upload confidential, personal or site photos; data resets on restart.</div>{% endif %}
-{% set nav_links = [('/', 'Home & risk map'), ('/#management', 'Management snapshot'), ('/work', 'My workspace'), ('/report', 'Report observation'), ('/hazards', 'Hazard register'), ('/process', 'Workflow & roles')]
+{% set nav_links = [('/', 'Home & risk map'), ('/#management', 'Management snapshot'), ('/work', 'My workspace'), ('/report', 'Report observation'), ('/hazards', 'Hazard register'), ('/closures', 'Closure library'), ('/process', 'Workflow & roles')]
    + ([('/monitoring', 'AI monitoring')] if user and user.role.value in ('supervisor', 'manager') else []) %}
 {% if user %}
 <aside class="workspace-nav" aria-label="Workspace navigation">
