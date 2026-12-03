@@ -18,7 +18,7 @@ RUN useradd --create-home --uid 1000 app
 WORKDIR /app
 COPY --chown=app:app pyproject.toml README.md ./
 COPY --chown=app:app shms ./shms
-RUN pip install --no-deps -e . && mkdir -p /data/uploads /app/models && chown -R app:app /data /app/models
+RUN pip install -e ".[yolo]" && mkdir -p /data/uploads /app/models && chown -R app:app /data /app/models
 USER app
 
 ENV SHMS_DETECTOR=yolo \

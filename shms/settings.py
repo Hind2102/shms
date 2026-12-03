@@ -6,8 +6,11 @@ All variables are prefixed with ``SHMS_``. See ``.env.example`` for the full lis
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from pydantic import HttpUrl
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = PACKAGE_DIR.parent
@@ -70,8 +73,22 @@ class Settings:
     demo_mode: bool = field(default_factory=lambda: _env("DEMO_MODE", "0") == "1")
     # Local, isolated walkthrough with switchable synthetic personas (no password prompts).
     review_mode: bool = field(default_factory=lambda: _env("REVIEW_MODE", "0") == "1")
+    # Canonical origin printed on equipment labels. Unset and review-mode labels use loopback.
+    public_base_url: str = field(default_factory=lambda: _env("PUBLIC_BASE_URL", ""))
     # Form and API submissions (POST/PUT/PATCH/DELETE) allowed per client IP per minute; 0 = no limit.
     rate_limit_per_min: int = field(default_factory=lambda: int(_env("RATE_LIMIT_PER_MIN", "0")))
+
+    def __post_init__(self) -> None:
+        if not self.public_base_url:
+            return
+        message = "SHMS_PUBLIC_BASE_URL must be an HTTP(S) origin, for example https://shms.example.org"
+        if not re.fullmatch(r"https?://[^\s\\/?#@]+/?", self.public_base_url, flags=re.IGNORECASE):
+            raise ValueError(message)
+        try:
+            origin = HttpUrl(self.public_base_url)
+        except ValueError as exc:
+            raise ValueError(message) from exc
+        object.__setattr__(self, "public_base_url", str(origin).rstrip("/"))
 
 
 _settings: Settings | None = None

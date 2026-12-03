@@ -4,13 +4,35 @@ from collections import Counter
 
 from . import equipment, taxonomy
 
+EVIDENCE_TITLES = {
+    "reported": "Reports received during the period",
+    "active": "Outstanding at period end",
+    "high": "Outstanding High or Extreme cases at period end",
+    "carryover": "Outstanding cases carried into the period",
+    "verified": "Cases with a verified closure during the period",
+    "overdue": "Overdue actions at period end",
+    "pending": "Awaiting verification at period end",
+    "priority": "Outstanding High or Extreme cases in the leading areas",
+    "types": "Most frequently reported hazard types",
+    "repeats": "Most frequently repeated equipment and hazard types",
+}
 
-def build(overview):
+
+def _leaders(rows: list[dict], key: str) -> list[dict]:
+    highest = max((row[key] for row in rows), default=0)
+    return [row for row in rows if highest and row[key] == highest]
+
+
+def build(overview: dict) -> dict:
     cohort = overview["cohort"]
-    pairs = Counter((r["hazard"].equipment_id, r["hazard"].category_code) for r in cohort if r["hazard"].equipment_id)
+    pairs = Counter(
+        (r["hazard"].equipment_id, r["hazard"].category_code)
+        for r in cohort
+        if r["hazard"].equipment_id and r["hazard"].category_code
+    )
     repeats = []
     assets = equipment.all_equipment()
-    for (asset_id, code), n in pairs.most_common():
+    for (asset_id, code), n in sorted(pairs.items(), key=lambda item: (-item[1], item[0])):
         if n < 2:
             continue
         repeats.append(
@@ -35,11 +57,37 @@ def build(overview):
         for a in areas
         if a["reports"]
     ][:8]
-    groups = Counter(taxonomy.get(r["hazard"].category_code).group for r in cohort)
+    known = taxonomy.categories()
+    groups = Counter()
+    for (_, code), count in counts.items():
+        groups[known[code].group if code in known else "Unclassified or retired"] += count
+    priority_areas = _leaders(overview["charts"]["areas"], "high")
+    top_types = _leaders([c for c in overview["charts"]["categories"] if c["code"]], "n")
+    top_repeats = _leaders(repeats, "n")
+    area_codes = {a["code"] for a in priority_areas}
+    type_codes = {c["code"] for c in top_types}
+    repeat_pairs = {(r["id"], r["code"]) for r in top_repeats}
+    active = overview["outstanding"]
+    high = [r for r in active if r["level"] in ("High", "Extreme")]
     return {
-        "priority_area": next((a for a in overview["charts"]["areas"] if a["high"]), None),
-        "top_type": cats[0] if cats else None,
+        "priority_area": priority_areas[0] if priority_areas else None,
+        "priority_areas": priority_areas,
+        "top_type": top_types[0] if top_types else None,
+        "top_types": top_types,
         "repeat": repeats[0] if repeats else None,
+        "top_repeats": top_repeats,
+        "evidence": {
+            "reported": cohort,
+            "active": active,
+            "high": high,
+            "carryover": [r for r in active if not r["new_in_period"]],
+            "verified": overview["verified"],
+            "overdue": [r for r in active if r["overdue"]],
+            "pending": [r for r in active if r["state"] == "pending_verification"],
+            "priority": [r for r in high if r["hazard"].area.code in area_codes],
+            "types": [r for r in cohort if r["hazard"].category_code in type_codes],
+            "repeats": [r for r in cohort if (r["hazard"].equipment_id, r["hazard"].category_code) in repeat_pairs],
+        },
         "repeats": repeats[:8],
         "matrix": matrix,
         "columns": cats,

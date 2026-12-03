@@ -19,6 +19,7 @@ dependencies = [
     "python-multipart>=0.0.9",
     "pillow>=10.0",
     "pillow-heif>=0.18",  # iPhone / Mac HEIC photos
+    "qrcode>=8.0,<9",  # printable equipment labels, generated locally
     "numpy>=1.26",  # v1.7.0 heat map
     "httpx>=0.27",
     "alembic>=1.13",
@@ -26,8 +27,8 @@ dependencies = [
 
 [project.optional-dependencies]
 # YOLO detector (SH17 weights). Pulls in PyTorch, ~1 GB.
-yolo = ["ultralytics>=8.3"]
-dev = ["pytest>=8.0", "ruff>=0.6"]
+yolo = ["ultralytics>=8.3", "pi-heif==1.4.0"]
+dev = ["pytest>=8.0", "ruff>=0.6", "zxing-cpp>=2.3,<4"]
 
 [tool.setuptools.packages.find]
 include = ["shms*"]

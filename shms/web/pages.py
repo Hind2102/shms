@@ -82,6 +82,17 @@ class LoginRequired(Exception):
     pass
 
 
+def registered_equipment(equipment_id: str) -> equipment.Equipment:
+    asset = equipment.all_equipment().get(equipment_id)
+    if asset is None:
+        raise HTTPException(404, "Equipment not found")
+    return asset
+
+
+def equipment_report_path(asset: equipment.Equipment) -> str:
+    return "/report?" + urlencode({"asset": asset.id})
+
+
 def page_user(user: User | None = Depends(current_user_optional)) -> User:
     if user is None:
         raise LoginRequired
@@ -151,13 +162,17 @@ def login(
     request: Request,
     username: str = Form(""),
     password: str = Form(""),
+    report_asset: str = Form(""),
     db: Session = Depends(get_session),
 ):
+    asset = registered_equipment(report_asset) if report_asset else None
     user = db.scalar(select(User).where(User.username == username.strip().lower()))
     if user is None or not auth.check_password(password, user.password_hash):
         # Same message whether the user exists or not.
-        return render(request, "login.html", None, db, status_code=401, error="Wrong username or password.")
-    resp = RedirectResponse("/", status_code=303)
+        return render(
+            request, "login.html", None, db, status_code=401, error="Wrong username or password.", asset=asset
+        )
+    resp = RedirectResponse(equipment_report_path(asset) if asset else "/", status_code=303)
     resp.set_cookie(
         auth.SESSION_COOKIE,
         auth.sign_session(user.id),
@@ -210,13 +225,30 @@ def home(request: Request, user: User = Depends(page_user), db: Session = Depend
 def _operations_page(request: Request, user: User, db: Session):
     selected = operations.Selection.parse(request.query_params)
     data = operations.compute(db, selected)
+    insights = management_insights.build(data)
+    measure = request.query_params.get("evidence")
+    if measure is not None:
+        if measure not in insights["evidence"]:
+            raise HTTPException(status_code=404, detail="Unknown briefing measure")
+        rows = [r for r in insights["evidence"][measure] if policy.can_view(user, r["hazard"])]
+        return render(
+            request,
+            "management_evidence.html",
+            user,
+            db,
+            title=management_insights.EVIDENCE_TITLES[measure],
+            selected=selected,
+            rows=sorted(
+                rows, key=lambda r: (r["hazard"].confirmed_at or r["hazard"].created_at, r["hazard"].id), reverse=True
+            ),
+        )
     return render(
         request,
         "operations.html",
         user,
         db,
         op=data,
-        insights=management_insights.build(data),
+        insights=insights,
         selected=selected,
         mapdata=schematic_map.payload(data),
         home=services.role_home(db, user),
@@ -346,9 +378,7 @@ def site_heat(
 def equipment_detail(
     equipment_id: str, request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)
 ):
-    asset = equipment.all_equipment().get(equipment_id)
-    if asset is None:
-        raise HTTPException(404, "Equipment not found")
+    asset = registered_equipment(equipment_id)
     cases = equipment.case_history(db, equipment_id)
     return render(
         request,
