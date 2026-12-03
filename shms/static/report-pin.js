@@ -10,6 +10,7 @@
   const clear = document.querySelector('#clear-pin');
   const picker = document.querySelector('#pin-picker');
 
+  const visuals = new Map(JSON.parse(document.getElementById('report-map-assets')?.textContent || '[]').map(a => [a.id, a]));
   let polygon = [];
   function inside(px, py) {  // point in polygon, outline counts as inside (same rule as the server)
     let hit = false;
@@ -27,7 +28,11 @@
     y.required = x.value !== '';
     const valid = x.value !== '' && y.value !== '' && x.validity.valid && y.validity.valid && inside(x.valueAsNumber, y.valueAsNumber);
     marker.style.display = valid ? '' : 'none';
-    if (valid) marker.setAttribute('transform', `translate(${x.valueAsNumber} ${y.valueAsNumber})`);
+    if (valid) {
+      const a = visuals.get(form.elements.equipment_id?.value);
+      const projected = a && a.x === x.valueAsNumber && a.y === y.valueAsNumber;
+      marker.setAttribute('transform', `translate(${projected ? a.display_x : x.valueAsNumber} ${projected ? a.display_y : y.valueAsNumber})`);
+    }
     clear.disabled = x.value === '' && y.value === '';
     status.textContent = valid ? `Pin at X ${x.value}, Y ${y.value}.` :
       `X ${x.min}–${x.max}, Y ${y.min}–${y.max} inside the outlined zone.`;

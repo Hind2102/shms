@@ -2,12 +2,16 @@
 
 Author: Hind Alhmoudi. Working branch: `feature/dec3-grade-review`, based on `7a8c85ba89aab01d3d8cda8e618a3058d16231e5`. AI coding assistance was used; human review and submission remain Hind's responsibility.
 
+## Current map-first revision
+
+The later approved redesign expands the register to 130 principal selectable assets and introduces the shared-period map/dashboard and role workspaces. See [MAP_FIRST_OPERATIONS.md](MAP_FIRST_OPERATIONS.md) for the current architecture, measures and limits. All 616 Python tests passed; Ruff checks passed for 158 Python files. Map and operations Node harnesses passed. The new export contains 537 read-only review pages and 21 shared assets. The earlier 601-test / 72-asset figures below document the preceding revision.
+
 ## Delivered behaviour
 
 | Area | Change and reason |
 |---|---|
 | Workspace | Shared navy/teal navigation, responsive form/card styling, role actions, clearer upload and review stages. Existing role restrictions remain server-enforced. |
-| Equipment map | Detailed refinery illustration with 16 areas and 72 selectable assets, numbered tank labels, pump/tank filtering, area zoom, active-case badges and a weather-style heat overlay. Original 36 equipment associations and demo history are preserved; additions start with no cases. |
+| Equipment map | Detailed refinery illustration with 16 areas and 130 selectable assets, numbered tank labels, pump/tank filtering, area zoom, active-case badges and a weather-style heat overlay. Original 36 equipment associations and demo history are preserved; additions start with no cases. |
 | Capture context | Read available EXIF before stripping metadata from stored JPEGs; preview metadata before submitting; edit observed time, area, equipment and report GPS while preserving original capture metadata. Missing capture time stays unknown. |
 | GPS matching | Suggest nearby equipment from photo GPS only when real equipment coordinates are explicitly configured. All supplied synthetic assets have null GPS. Multiple candidates require a choice. |
 | Risk | New reports require independently selected consequence and likelihood. The 25-cell ADOSH-SF matrix is unchanged. Report counts add hotspot density and historical context, not automatic likelihood. |

@@ -24,6 +24,8 @@ from .. import (
     escalate,
     flow,
     heatmap,
+    operations,
+    operations_map,
     policy,
     report_context,
     risk,
@@ -60,6 +62,8 @@ templates.env.globals.update(
     flow=flow,
     services=services,
     equipment=equipment,
+    operations=operations,
+    operations_map=operations_map,
 )
 templates.env.filters["cat"] = taxonomy.name
 templates.env.filters["ppe"] = lambda code: taxonomy.get(code).ppe
@@ -173,8 +177,81 @@ def logout():
 
 @router.get("/")
 def home(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
-    """Role-specific home: the list this person has to act on first."""
-    return render(request, "home.html", user, db, home=services.role_home(db, user), assets=equipment.overview(db))
+    """One shared map-first overview; role-specific work remains below the analysis."""
+    return _operations_page(request, user, db)
+
+
+def _operations_page(request: Request, user: User, db: Session):
+    selected = operations.Selection.parse(request.query_params)
+    data = operations.compute(db, selected)
+    return render(
+        request,
+        "operations.html",
+        user,
+        db,
+        op=data,
+        selected=selected,
+        mapdata=operations_map.payload(data),
+        home=services.role_home(db, user),
+        assets=equipment.overview(db),
+        zones=site_layout.REPORTING,
+    )
+
+
+@router.get("/overview/heat.png")
+def operations_heat(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
+    data = operations.compute(db, operations.Selection.parse(request.query_params))
+    return Response(operations_map.png(data), media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/overview.csv")
+def operations_csv(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
+    data = operations.compute(db, operations.Selection.parse(request.query_params))
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "period_start",
+            "period_end",
+            "area_code",
+            "area",
+            "reported_in_period",
+            "outstanding_at_period_end",
+            "high_extreme_at_period_end",
+            "overdue_known_deadline",
+            "sum_initial_risk_scores",
+        ]
+    )
+    for row in data["charts"]["areas"]:
+        writer.writerow(
+            [
+                data["selection"].start,
+                data["selection"].end,
+                row["code"],
+                row["name"],
+                row["reports"],
+                row["active"],
+                row["high"],
+                row["overdue"],
+                row["score"],
+            ]
+        )
+    return Response(
+        buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="shms_management_period.csv"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.get("/work")
+def work_page(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
+    mine = list(
+        db.scalars(select(Hazard).where(Hazard.reporter_id == user.id).order_by(Hazard.created_at.desc()).limit(30))
+    )
+    return render(request, "work.html", user, db, home=services.role_home(db, user), mine=mine)
 
 
 @router.get("/site")
@@ -216,12 +293,13 @@ def site_plan(
         route_requested=route == "1",
         path=path,
         flagged=flagged,
-        assets=equipment.overview(db, heat.hazards),
+        assets=operations_map.projected_equipment(db, heat.hazards),
     )
 
 
 @router.get("/site/heat.png")
 def site_heat(
+    layout: str = "approved",
     window: str = "",
     category: str = "",
     status: str = "",
@@ -230,7 +308,11 @@ def site_heat(
 ):
     """The heat layer for the current filters, computed from the live database on every request."""
     heat = heatmap.compute(db, heatmap.Filters.parse(window, category, status))
-    return Response(heatmap.png(heat), media_type="image/png", headers={"Cache-Control": "no-store"})
+    return Response(
+        heatmap.png(heat) if layout == "reference" else operations_map.png(operations_map.legacy_rows(heat)),
+        media_type="image/png",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.get("/equipment/{equipment_id}")
@@ -288,11 +370,7 @@ def analysis_csv(
 
 @router.get("/dashboard")
 def dashboard(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
-    d = services.dashboard(db)
-    recent = list(
-        db.scalars(select(Hazard).where(Hazard.status != Status.DRAFT).order_by(Hazard.created_at.desc()).limit(8))
-    )
-    return render(request, "dashboard.html", user, db, d=d, recent=recent, hotspots=services.repeat_hotspots(db)[:6])
+    return _operations_page(request, user, db)
 
 
 @router.get("/areas/{code}")

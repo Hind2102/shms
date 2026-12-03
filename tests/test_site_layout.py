@@ -6,7 +6,7 @@ from itertools import combinations
 import pytest
 from sqlalchemy import select
 
-from shms import site_layout
+from shms import operations_map, site_layout
 from shms.models import Area, Hazard, Status, utcnow
 from shms.seed import AREAS
 from shms.services import ACTIVE
@@ -188,7 +188,7 @@ def test_site_page_shows_every_reporting_zone_with_the_heat_layer(client, status
     login(client, 9)
     page = client.get("/site", params={"status": status}).text
     assert (
-        f'href="{site_layout.MAP_URL}"' in page
+        f'href="{operations_map.IMAGE_URL}"' in page
         and f'href="/site/heat.png?window=0&amp;category=&amp;status={status}"' in page
     )
     for code in REPORTING_CODES:

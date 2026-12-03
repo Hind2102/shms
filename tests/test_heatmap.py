@@ -145,8 +145,8 @@ def test_legend_states_scale_calculation_window_and_denominator(client):
     login(client, REPORTER)
     page = client.get("/site?status=all&window=90&category=no_gloves").text
     text = re.sub(r"<[^>]+>", " ", page)
-    assert "Low but recorded" in text and "one open Extreme hazard at a spot" in text
-    assert "How hotspot intensity is calculated" in text and "Weight = risk score" in text
+    assert "Lower recorded concentration" in text and "Higher recorded concentration" in text
+    assert "How hotspot intensity is calculated" in text and "fixed reference weight of 50" in text
     assert "reported in the last 90 days" in text and "Worker without gloves" in text
     assert "Denominator:" in text and "with a map pin" in text
     assert not re.search(r"\bsafe\b", text, re.I)

@@ -238,14 +238,14 @@ def test_verify_in_one_click_from_the_list(client, db):
 
 
 @pytest.mark.parametrize("user_id", [REPORTER, OWNER_DIG, SUPERVISOR, MANAGER])
-def test_every_role_home_opens_with_what_needs_action_now(client, db, user_id):
+def test_every_role_home_opens_with_map_and_keeps_current_action_cards(client, db, user_id):
     from shms.models import User
 
     login(client, user_id)
     page = client.get("/").text
     cards = services.action_cards(db, db.get(User, user_id), utcnow())
-    # Action cards remain before the overview map; the new introductory hero is its own section.
-    assert page.index('class="action-cards"') < page.index('class="overview-map-card"')
+    # Requested redesign: map first, management analysis next, live action cards below.
+    assert page.index('id="ops-plan"') < page.index('id="management"') < page.index('class="action-cards"')
     for c in cards:
         assert f'<span class="n">{c["n"]}</span><span class="t">{c["title"]}</span>' in page
     assert not re.search(r"\bsafe\b", _text(page), re.I)

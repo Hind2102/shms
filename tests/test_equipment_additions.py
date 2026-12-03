@@ -7,7 +7,7 @@ from itertools import combinations
 
 from sqlalchemy import select
 
-from shms import equipment, heatmap, site_layout
+from shms import equipment, heatmap, operations_map, site_layout
 from shms.models import Area, Hazard
 from tests.conftest import jpeg_bytes, login
 from tests.test_api import REPORTER, h
@@ -16,7 +16,7 @@ from tests.test_api import REPORTER, h
 def test_original_assets_keep_identity_geometry_and_metadata_with_unique_area_labels():
     baseline = equipment.all_equipment(equipment.REGISTER)
     full = equipment.all_equipment()
-    assert len(baseline) == 36 and len(full) == 72
+    assert len(baseline) == 36 and len(full) == 130
     for key, original in baseline.items():
         assert replace(full[key], map_name=None) == original
     labels = [(asset.area_code, asset.label) for asset in full.values()]
@@ -39,7 +39,7 @@ def test_new_map_assets_have_no_synthetic_history_or_extra_heat(db):
     before = heatmap.compute(db, heatmap.Filters())
     rows = equipment.overview(db, before.hazards)
     additions = [row for row in rows if row["id"] not in baseline]
-    assert len(additions) == 36
+    assert len(additions) == 94
     assert all(row["count"] == row["active"] == 0 and row["score"] is None for row in additions)
     after = heatmap.compute(db, heatmap.Filters())
     assert [h.id for h in after.hazards] == [h.id for h in before.hazards]
@@ -99,14 +99,15 @@ def test_detailed_image_is_default_and_tanks_have_natural_number_order(client, d
     page = client.get("/site?unit=DIG").text
     parsed = MapElements()
     parsed.feed(page)
-    assert parsed.ids["illustration-base"]["href"] == site_layout.MAP_URL
+    assert parsed.ids["illustration-base"]["href"] == operations_map.IMAGE_URL
     assert "display:none" not in parsed.ids["illustration-base"].get("style", "")
     assert parsed.ids["equipment-base"]["style"] == "display:none"
     assert parsed.ids["plan"]["data-max-zoom-px"] == "2"
-    assert len(parsed.markers) == 72
+    assert len(parsed.markers) == 130
     assert {"asset-kind", "toggle-labels"} <= parsed.ids.keys()
     tanks = [row["label"] for row in equipment.overview(db) if row["area_code"] == "DIG" and row["kind"] == "tank"]
-    assert tanks == ["Tank 1", "Tank 2", "Tank 3", "Tank 4", "Tank 5"]
+    assert [label for label in tanks if label.startswith("Tank ")] == ["Tank 1", "Tank 2", "Tank 3", "Tank 4", "Tank 5"]
+    assert len(tanks) == 31  # approved illustration adds the adjacent vessel banks
     assert 'data-asset="DIG-TK003"' in page and 'href="/report?asset=DIG-TK003"' in page
 
 

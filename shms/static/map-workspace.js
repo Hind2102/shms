@@ -97,7 +97,7 @@
     $('asset-result-count').textContent = 'Selected equipment';
     $('toggle-equipment').checked = true;
     $('equipment-layer').style.display = '';
-    plan.dispatchEvent(new CustomEvent('shms:focus-asset', {detail: {x: Number(marker.dataset.x), y: Number(marker.dataset.y)}}));
+    plan.dispatchEvent(new CustomEvent('shms:focus-asset', {detail: {x: Number($('map-base').value === 'equipment' ? marker.dataset.storedX || marker.dataset.x : marker.dataset.x), y: Number($('map-base').value === 'equipment' ? marker.dataset.storedY || marker.dataset.y : marker.dataset.y)}}));
     card.focus({preventScroll: true});
     // On narrow screens the inspector sits below the map.
     if (window.matchMedia('(max-width: 800px)').matches) card.scrollIntoView({block: 'nearest'});
@@ -151,6 +151,20 @@
     $('equipment-base').style.display = equipment ? '' : 'none';
     $('illustration-base').style.display = equipment ? 'none' : '';
     workbench.classList.toggle('equipment-plan-mode', equipment);
+    const heatUrl = new URL($('heat-layer').getAttribute('href'), window.location.href);
+    heatUrl.searchParams.set('layout', equipment ? 'reference' : 'approved');
+    $('heat-layer').setAttribute('href', heatUrl.pathname + heatUrl.search);
+    const corrected = $('approved-labels');
+    if (corrected) corrected.style.display = equipment ? 'none' : '';
+    markers.forEach(marker => {
+      const dx = Number(marker.dataset.storedX || marker.dataset.x) - Number(marker.dataset.x);
+      const dy = Number(marker.dataset.storedY || marker.dataset.y) - Number(marker.dataset.y);
+      marker.setAttribute('transform', equipment ? `translate(${dx} ${dy})` : 'translate(0 0)');
+    });
+    plan.querySelectorAll('.case-pin[data-projected-x]').forEach(pin => {
+      const d = pin.dataset;
+      pin.setAttribute('transform', `translate(${equipment ? d.originalX : d.projectedX} ${equipment ? d.originalY : d.projectedY})`);
+    });
     plan.dataset.maxZoomPx = equipment ? '4' : '2';
     plan.dispatchEvent(new CustomEvent('shms:map-base-changed'));
   });

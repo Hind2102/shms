@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 from html import unescape
 
 from scripts.generate_equipment_plan import CONFIG, OUTPUT, render
-from shms import area_profiles, equipment, heatmap, services, site_layout
+from shms import area_profiles, equipment, heatmap, operations_map, services, site_layout
 from shms.models import Role, Status
 from tests.conftest import CLOSE, login
 from tests.test_api import REPORTER
@@ -76,7 +76,7 @@ def test_map_renders_both_views_area_controls_and_preselected_equipment_reports(
     page = unescape(client.get("/site?unit=HYD").text)
     for text in (
         'id="equipment-base" href="/static/site_map/equipment_plan.svg"',
-        'id="illustration-base" href="/static/site_map/al_taweelah_map.webp"',
+        'id="illustration-base" href="/static/site_map/approved_refinery.png"',
         'id="toggle-known"',
         'data-focus-area="HYD"',
         'data-guidance-card="HYD"',
@@ -88,6 +88,6 @@ def test_map_renders_both_views_area_controls_and_preselected_equipment_reports(
     response = client.get(site_layout.EQUIPMENT_MAP_URL)
     assert response.status_code == 200 and "image/svg+xml" in response.headers["content-type"]
     report = client.get("/report?asset=HYD-PU210").text
-    assert f'href="{site_layout.MAP_URL}"' in report  # restored detailed drawing is also used while reporting
+    assert f'href="{operations_map.IMAGE_URL}"' in report  # restored detailed drawing is also used while reporting
     assert 'value="HYD-PU210" data-area="HYD" data-x="508" data-y="767" selected' in report
-    assert 'href="/static/site_map/al_taweelah_map.webp"' in report
+    assert 'href="/static/site_map/approved_refinery.png"' in report

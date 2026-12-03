@@ -108,3 +108,10 @@ flowchart LR
 Shared assessment wording shown in the application:
 
 > Assess the likelihood of harm using the exposure, existing controls and relevant experience. Past reports inform the assessment; their count does not automatically set likelihood. Older records retain their labelled history-based score.
+
+
+## Map-first management read model
+
+`GET /` and `/dashboard` → `operations.Selection` (site-local period and shared filters) → `operations.compute` (audit-based status snapshot and documented cohort measures) → `operations.html`. The authenticated PNG and CSV endpoints consume the same selection contract. `operations_map` projects stable equipment defaults onto the approved image without rewriting stored pins; custom pins retain their location. It generates a continuous fixed-scale report-density layer. Zone risk, density and known area guidance remain separate. The browser renders accessible SVG trends and labelled bars without an external chart service. All mutations still use the existing service/state-machine layer. `/work` uses the existing role queues and displays immediate and planned actions separately.
+
+[Measure definitions, limits, roles and tests](MAP_FIRST_OPERATIONS.md).

@@ -21,15 +21,16 @@
       {% set vh = site_layout.VIEW_H - site_layout.TITLE_STRIP_H %}
       <svg id="plan" viewBox="0 {{ site_layout.TITLE_STRIP_H }} {{ site_layout.VIEW_W }} {{ vh }}" data-max-zoom-px="2" role="group" tabindex="0" aria-label="Site risk heat map: {{ f.describe() }}" aria-describedby="map-help heat-legend">
         <defs><pattern id="no-records" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><path d="M0 0V12" stroke="#64748b" stroke-opacity=".38" stroke-width="1.5"/></pattern></defs>
-        <image id="equipment-base" href="{{ site_layout.EQUIPMENT_MAP_URL }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" style="display:none" aria-hidden="true"/><image id="illustration-base" href="{{ site_layout.MAP_URL }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" aria-hidden="true"/>
+        <image id="equipment-base" href="{{ site_layout.EQUIPMENT_MAP_URL }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" style="display:none" aria-hidden="true"/><image id="illustration-base" href="{{ operations_map.IMAGE_URL }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" aria-hidden="true"/>
         <image id="heat-layer" href="/site/heat.png?{{ f.query() }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" preserveAspectRatio="none" opacity=".72" aria-hidden="true"/>
         {% for code,z in zones.items() %}{% set zh = heat.zones[code] %}
         <a href="/site?{{ f.query() }}&amp;unit={{ code }}#unit-detail" class="unit-link{% if detail and code == detail.area.code %} selected{% endif %}{% if not zh.count %} no-data{% endif %}" data-zone="{{ code }}" data-focus-area="{{ code }}" data-area-name="{{ zh.name }}" data-x="{{ z.x }}" data-y="{{ z.y }}" data-w="{{ z.w }}" data-h="{{ z.h }}" aria-label="{{ zh.name }}: {{ zh.count }} matching hazards{% if not zh.count %}; no records – not a statement about conditions{% endif %}. Expand this area to select equipment."><title>{{ zh.name }} · {{ zh.count }} matching reports</title><polygon class="lot-target" points="{{ z.points_attr }}"/></a>
         {% endfor %}
-        {% include '_site_pins.html' %}
+        {% set project_pins = true %}{% include '_site_pins.html' %}
+        <g id="approved-labels">{% for m in operations_map.catalogue().label_masks %}<g pointer-events="none"><rect x="{{ m.x }}" y="{{ m.y }}" width="{{ m.width }}" height="{{ m.height }}" rx="{{ m.rx }}" fill="white" stroke="#193851"/><text x="{{ m.x+m.width/2 }}" y="{{ m.y+m.height/2+4 }}" text-anchor="middle" style="font:700 13px sans-serif;fill:#17314f">{{ m.text }}</text></g>{% endfor %}</g>
         <g id="equipment-layer">
           {% for a in assets %}
-          <a class="equipment-link" href="/equipment/{{ a.id }}" data-asset="{{ a.id }}" data-area="{{ a.area_code }}" data-kind="{{ a.kind }}" data-x="{{ a.x }}" data-y="{{ a.y }}" aria-label="{{ a.label }}, {{ a.id }}{% if a.map_label %}, illustration label {{ a.map_label }}{% endif %}: {{ a.active }} active reports">
+          <a class="equipment-link" href="/equipment/{{ a.id }}" data-asset="{{ a.id }}" data-area="{{ a.area_code }}" data-kind="{{ a.kind }}" data-x="{{ a.x }}" data-y="{{ a.y }}" data-stored-x="{{ a.stored_x }}" data-stored-y="{{ a.stored_y }}" aria-label="{{ a.label }}, {{ a.id }}{% if a.map_label %}, illustration label {{ a.map_label }}{% endif %}: {{ a.active }} active reports">
             <title>{{ a.label }} · {{ a.id }} · {{ a.name }}{% if a.map_label %} · {{ a.map_label }}{% endif %}</title>
             <circle class="equipment-target" cx="{{ a.x }}" cy="{{ a.y }}" r="{{ a.hit_radius }}"/>
             <circle class="equipment-dot" cx="{{ a.x }}" cy="{{ a.y }}" r="{{ [7, a.hit_radius * 0.6]|min }}"/>
@@ -44,7 +45,7 @@
       <div class="map-source-label">Illustrative layout · Not to scale</div>
     </div>
     <div class="map-layer-bar"><div class="map-layer-options"><label><input id="toggle-heat" type="checkbox" checked> Heat layer</label><label><input id="toggle-equipment" type="checkbox" checked> Equipment markers</label><label><input id="toggle-pins" type="checkbox" checked> Reported hazards</label><label><input id="toggle-labels" type="checkbox" checked> Equipment labels</label><label><input id="toggle-known" type="checkbox"> Known area hazards</label></div><label class="heat-opacity" for="heat-opacity">Intensity <input id="heat-opacity" type="range" min="20" max="100" value="72" aria-label="Heat layer opacity"></label></div>
-    <div class="heat-legend" id="heat-legend"><div class="heat-scale"><span>Low but recorded</span><i class="heat-bar" aria-hidden="true"></i><span>≥ one open Extreme hazard at a spot</span></div><p class="small muted">Hatching: no records – not a statement about conditions. Numbers show active reports; risk colours show their highest assessed level.</p></div>
+    <div class="heat-legend" id="heat-legend"><div class="heat-scale"><span>Lower recorded concentration</span><i class="heat-bar" aria-hidden="true"></i><span>Higher recorded concentration</span></div><p class="small muted">Hatching: no records – not a statement about conditions. Numbers show active reports; risk colours show their highest assessed level.</p></div>
   </section>
   <aside class="map-inspector" aria-label="Equipment explorer">
     <div class="inspector-title"><div><span class="eyebrow">EQUIPMENT EXPLORER</span><h2 id="explorer-title">Find equipment</h2></div><span class="asset-total">{{ assets|length }}</span></div>
@@ -67,7 +68,7 @@
     </div>
   </aside>
 </div>
-<div class="map-summary-note"><p>{{ site_layout.FOOTER_NOTE }}</p><details><summary>How hotspot intensity is calculated</summary><p class="small"><strong>Calculation:</strong> {{ calculation }} This is a report-density display, not a probability of harm or a new risk rating.</p><p class="small"><strong>Showing:</strong> {{ f.describe() }}. <strong>Denominator:</strong> {{ heat.hazards|length }} confirmed hazards ({{ heat.pinned }} with a map pin, {{ heat.hazards|length - heat.pinned }} counted as zone totals), total weight {{ heat.total_weight|round|int }}.</p></details></div>
+<div class="map-summary-note"><p>{{ site_layout.FOOTER_NOTE }}</p><details><summary>How hotspot intensity is calculated</summary><p class="small"><strong>Calculation:</strong> The illustrated view uses risk-weighted hotspots at recorded pin positions, with a fixed reference weight of 50 and 30-pixel Gaussian smoothing. Area-only reports are counted but do not create a spatial hotspot. The optional simplified reference uses the original zone-total calculation. This is a report-density display, not a probability of harm or a new risk rating.</p><p class="small"><strong>Showing:</strong> {{ f.describe() }}. <strong>Denominator:</strong> {{ heat.hazards|length }} confirmed hazards ({{ heat.pinned }} with a map pin, {{ heat.hazards|length - heat.pinned }} counted as zone totals), total weight {{ heat.total_weight|round|int }}.</p></details></div>
 {{ ppe_defs() }}
 {% if detail %}
 <section class="panel entry-panel" id="unit-detail" data-area-detail="{{ detail.area.code }}" tabindex="-1" aria-labelledby="unit-title">

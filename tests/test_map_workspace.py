@@ -35,7 +35,7 @@ def test_map_asset_links_open_real_reporting_and_history_pages(client):
     page = client.get("/site?status=all&window=90&category=no_gloves")
     assert page.status_code == 200
     for content in (
-        'href="/static/site_map/al_taweelah_map.webp"',
+        'href="/static/site_map/approved_refinery.png"',
         'data-asset="HYD-PU210"',
         'href="/report?asset=HYD-PU210"',
         'href="/equipment/HYD-PU210"',

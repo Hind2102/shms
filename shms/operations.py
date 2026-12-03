@@ -1,0 +1,397 @@
+"""Shared period selection, audit-based status snapshots and management measures.
+
+Dates use the configured site timezone. Historical states use recorded transitions;
+missing history is explicit. Risk uses stored initial assessments, not invented exposure.
+"""
+
+from __future__ import annotations
+
+import calendar
+from collections import Counter
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from statistics import median
+from urllib.parse import urlencode
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from . import equipment, risk, taxonomy
+from .models import Area, Hazard, Status, utcnow
+from .settings import get_settings
+
+ACTIVE = {"open", "planned", "pending_verification"}
+LEVELS = ("Low", "Moderate", "High", "Extreme")
+COLORS = {"Low": "#299668", "Moderate": "#e6cc38", "High": "#e89525", "Extreme": "#d64745"}
+PERIODS = {
+    "week": "This week",
+    "month": "This month",
+    "quarter": "This quarter",
+    "halfyear": "This half-year",
+    "year": "This year",
+    "3years": "Last three years",
+    "custom": "Custom dates",
+}
+GROUPS = {"day": "Daily", "week": "Weekly", "month": "Monthly", "quarter": "Quarterly", "halfyear": "Half-yearly"}
+
+
+def offset() -> timedelta:
+    return timedelta(hours=get_settings().site_utc_offset_h)
+
+
+def shift_month(value: date, amount: int) -> date:
+    year, month = divmod(value.year * 12 + value.month - 1 + amount, 12)
+    return date(year, month + 1, min(value.day, calendar.monthrange(year, month + 1)[1]))
+
+
+def parse_date(value: str, fallback: date) -> date:
+    try:
+        return date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return fallback
+
+
+@dataclass(frozen=True)
+class Selection:
+    period: str
+    start: date
+    end: date
+    group: str = "week"
+    area: str = ""
+    category: str = ""
+    map_mode: str = "outstanding"
+    messages: tuple[str, ...] = ()
+
+    @classmethod
+    def parse(cls, params, now: datetime | None = None) -> Selection:
+        today = ((now or utcnow()) + offset()).date()
+        period = params.get("period", "month")
+        if period not in PERIODS:
+            period = "month"
+        start = {
+            "week": today - timedelta(days=today.weekday()),
+            "month": today.replace(day=1),
+            "quarter": today.replace(month=3 * ((today.month - 1) // 3) + 1, day=1),
+            "halfyear": today.replace(month=1 if today.month <= 6 else 7, day=1),
+            "year": today.replace(month=1, day=1),
+            "3years": shift_month(today, -36),
+            "custom": today.replace(day=1),
+        }[period]
+        end = today
+        messages = []
+        if period == "custom":
+            start, end = parse_date(params.get("start", ""), start), parse_date(params.get("end", ""), end)
+            if start > end:
+                start, end = end, start
+                messages.append("The date order was corrected.")
+            if end > today:
+                end = today
+                messages.append("Future dates are limited to today.")
+            if start > end:
+                start = end
+        earliest = shift_month(today, -36)
+        if start < earliest:
+            start = earliest
+            messages.append("History is limited to the last three years.")
+        if end < start:
+            end = start
+        group = params.get("group", "week" if (end - start).days <= 90 else "month")
+        if group not in GROUPS:
+            group = "week"
+        if group == "day" and (end - start).days > 120:
+            group = "month"
+            messages.append("Long ranges use monthly groups to keep the trend readable.")
+        area = params.get("area", "")
+        from .site_layout import REPORTING
+
+        area = area if area in REPORTING else ""
+        category = params.get("category", "")
+        category = category if category in taxonomy.categories() else ""
+        mode = params.get("map_mode", "outstanding")
+        return cls(
+            period,
+            start,
+            end,
+            group,
+            area,
+            category,
+            mode if mode in ("outstanding", "reported") else "outstanding",
+            tuple(messages),
+        )
+
+    @property
+    def lower(self) -> datetime:
+        return datetime.combine(self.start, time.min) - offset()
+
+    @property
+    def upper(self) -> datetime:
+        return datetime.combine(self.end + timedelta(days=1), time.min) - offset()
+
+    def query(self) -> str:
+        return urlencode(
+            {
+                "period": self.period,
+                "start": self.start.isoformat(),
+                "end": self.end.isoformat(),
+                "group": self.group,
+                "area": self.area,
+                "category": self.category,
+                "map_mode": self.map_mode,
+            }
+        )
+
+    def includes(self, value: datetime | None) -> bool:
+        return value is not None and self.lower <= value < self.upper
+
+
+def state_at(hazard: Hazard, cutoff: datetime, now: datetime) -> str | None:
+    if hazard.created_at >= cutoff:
+        return None
+    events = sorted((e for e in hazard.events if e.at < cutoff and e.to_status), key=lambda e: (e.at, e.id or 0))
+    if events:
+        return events[-1].to_status.lower()
+    # Legacy rows cannot manufacture an historical transition from today's status.
+    if cutoff >= now:
+        return hazard.status.value
+    return None
+
+
+def bucket(value: datetime, group: str) -> date:
+    d = (value + offset()).date()
+    if group == "week":
+        return d - timedelta(days=d.weekday())
+    if group == "month":
+        return d.replace(day=1)
+    if group == "quarter":
+        return d.replace(month=3 * ((d.month - 1) // 3) + 1, day=1)
+    if group == "halfyear":
+        return d.replace(month=1 if d.month <= 6 else 7, day=1)
+    return d
+
+
+def next_bucket(d: date, group: str) -> date:
+    return (
+        d + timedelta(days={"day": 1, "week": 7}[group])
+        if group in ("day", "week")
+        else shift_month(d, {"month": 1, "quarter": 3, "halfyear": 6}[group])
+    )
+
+
+def snapshot_rows(hazards: list[Hazard], selection: Selection, now: datetime) -> tuple[list[dict], int]:
+    rows, missing = [], 0
+    cutoff = min(selection.upper, now + timedelta(microseconds=1))
+    for h in hazards:
+        if (
+            h.created_at >= cutoff
+            or (selection.area and h.area.code != selection.area)
+            or (selection.category and h.category_code != selection.category)
+        ):
+            continue
+        state = state_at(h, cutoff, now)
+        if state is None:
+            missing += 1
+            continue
+        if state == "draft":
+            continue
+        # A reopened case may have a new due date which was not in force historically.
+        later_deadline_change = any(e.at >= cutoff and e.kind == "reopened" for e in h.events)
+        overdue = (
+            state in ("open", "planned") and h.due_at is not None and h.due_at < cutoff and not later_deadline_change
+        )
+        rows.append(
+            {
+                "hazard": h,
+                "state": state,
+                "overdue": overdue,
+                "historical_due_unknown": later_deadline_change,
+                "new_in_period": selection.includes(h.confirmed_at or h.created_at),
+                "score": h.risk_score or 0,
+                "level": h.risk_level,
+                "active": state in ACTIVE,
+            }
+        )
+    return rows, missing
+
+
+def compute(db: Session, selection: Selection, now: datetime | None = None) -> dict:
+    now = now or utcnow()
+    hazards = list(
+        db.scalars(
+            select(Hazard)
+            .options(selectinload(Hazard.events), selectinload(Hazard.area), selectinload(Hazard.assignee))
+            .where(Hazard.status != Status.DRAFT)
+        )
+    )
+    areas = list(db.scalars(select(Area).order_by(Area.name)))
+    rows, missing = snapshot_rows(hazards, selection, now)
+    cohort = [r for r in rows if r["new_in_period"]]
+    outstanding = [r for r in rows if r["active"]]
+    map_rows = outstanding if selection.map_mode == "outstanding" else cohort
+    event_pairs = [(r, e) for r in rows for e in r["hazard"].events if selection.includes(e.at) and e.at <= now]
+    verified_ids = {r["hazard"].id for r, e in event_pairs if e.kind == "verified"}
+    reopen_ids = {r["hazard"].id for r, e in event_pairs if e.kind == "reopened"}
+    first_verified = []
+    planned_delays = []
+    for row in rows:
+        h = row["hazard"]
+        verifications = [e for e in h.events if e.kind == "verified" and e.at <= now]
+        first = min(verifications, key=lambda e: (e.at, e.id or 0), default=None)
+        if first and selection.includes(first.at):
+            first_verified.append((h, first))
+        if row["new_in_period"]:
+            plan = next(
+                (
+                    e
+                    for e in h.events
+                    if e.kind == "planned" and e.at < min(selection.upper, now + timedelta(microseconds=1))
+                ),
+                None,
+            )
+            if plan:
+                planned_delays.append(max(0, (plan.at - (h.confirmed_at or h.created_at)).total_seconds() / 86400))
+    cycle_days = [max(0, (e.at - (h.confirmed_at or h.created_at)).total_seconds() / 86400) for h, e in first_verified]
+    on_time_known = [
+        (h, e)
+        for h, e in first_verified
+        if h.due_at and not any(x.kind == "reopened" and x.at >= e.at for x in h.events)
+    ]
+    on_time = sum(e.at <= h.due_at for h, e in on_time_known)
+    pipeline = Counter(r["state"] for r in cohort)
+    levels = Counter(r["level"] for r in outstanding)
+    area_rows = []
+    for area in areas:
+        active = [r for r in outstanding if r["hazard"].area_id == area.id]
+        matching = [r for r in map_rows if r["hazard"].area_id == area.id]
+        area_rows.append(
+            {
+                "code": area.code,
+                "name": area.name,
+                "active": len(active),
+                "high": sum(r["level"] in ("High", "Extreme") for r in active),
+                "overdue": sum(r["overdue"] for r in active),
+                "reports": sum(r["hazard"].area_id == area.id for r in cohort),
+                "score": sum(r["score"] for r in active),
+                "map_count": len(matching),
+                "map_level": max(matching, key=lambda r: r["score"])["level"] if matching else None,
+            }
+        )
+    area_rows.sort(key=lambda r: (-r["high"], -r["overdue"], -r["active"], r["name"]))
+    start_bucket = bucket(selection.lower, selection.group)
+    trend = []
+    d = start_bucket
+    while d <= selection.end:
+        matching_reports = [
+            r for r in cohort if bucket(r["hazard"].confirmed_at or r["hazard"].created_at, selection.group) == d
+        ]
+        verified = {
+            r["hazard"].id for r, e in event_pairs if e.kind == "verified" and bucket(e.at, selection.group) == d
+        }
+        trend.append(
+            {
+                "date": d.isoformat(),
+                "label": d.strftime("%d %b %y") if selection.group in ("day", "week") else d.strftime("%b %Y"),
+                "reported": len(matching_reports),
+                "verified": len(verified),
+            }
+        )
+        d = next_bucket(d, selection.group)
+    counts = Counter(r["hazard"].category_code for r in cohort)
+    categories = []
+    cumulative = 0
+    for code, n in sorted(counts.items(), key=lambda item: (-item[1], taxonomy.name(item[0]))):
+        cumulative += n
+        categories.append(
+            {"code": code, "label": taxonomy.name(code), "n": n, "cumulative": round(100 * cumulative / len(cohort), 1)}
+        )
+    cutoff = min(selection.upper, now)
+    aging = Counter()
+    for r in outstanding:
+        age = max(0, (cutoff - (r["hazard"].confirmed_at or r["hazard"].created_at)).days)
+        aging[
+            "0–7 days" if age <= 7 else "8–30 days" if age <= 30 else "31–90 days" if age <= 90 else "Over 90 days"
+        ] += 1
+    controls = Counter()
+    for h, e in first_verified:
+        # Only use a control if the stored closure belongs to this verified cycle.
+        usable = h.verified_at == e.at and h.status == Status.CLOSED
+        controls[h.control_type if usable and h.control_type else "unknown"] += 1
+    paired = [
+        h
+        for h, e in first_verified
+        if h.verified_at == e.at and h.status == Status.CLOSED and h.residual_score is not None
+    ]
+
+    def med(values):
+        return round(median(values), 1) if values else None
+
+    recurring = Counter(r["hazard"].equipment_id for r in cohort if r["hazard"].equipment_id)
+    initial_dates = [h.confirmed_at or h.created_at for h in hazards]
+    catalogue = equipment.all_equipment()
+    return {
+        "selection": selection,
+        "now": now,
+        "asof": cutoff,
+        "areas": areas,
+        "rows": rows,
+        "cohort": cohort,
+        "outstanding": outstanding,
+        "map_rows": map_rows,
+        "coverage_start": min(initial_dates) if initial_dates else None,
+        "coverage_end": max(initial_dates) if initial_dates else None,
+        "missing_history": missing,
+        "kpis": {
+            "reported": len(cohort),
+            "active": len(outstanding),
+            "high": sum(r["level"] in ("High", "Extreme") for r in outstanding),
+            "overdue": sum(r["overdue"] for r in outstanding),
+            "verified": len(verified_ids),
+            "reopened": len(reopen_ids),
+            "pending": sum(r["state"] == "pending_verification" for r in outstanding),
+            "cohort_closed": pipeline["closed"],
+            "cohort_closed_share": round(100 * pipeline["closed"] / len(cohort), 1) if cohort else None,
+            "median_close_days": med(cycle_days),
+            "median_close_n": len(cycle_days),
+            "median_plan_days": med(planned_delays),
+            "median_plan_n": len(planned_delays),
+            "on_time": on_time,
+            "on_time_n": len(on_time_known),
+            "on_time_share": round(100 * on_time / len(on_time_known), 1) if on_time_known else None,
+            "median_initial": med([h.risk_score for h in paired]),
+            "median_residual": med([h.residual_score for h in paired]),
+            "paired_n": len(paired),
+        },
+        "charts": {
+            "trend": trend,
+            "areas": area_rows,
+            "levels": [{"label": level, "n": levels[level], "color": COLORS[level]} for level in LEVELS],
+            "pipeline": [
+                {"key": s, "label": label, "n": pipeline[s]}
+                for s, label in [
+                    ("open", "Awaiting plan"),
+                    ("planned", "Action planned"),
+                    ("pending_verification", "Awaiting verification"),
+                    ("closed", "Verified closed"),
+                ]
+            ],
+            "categories": categories,
+            "aging": [{"label": a, "n": aging[a]} for a in ["0–7 days", "8–30 days", "31–90 days", "Over 90 days"]],
+            "controls": [
+                {
+                    "label": (
+                        "Not recorded / historical cycle unavailable"
+                        if key == "unknown"
+                        else risk.control_types()[key]["name"]
+                    ),
+                    "n": n,
+                }
+                for key, n in controls.items()
+            ],
+            "recurrence": [
+                {"id": key, "label": catalogue[key].label if key in catalogue else key, "n": n}
+                for key, n in recurring.most_common(8)
+                if n >= 2
+            ],
+        },
+        "priority": sorted(outstanding, key=lambda r: (-r["score"], not r["overdue"], r["hazard"].created_at))[:8],
+        "carried_forward": sum(not r["new_in_period"] for r in outstanding),
+    }

@@ -20,7 +20,7 @@ from tests.test_workflow import area, report, users
 def test_all_equipment_ids_are_unique_and_inside_their_zones():
     assets = equipment.all_equipment()
     # The map was explicitly expanded; the original seed register remains 36 assets.
-    assert len(assets) == 72 and "HYD-PU210" in assets
+    assert len(assets) == 130 and "HYD-PU210" in assets
     assert len(equipment.all_equipment(equipment.REGISTER)) == 36
     assert all(site_layout.REPORTING[a.area_code].contains(a.x, a.y) for a in assets.values())
     assert all(a.latitude is None and a.longitude is None for a in assets.values())

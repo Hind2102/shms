@@ -13,6 +13,7 @@ class Element {
   dispatchEvent(e) { e.target ??= this; e.preventDefault ??= () => { e.defaultPrevented = true; }; e.stopPropagation ??= () => {}; for (const fn of this.handlers[e.type] ?? []) fn(e); return !e.defaultPrevented; }
   fire(type, data = {}) { const e = {type, ...data}; this.dispatchEvent(e); return e; }
   setAttribute(key, value) { this.attrs[key] = String(value); }
+  getAttribute(key) { return this.attrs[key]; }
   focus() { this.focused = true; }
   scrollIntoView() { this.scrolled = true; }
 }
@@ -33,12 +34,13 @@ const zoomButtons = ['in','out','reset'].map(zoom => new Element({zoom}));
 const plan = elements.plan;
 plan.viewBox = {baseVal:{x:0,y:64,width:1672,height:877}}; plan.clientWidth = 850;
 plan.dataset.maxZoomPx = '2';
-plan.querySelectorAll = () => markers;
+plan.querySelectorAll = selector => selector === '[data-asset]' ? markers : [];
+elements['heat-layer'].setAttribute('href', '/site/heat.png?status=active');
 const document = new Element(); document.body = new Element();
 document.getElementById = id => elements[id];
 document.querySelectorAll = selector => ({'[data-focus-area]':areas,'[data-guidance-card]':guidance,'[data-inspector-mode]':modes,'[data-guidance-area]':guides,'[data-return-equipment]':returns,'#known-area-layer':[elements['known-area-layer']],'[data-row]':rows,'[data-detail]':cards,'[data-asset]':[...markers,...links],'[data-zoom]':zoomButtons,'[data-pan]':[],'.case-pins':[pins],'#heat-layer':[elements['heat-layer']],'#equipment-layer':[elements['equipment-layer']]}[selector] ?? []);
-const window = new Element(); window.location = {search:'?asset=HYD-PU210'}; window.matchMedia = () => ({matches:false});
-const context = vm.createContext({document,window,URLSearchParams,CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail;}}});
+const window = new Element(); window.location = {search:'?asset=HYD-PU210',href:'https://shms.test/site?asset=HYD-PU210'}; window.matchMedia = () => ({matches:false});
+const context = vm.createContext({document,window,URL,URLSearchParams,CustomEvent:class {constructor(type,options){this.type=type;this.detail=options?.detail;}}});
 for (const file of ['site-plan.js','map-workspace.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'../../shms/static',file),'utf8'),context);
 assert.equal(cards[0].hidden,false); assert.equal(cards[1].hidden,true); assert.equal(elements['asset-results'].hidden,true);
 let view = plan.attrs.viewBox.split(' ').map(Number); assert.equal(view[2],650); assert(view[1]+view[3] <= 941);

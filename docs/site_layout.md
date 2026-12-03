@@ -1,6 +1,6 @@
 # Site layout — detailed interactive refinery (3 December 2026)
 
-The default map is again the owner's unchanged detailed `shms/static/site_map/al_taweelah_map.webp` illustration (1672 × 941). It now has **72 selectable equipment records**: the original 36 plus 36 empty-history additions. The blue/white operations workspace keeps the area zoom, equipment inspector, global search, expanded view and independent report/heat/guidance layers.
+The default map uses the owner-approved `shms/static/site_map/approved_refinery.png` illustration (1672 × 941). It has **130 selectable equipment records**: the original 36 seed assets plus 94 empty-history additions. The previous 72 IDs and stored coordinates remain intact; display positions align them to the new drawing. The home page now leads with this map and period-linked management analysis; see [current operations design](MAP_FIRST_OPERATIONS.md). The blue/white operations workspace keeps the area zoom, equipment inspector, global search, expanded view and independent report/heat/guidance layers.
 
 **Expand an area**, filter **Tanks, silos and basins** or **Pumps**, then select a marker or equipment row. Digestion lists **Tank 1, Tank 2, Tank 3, Tank 4, Tank 5** in numeric order. The **Report new hazard here** action prefills the equipment ID, area and initial pin; the reporter can refine the point. Neither this selection nor the diagram claims to recognize equipment from a photograph.
 
@@ -9,18 +9,18 @@ Compact equipment labels appear for the expanded area, or on hover/focus/selecti
 ## Equipment and data preservation
 
 - `config/equipment.json` remains byte-for-byte unchanged: the original 36 IDs, names, coordinates and aliases.
-- `config/equipment_additions.json` supplies 36 additional fictional records and friendly display labels for selected existing assets. Labels are unique within an area, while IDs are unique site-wide. For example, `DIG-TK110` remains its stored ID/name but displays as Tank 1; `DIG-TK003` is the newly selectable Tank 3. Pump 210 keeps `HYD-PU210` and its DEMO-P13 alias.
+- `config/equipment_additions.json` supplies 94 additional fictional records and friendly display labels for selected existing assets. Labels are unique within an area, while IDs are unique site-wide. For example, `DIG-TK110` remains its stored ID/name but displays as Tank 1; `DIG-TK003` is the newly selectable Tank 3. Pump 210 keeps `HYD-PU210` and its DEMO-P13 alias.
 - `equipment.all_equipment()` merges both catalogues for reporting, search and history. Explicitly loading the original register is reserved for the deterministic demo seed. Extending the map cannot silently reassign old sample reports to different equipment.
 - The new assets start with **zero reports**. They contribute no heat or risk until a report is confirmed. The source illustration repeats DEMO-P16 at cooling water; `PWR-PU018` deliberately has no printed alias, avoiding confusion with `HYD-PU016`.
 - All new GPS fields remain null and positions are illustrative. There is no real-photo geolocation without surveyed coordinates.
 
-At a fixed seed date (`2026-11-25 12:00`), all **254 sample hazard rows, every database column**, were compared before/after this change and matched exactly. The canonical JSON SHA-256 was `215f1521aff479354748a2ea72f2b106425fbf9377cd369694927cbd56fb6da1`. All 47 protected file fingerprints also matched, covering the original register/image and the tracked evaluation data/results. No images, labels, test splits, predictions or reported precision/recall were changed by this map expansion. A richer map is software functionality, not additional model-validation evidence.
+During the earlier 36-to-72 expansion, at a fixed seed date (`2026-11-25 12:00`), all **254 sample hazard rows, every database column**, were compared before/after this change and matched exactly. The canonical JSON SHA-256 was `215f1521aff479354748a2ea72f2b106425fbf9377cd369694927cbd56fb6da1`. All 47 protected file fingerprints also matched, covering the original register/image and the tracked evaluation data/results. No images, labels, test splits, predictions or reported precision/recall were changed by this map expansion. A richer map is software functionality, not additional model-validation evidence.
 
 Migration `0014_illustrated_asset_pins` remains the latest migration. It preserves custom pins and assessments when upgrading older databases. This map expansion changes no stored IDs or coordinates and needs no additional migration. Back up an existing database before `alembic upgrade head`.
 
 ## Optional simplified plan
 
-The previously generated `equipment_plan.svg` is available as an optional view; it is no longer the default. Both views have the same coordinate frame, polygons and 72 selectable points. Regenerate it from both equipment catalogues with:
+The previously generated `equipment_plan.svg` is available as an optional view; it is no longer the default. Both views cover 130 registered assets. The simplified view uses the stored coordinate positions; the approved drawing uses the separate display projection. Switching views also switches pin projection and heat rendering. Regenerate it from both equipment catalogues with:
 
 ```bash
 python scripts/generate_equipment_plan.py
@@ -28,7 +28,7 @@ python scripts/generate_equipment_plan.py
 
 The generator writes only the SVG. Add future optional equipment to `equipment_additions.json`, use unique area-qualified IDs, confirm positions inside the relevant polygon, then regenerate and test. Do not edit the original catalogue merely to add map detail: the demo seed intentionally uses that catalogue to preserve its history. The legacy `generate_schematic.py` changes coordinates and must not be used for this map.
 
-The detailed image retains a two-screen-pixels-per-source-pixel zoom cap; the optional vector plan has a larger cap. The map is illustrative and not to scale, and offers no route or entry-clearance recommendation.
+The equipment explorer retains a two-screen-pixels-per-source-pixel zoom cap for the detailed image; the optional vector plan has a larger cap. The new home overview allows up to 6× zoom. The map is illustrative and not to scale, and offers no route or entry-clearance recommendation.
 
 ## Known area hazards and controls
 

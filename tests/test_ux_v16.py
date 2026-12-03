@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from shms import services, site_layout, taxonomy
+from shms import operations_map, services, site_layout, taxonomy
 from shms.models import Area, Hazard, Status
 from shms.seed import ACTION_TEXT, PPE_FINDINGS
 from shms.settings import PACKAGE_DIR, override_settings
@@ -77,7 +77,7 @@ def test_board_is_read_only_refreshes_every_minute_and_lists_high_and_extreme(cl
     ]
     assert f'<span class="bk-v">{len(urgent)}</span>' in page
     assert all(f">{x.area.code}</strong>" in page for x in urgent[:12])
-    assert f'href="{site_layout.MAP_URL}"' in page
+    assert f'href="{operations_map.IMAGE_URL}"' in page
 
 
 def test_board_dark_background_option(client):
