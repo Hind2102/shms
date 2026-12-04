@@ -15,6 +15,9 @@ flowchart LR
         Det["detection/<br/>HazardDetector interface"]
         Rules["rules.py<br/>boxes → PPE hazards"]
         DB[("SQLite<br/>users · areas · hazards<br/>events · notifications")]
+        Checks["check_execution.py<br/>frozen per-category outcome"]
+        Labels["photo_feedback.py<br/>proposal and versioned decisions"]
+        Export["feedback_export.py<br/>approved manifest and JPEGs"]
         Files[("uploads/<br/>photos")]
     end
 
@@ -40,6 +43,11 @@ flowchart LR
     Svc --> DB
     Pages --> Files
     Pages --> Det
+    Det --> Checks --> DB
+    Svc --> Labels --> DB
+    UI --> Labels
+    DB --> Export
+    Files --> Export
     API --> Det
     Det --> YOLO --> Rules
     Det --> VLM
@@ -127,3 +135,11 @@ Shared assessment wording shown in the application:
 ## Equipment-first review extension
 
 Home and Site map share the projected equipment positions from `operations_map`. The shared SVG partial layers zoom-dependent area names over a label-free derivative of the refinery illustration. Equipment and case markers are separate interactive layers. Manually placed pins retain their recorded coordinates. The `management_insights` module derives descriptive type/location/repeat views from the existing period cohort. `review_mode` provides an explicit local-only persona selector; `review_seed` adds idempotent synthetic scenarios only to the isolated review database. The normal authentication, API and service workflow retain their contracts. [Details and limits](EQUIPMENT_FIRST_REVIEW.md).
+
+## Operational photo feedback
+
+Migration 0015 adds a nullable execution snapshot on the report and two tables for proposals and decisions. Existing reports keep their evidence and start with unknown execution. Each new photo stores the area/release eligibility at upload, the recorded model result for each relevant question and any available model fingerprint. A successful call without the necessary visible body part or walkway can still have no comparable binary prediction. Disabled optional checks, inference errors and mock results remain distinguishable.
+
+Confirmation in the shared HTML/API service proposes only the selected supported category on a verified photo. The operator can label additional questions explicitly. A proposal binds the report, question and original label to the stored image checksum. A different authenticated supervisor decides the label. Each revision records the reviewer, UTC time, decision, approved value, origin and notes. A stale decision conflicts instead of replacing newer work. Permissions and CSRF checks run on the server. Preview and public-demo sessions cannot authorise a review or export.
+
+The export reads the current approved binary decisions, checks their image references and checksums, removes image metadata and groups labels by source checksum. The manifest distinguishes image provenance from model execution and identifies the assisted protocol. Unassessable, uncertain, unreviewed and rejected items remain in the audit database. Future training requires independent evaluation, event-level split controls and a release decision. The operational queue, the frozen assisted study and the independent-review protocol have separate evidence.
