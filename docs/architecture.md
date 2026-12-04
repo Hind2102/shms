@@ -84,7 +84,7 @@ Printable labels encode a registered equipment ID in a local QR image. An ordina
    Both values are stored, so the field acceptance rate can be monitored after deployment.
 3. **Detect objects, derive hazards with rules.** SH17 labels PPE *items*, not *violations*. A transparent rule
    layer (`rules.py`) turns boxes into hazards. Because the same rules derive the ground truth, the evaluation
-   measures agreement with a box-derived proxy. It does not independently validate operational violations. The blinded three-rater audit adds a distinct human reference; results remain pending.
+   measures agreement with a box-derived proxy. It does not independently validate operational violations. The separate assisted-review importer validates provenance and summarises confirmed responses. Shared prefills preclude independent ground truth. The blinded protocol has no qualifying returns.
 4. **Local models only.** Photos from a refinery are confidential; YOLO and Ollama run on the user's machine,
    so no images leave the site and no paid API is needed.
 5. **Reporting and AI eligibility are separate.** Physical conditions can be confirmed in any area. The same area-level list validates form and API submissions. PPE suggestions are filtered by area and the release gate. Optional floor-liquid and obstruction observations never preselect a category. A new manual category needs a taxonomy entry rather than a database migration.

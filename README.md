@@ -40,7 +40,7 @@ The live Home refreshes once a minute while visible and idle. Exploring the map 
 
 The entrance can show a local site photograph. Place a JPEG at `instance/refinery-aerial.jpg` or set `SHMS_SITE_PHOTO` to its path before startup. The image is visible before sign-in. The source archive includes an offline site illustration as the default when the photograph is absent.
 
-See [implementation, launch and verification limits](docs/EQUIPMENT_FIRST_REVIEW.md) and [independent PDF review instructions](docs/independent_review.md). The supplementary three-person audit awaits genuine independent returns. The main report is packaged separately with the source commit and verification record. Older revision descriptions below are historical where they conflict with this section.
+See [implementation, launch and verification limits](docs/EQUIPMENT_FIRST_REVIEW.md) and [independent PDF review instructions](docs/independent_review.md). Three completed assisted returns are reported below. The separate independent protocol has no qualifying returns. The main report is packaged separately with the source commit and verification record. Older revision descriptions below are historical where they conflict with this section.
 
 ### Submission walkthrough
 
@@ -471,6 +471,33 @@ python -m evaluation.load_test --image data/samples/<photo>.jpg --users 1 4 8 --
 `prepare_sh17.py` also checks for **train/test leakage**: exact file overlap and near-duplicate photos
 (perceptual hash); add `--drop-near-dups` to `evaluate.py` to score without them.
 
+### Assisted review and confirmation (4 December 2026)
+
+R1 reviewed ChatGPT visual suggestions for three PPE questions on each of 60 frozen SH17 photos. R2 and R3 each received R1’s completed answers as prefills. Each reviewer confirmed all 60 photos and supplied 180 human answers. R1 filled 26 initially blank answers and corrected 2 of 154 supplied labels. R2 changed 5 of 180 R1 prefills and R3 changed 2. All three agreed on 175/180 questions. Common prefills can anchor decisions. These observations establish neither model accuracy nor independent inter-annotator reliability. The professor’s requirement for three independent annotators remains unmet.
+
+The public evidence contains anonymous response-pattern counts, per-reviewer completion counts, source hashes and the five differing question rows across four photo IDs. Names, timestamps, file-service identifiers and the complete individual returns stay private. R1’s identifier was assigned by the coordinator because that export has no rater ID. R2 and R3 have explicit IDs. Each peer’s starting answers matched R1’s final answers cell for cell and by canonical SHA-256. The raw files retain their assisted status. [Results and disagreement table](evaluation/results/assisted_review_20261204/summary.md).
+
+From the project root, anyone can reproduce the tables from the public evidence:
+
+```bash
+python -m evaluation.assisted_review summary evaluation/results/assisted_review_20261204/evidence.json > /tmp/shms-assisted-summary.md
+diff -u evaluation/results/assisted_review_20261204/summary.md /tmp/shms-assisted-summary.md
+python -m pytest tests/test_assisted_review.py
+```
+
+To verify privately held originals, set `review_dir` to the directory containing the three returns. The importer validates the study and manifest hashes, IDs, question sets, four allowed labels, per-photo confirmations, overrides and prefill provenance before creating its output. It reads only `human_answers` as responses. An existing output directory is protected against replacement.
+
+```bash
+review_dir="$HOME/Downloads"
+audit_dir=$(mktemp -d)
+python -m evaluation.assisted_review import \
+  --r1 "$review_dir/SHMS_AI_Assisted_Backup-2.json" \
+  --r2 "$review_dir/SHMS_Assisted_R2_Backup.json" \
+  --r3 "$review_dir/SHMS_Assisted_R3_Answers.json" \
+  --out "$audit_dir/results"
+diff -ru evaluation/results/assisted_review_20261204 "$audit_dir/results"
+```
+
 ### Label audit
 
 The derived labels are checked by one safety professional (the author) on 100 random held-out images. This
@@ -581,7 +608,7 @@ cause unknown** (details in `docs/verification.md`).
 | **Implemented + tested** | photo report with AI suggestion and manual fallback; risk scoring on the ADOSH-SF v4.0 5 × 5 matrix, alerts for High/Extreme or consequence ≥ 4, control type (hierarchy of controls) and residual risk at closure; workflow draft → open → planned → pending verification → closed with reject/reopen, four-eyes verification and a from/to audit trail; overdue escalation; in-app notifications; sign-in with hashed passwords, signed sessions, CSRF, hashed API tokens, per-object access rules, safe uploads; Alembic migrations; role home pages, process plan, area details, optional pins, equipment history, dashboard, risk-matrix page; AI monitoring and `/metrics`; release gate; offline evaluation on SH17 and the external dataset; Docker image; CI |
 | **Simulated** | all people, areas and layout; six-month normal seed and three-year extended review history; reporter acceptance on held-out data; e-mail (written to a local outbox, never sent); demo accounts with one documented password |
 | **Experimental** | liquid-on-the-floor and obstructed-walkway check (synthetic warehouse benchmark and a small positive-only external liquid check; flag off by default); the vision-language model as a PPE detector |
-| **Human checks done** | SH17 label audit by the author personally (commit `4693bc8`; single reviewer, not a multi-annotator study); realism review by a refinery safety supervisor, November 2026 – it covered the site layout and the **earlier** synthetic history (v1.4.0 and before); the history was regenerated afterwards in v1.4.1 (realistic frequencies per area, consequences mostly C2–C3, mixed closure controls) and that regenerated history has not been reviewed; risk matrix checked against the ADOSH-SF v4.0 PDF ([source](docs/risk_matrix_source.md)) |
+| **Human checks done** | Supplementary assisted confirmation on 60 photos by three reviewers with shared prefills (4 December 2026, detailed above); SH17 label audit by the author personally (commit `4693bc8`; single reviewer, not a multi-annotator study); realism review by a refinery safety supervisor, November 2026 – it covered the site layout and the **earlier** synthetic history (v1.4.0 and before); the history was regenerated afterwards in v1.4.1 (realistic frequencies per area, consequences mostly C2–C3, mixed closure controls) and that regenerated history has not been reviewed; risk matrix checked against the ADOSH-SF v4.0 PDF ([source](docs/risk_matrix_source.md)) |
 | **Planned / not done** | single sign-on; real refinery photos with multi-annotator labels; external validation of eye protection and gloves |
 
 ## Data, privacy and limitations
