@@ -18,8 +18,8 @@
 {% macro heatmap(rows) -%}
 {% set colors = {'Low': '#99cc00', 'Moderate': '#ffff00', 'High': '#ffcc00', 'Extreme': '#ff0000'} %}
 <div class="heatmap">
-<svg viewBox="140 130 1640 850" role="group" aria-label="Concept site map: open hazard risk by zone">
-  <image href="{{ site_layout.MAP_URL }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" opacity="0.45" aria-hidden="true"/>
+<svg viewBox="0 {{ site_layout.TITLE_STRIP_H }} {{ site_layout.VIEW_W }} {{ site_layout.VIEW_H - site_layout.TITLE_STRIP_H }}" role="group" aria-label="Concept site map: open hazard risk by zone">
+  {% include "_illustrated_art.html" %}
   {% for r in rows %}{% set a = r.area %}{% set z = site_layout.REPORTING.get(a.code) %}{% if z %}
   <a href="/areas/{{ a.code }}" aria-label="{{ a.name }}: {{ r.open }} open, total open risk {{ r.heat }}">
     <polygon points="{{ z.points_attr }}" fill="{{ colors[r.worst_level] if r.worst_level else '#cfd8dc' }}"

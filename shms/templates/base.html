@@ -4,8 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}SHMS{% endblock %} · Site Hazard Management System</title>
+  <link rel="icon" type="image/svg+xml" href="/static/shms-mark.svg">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/workspace.css">
+  <link rel="stylesheet" href="/static/illustrated-map.css">
   {% block head %}{% endblock %}
 </head>
 <body class="workspace {% block body_class %}{% endblock %}">
@@ -52,7 +54,7 @@
     <a class="alert-link" href="/notifications"{% if request.url.path == '/notifications' %} aria-current="page"{% endif %}>{{ icon('bell') }}<span>Alerts</span>{% if unread %}<strong class="badge-count" aria-label="{{ unread }} unread">{{ unread }}</strong>{% endif %}</a>
   </div>
 </header>
-{% else %}<header class="login-brand"><a href="/">SHMS <span>Site Hazard Management System</span></a></header>{% endif %}
+{% else %}<header class="login-brand"><a href="/">{% include '_brand_mark.html' %}SHMS <span>Site Hazard Management System</span></a></header>{% endif %}
 <main id="main" tabindex="-1">
 {% if user %}
   {% set back = return_link(request, user.role) %}

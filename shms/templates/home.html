@@ -11,7 +11,9 @@
   </div>
   <div class="quick-actions"><a class="btn primary" href="/report">Report a hazard</a> <a class="btn secondary" href="/site">Risk map</a> <a class="btn secondary" href="/hazards">Hazard register</a>{% if home.role in ('supervisor', 'manager') %} <a class="btn secondary" href="/analysis">Analysis</a>{% endif %}</div>
 </section>
-<section class="overview-map-card"><div class="section-heading"><div><span class="eyebrow">SPATIAL OVERVIEW</span><h2>Refinery hazard hotspots</h2></div><a class="btn secondary" href="/site">Explore equipment map</a></div><a href="/site" class="mini-map" aria-label="Explore the refinery hazard map"><img src="{{ site_layout.MAP_URL }}" alt="Synthetic refinery equipment layout"><img class="mini-heat" src="/site/heat.png" alt="Active reported hazard density overlay"></a><p class="small muted">Weather-style colour shows the concentration of recorded risk. Select equipment on the full map to inspect its history.</p></section>
+<section class="overview-map-card"><div class="section-heading"><div><span class="eyebrow">SPATIAL OVERVIEW</span><h2>Refinery hazard hotspots</h2></div><a class="btn secondary" href="/site">Explore equipment map</a></div><a href="/site" class="mini-map" aria-label="Explore the refinery hazard map"><svg viewBox="0 {{ site_layout.TITLE_STRIP_H }} {{ site_layout.VIEW_W }} {{ site_layout.VIEW_H - site_layout.TITLE_STRIP_H }}" width="100%" aria-hidden="true">
+  {% include '_illustrated_art.html' %}<image href="/site/heat.png" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" preserveAspectRatio="none"/>
+</svg></a><p class="small muted">Weather-style colour shows the concentration of recorded risk. Select equipment on the full map to inspect its history.</p></section>
 {% macro hazard_rows(items, empty, show) -%}
 <table class="worklist">
   <tr><th>#</th><th>Area</th><th>Hazard</th><th>Risk</th>{% if 'due' in show %}<th>Target date</th>{% endif %}<th>Status</th><th>Progress</th></tr>

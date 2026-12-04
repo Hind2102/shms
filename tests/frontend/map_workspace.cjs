@@ -109,3 +109,17 @@ assert.equal(Number(plan.attrs.viewBox.split(' ')[2]),850/2);
 elements['map-base'].value='equipment'; elements['map-base'].fire('change');
 assert.equal(elements['equipment-base'].style.display,''); assert(elements['map-workbench'].classList.contains('equipment-plan-mode'));
 console.log('PASS: equipment selection/search, area zoom and list filtering, independent guidance, source switching and zoom caps, report layer controls, keyboard and expanded-view controls.');
+
+// The interactive labels step aside on zoom or area focus and reappear after Fit.
+plan.dataset.detailZoom='1.35';
+elements['whole-site'].fire('click');
+assert(!plan.classList.contains('map-detail-zoom'));
+zoomButtons[0].fire('click');
+assert(plan.classList.contains('map-detail-zoom'));
+zoomButtons[2].fire('click');
+assert(!plan.classList.contains('map-detail-zoom'));
+areas[0].fire('click');
+assert(plan.classList.contains('map-detail-zoom'));
+elements['whole-site'].fire('click');
+assert(!plan.classList.contains('map-detail-zoom'));
+console.log('PASS: area labels respond to zoom, area focus and Fit.');

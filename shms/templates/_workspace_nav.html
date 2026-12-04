@@ -23,7 +23,7 @@
 {%- endmacro %}
 
 {% macro brand() -%}
-  <a class="workspace-brand" href="/" aria-label="SHMS home"><b>SHMS</b><small>Site Hazard<br>Management System</small></a>
+  <a class="workspace-brand" href="/" aria-label="SHMS home">{% include '_brand_mark.html' %}<span class="brand-type"><b>SHMS</b><small>Site Hazard<br>Management System</small></span></a>
 {%- endmacro %}
 
 {% macro links(items, current_path) -%}

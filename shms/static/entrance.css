@@ -32,7 +32,8 @@ button, summary { cursor: pointer; }
   content: "";
   background: linear-gradient(180deg, rgb(9 30 46 / 44%), transparent 27%, transparent 47%, rgb(8 27 41 / 84%));
 }
-.wordmark { font-size: 1.5rem; font-weight: 760; letter-spacing: -.045em; }
+.wordmark { display: inline-flex; align-items: center; gap: 9px; font-size: 1.5rem; font-weight: 760; letter-spacing: -.045em; }
+.wordmark .shms-mark { width: 1.65em; height: 1.65em; }
 .system-name {
   margin: 0;
   font-size: clamp(2.8rem, 4.15vw, 5rem);

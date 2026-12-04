@@ -16,6 +16,7 @@
   const modes = [...document.querySelectorAll('[data-inspector-mode]')];
   const clear = $('clear-asset');
   const expand = $('expand-map');
+  const baseSelector = $('map-base'); // Older embedded views may offer the original register drawing.
   let activeArea = '';
   let mode = 'equipment';
 
@@ -97,7 +98,11 @@
     $('asset-result-count').textContent = 'Selected equipment';
     $('toggle-equipment').checked = true;
     $('equipment-layer').style.display = '';
-    plan.dispatchEvent(new CustomEvent('shms:focus-asset', {detail: {x: Number($('map-base').value === 'equipment' ? marker.dataset.storedX || marker.dataset.x : marker.dataset.x), y: Number($('map-base').value === 'equipment' ? marker.dataset.storedY || marker.dataset.y : marker.dataset.y)}}));
+    const reference = baseSelector?.value === 'equipment';
+    plan.dispatchEvent(new CustomEvent('shms:focus-asset', {detail: {
+      x: Number(reference ? marker.dataset.storedX || marker.dataset.x : marker.dataset.x),
+      y: Number(reference ? marker.dataset.storedY || marker.dataset.y : marker.dataset.y)
+    }}));
     card.focus({preventScroll: true});
     // On narrow screens the inspector sits below the map.
     if (window.matchMedia('(max-width: 800px)').matches) card.scrollIntoView({block: 'nearest'});
@@ -146,7 +151,7 @@
     $('heat-layer').setAttribute('opacity', Number(event.target.value) / 100);
   });
   $('toggle-labels').addEventListener('change', event => workbench.classList.toggle('show-equipment-labels', event.target.checked));
-  $('map-base').addEventListener('change', event => {
+  baseSelector?.addEventListener('change', event => {
     const equipment = event.target.value === 'equipment';
     $('equipment-base').style.display = equipment ? '' : 'none';
     $('illustration-base').style.display = equipment ? 'none' : '';

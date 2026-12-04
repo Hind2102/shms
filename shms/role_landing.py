@@ -39,12 +39,11 @@ def action_groups(home: dict) -> list[dict]:
         ]
     else:
         groups = [("Site priorities", home["priorities"], 5, "No outstanding cases.")]
-    project = schematic_map.projector()
     result = []
     for label, hazards, limit, empty in groups:
         cases = []
         for hazard in hazards[:limit]:
-            x, y = project(hazard)
+            x, y = schematic_map.position(hazard)
             stage = "Confirm report" if hazard.status.value == "draft" else flow.chip(hazard, home["now"])["label"]
             cases.append({"hazard": hazard, "x": x, "y": y, "action": stage})
         result.append({"label": label, "cases": cases, "empty": empty})

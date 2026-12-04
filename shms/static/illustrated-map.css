@@ -1,0 +1,13 @@
+/* Overview signs have their own SVG layer in the drawing's coordinate system. */
+.refinery-artwork, .refinery-area-labels { pointer-events: none; }
+.refinery-area-labels text {
+  fill: #102346;
+  font-family: "Arial Narrow", Arial, sans-serif;
+  font-weight: 700;
+  stroke: none;
+}
+.refinery-section-sign text { font-size: 18px; text-transform: uppercase; }
+.refinery-place-sign text { font-size: 15px; }
+.refinery-sign-face { fill: #fffdf8; stroke: #20365a; stroke-width: 1.6; }
+.map-detail-zoom .refinery-area-labels,
+[data-map-density="compact"] .refinery-place-sign { display: none; }

@@ -1,0 +1,47 @@
+{# All map views use the same 1672 × 941 coordinate system. Signs belong to
+   the overview, so equipment and manually placed pins remain visible at close zoom. #}
+{% if map_legacy_fallback|default(false) %}
+<image id="illustration-base" href="/static/site_map/approved_refinery.png" width="1672" height="941" aria-hidden="true" pointer-events="none"/>
+{% endif %}
+<image class="refinery-artwork" href="/static/site_map/refinery-art.jpg" width="1672" height="941" aria-hidden="true" pointer-events="none"/>
+{# Continue the lane markings where the old precipitation sign crossed the service road. #}
+<defs><clipPath id="refinery-lane-segment"><rect x="887" y="481" width="145" height="14"/></clipPath></defs>
+<g clip-path="url(#refinery-lane-segment)" aria-hidden="true" pointer-events="none">
+  <image href="/static/site_map/refinery-art.jpg" width="1672" height="941" transform="translate(887 0) scale(1.9863 1) translate(-801 0)"/>
+</g>
+{% macro section(code, number, label, x, y, width, tint) -%}
+  <g class="refinery-section-sign" data-area-sign="{{ code }}" transform="translate({{ x }} {{ y }})">
+    <rect class="refinery-sign-face" x="0" y="0" width="{{ width }}" height="32" rx="11"/>
+    <rect x="3" y="3" width="34" height="26" rx="8" fill="{{ tint }}"/>
+    <text x="20" y="22" text-anchor="middle">{{ number }}</text>
+    <text x="{{ (width + 36) / 2 }}" y="22" text-anchor="middle">{{ label }}</text>
+  </g>
+{%- endmacro %}
+{% macro place(code, lines, x, y, width) -%}
+  <g class="refinery-place-sign" data-area-sign="{{ code }}" transform="translate({{ x }} {{ y }})">
+    <rect class="refinery-sign-face" width="{{ width }}" height="{{ 38 if lines|length > 1 else 23 }}" rx="5"/>
+    {% for line in lines %}
+    <text x="{{ width / 2 }}" y="{{ 15 + loop.index0 * 15 if lines|length > 1 else 17 }}" text-anchor="middle">{{ line }}</text>
+    {% endfor %}
+  </g>
+{%- endmacro %}
+<g class="refinery-area-labels" aria-hidden="true" pointer-events="none">
+  {{ section('DIG', '01', 'Digestion', 184, 350, 174, '#ffe29a') }}
+  {{ section('CLR', '02', 'Clarification', 455, 480, 215, '#b8e9cd') }}
+  {{ section('PRC', '03', 'Hydrate & precipitation', 726, 482, 332, '#e4cef1') }}
+  {{ section('CAL', '04', 'Calcination', 1105, 484, 199, '#c1e5f4') }}
+  {{ place('BXH', ['Bauxite storage & handling'], 565, 187, 261) }}
+  {{ place('GRD', ['Grinding & slurry', 'preparation'], 486, 334, 164) }}
+  {{ place('EVP', ['Evaporation'], 961, 372, 136) }}
+  {{ place('TNK', ['Caustic &', 'reagents'], 1464, 320, 94) }}
+  {{ place('LIM', ['Lime', 'handling'], 1468, 417, 96) }}
+  {{ place('PWR', ['Cooling water'], 1392, 492, 128) }}
+  {{ place('precipitation', ['Precipitation'], 759, 522, 130) }}
+  {{ place('classification', ['Classification'], 964, 538, 123) }}
+  {{ place('calciner', ['Calcination'], 1154, 525, 116) }}
+  {{ place('HYD', ['Hydrate filtration'], 661, 718, 164) }}
+  {{ place('FLT', ['CCL wash'], 977, 723, 86) }}
+  {{ place('ALS', ['Alumina storage'], 1138, 711, 144) }}
+  {{ place('WKS', ['Workshops', '& stores'], 1478, 638, 102) }}
+  {{ place('LAB', ['Laboratory', '& offices'], 1479, 711, 100) }}
+</g>

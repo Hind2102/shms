@@ -4,7 +4,7 @@
 {% block title %}Site risk map{% endblock %}
 {% block body_class %}wide map-workspace{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/site-plan.css"><link rel="stylesheet" href="/static/map-workspace.css">{% endblock %}
-{% block content %}<p class="alert info">Illustrated reference view. <a href="/#risk-map">Open the interactive equipment map on Home</a>.</p>
+{% block content %}
 {% set f = heat.filters %}
 <header class="map-page-header"><div><span class="eyebrow">ALUMINA REFINERY</span><h1>Site overview</h1><p>Explore equipment, review hazards and follow up on recurring issues.</p></div><a href="/report" class="btn primary">Report a hazard</a></header>
 <form class="filters plan-filters map-filter-bar" method="get" action="/site" aria-label="Heat map filters">
@@ -17,17 +17,18 @@
 <div class="map-workbench show-equipment-labels" id="map-workbench">
   <section class="map-canvas-panel" aria-label="Interactive refinery map">
     <div class="map-canvas-heading"><div><strong id="map-focus-title">Detailed refinery map</strong><span id="map-focus-help">Select an area to enlarge its tanks and pumps.</span></div><button class="map-expand" id="expand-map" type="button" aria-expanded="false" aria-controls="map-workbench">Expand map</button></div>
-    <div class="map-view-bar"><label for="map-base">Map view <select id="map-base"><option value="illustration">Detailed refinery</option><option value="equipment">Simplified equipment plan</option></select></label><button type="button" id="whole-site" class="map-expand">Whole site</button><span class="small muted">{{ heat.hazards|length }} matching reports · {{ assets|length }} equipment items</span></div><div class="map-stage">
+    <div class="map-view-bar"><button type="button" id="whole-site" class="map-expand">Whole site</button><span class="small muted">{{ heat.hazards|length }} matching reports · {{ assets|length }} equipment items</span></div><div class="map-stage">
       {% set vh = site_layout.VIEW_H - site_layout.TITLE_STRIP_H %}
-      <svg id="plan" viewBox="0 {{ site_layout.TITLE_STRIP_H }} {{ site_layout.VIEW_W }} {{ vh }}" data-max-zoom-px="2" role="group" tabindex="0" aria-label="Site risk heat map: {{ f.describe() }}" aria-describedby="map-help heat-legend">
+      <svg id="plan" viewBox="0 {{ site_layout.TITLE_STRIP_H }} {{ site_layout.VIEW_W }} {{ vh }}" data-max-zoom-px="2" data-detail-zoom="1.35" role="group" tabindex="0" aria-label="Site risk heat map: {{ f.describe() }}" aria-describedby="map-help heat-legend">
         <defs><pattern id="no-records" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><path d="M0 0V12" stroke="#64748b" stroke-opacity=".38" stroke-width="1.5"/></pattern></defs>
-        <image id="equipment-base" href="{{ site_layout.EQUIPMENT_MAP_URL }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" style="display:none" aria-hidden="true"/><image id="illustration-base" href="{{ operations_map.IMAGE_URL }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" aria-hidden="true"/>
+        {# Keep the legacy vector layer addressable for older map clients. #}
+        <use id="equipment-base" href="{{ site_layout.EQUIPMENT_MAP_URL }}" style="display:none" aria-hidden="true" pointer-events="none"/>
+        {% with map_legacy_fallback=true %}{% include "_illustrated_art.html" %}{% endwith %}
         <image id="heat-layer" href="/site/heat.png?{{ f.query() }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" preserveAspectRatio="none" opacity=".72" aria-hidden="true"/>
         {% for code,z in zones.items() %}{% set zh = heat.zones[code] %}
         <a href="/site?{{ f.query() }}&amp;unit={{ code }}#unit-detail" class="unit-link{% if detail and code == detail.area.code %} selected{% endif %}{% if not zh.count %} no-data{% endif %}" data-zone="{{ code }}" data-focus-area="{{ code }}" data-area-name="{{ zh.name }}" data-x="{{ z.x }}" data-y="{{ z.y }}" data-w="{{ z.w }}" data-h="{{ z.h }}" aria-label="{{ zh.name }}: {{ zh.count }} matching hazards{% if not zh.count %}; no records – not a statement about conditions{% endif %}. Expand this area to select equipment."><title>{{ zh.name }} · {{ zh.count }} matching reports</title><polygon class="lot-target" points="{{ z.points_attr }}"/></a>
         {% endfor %}
         {% set project_pins = true %}{% include '_site_pins.html' %}
-        <g id="approved-labels">{% for m in operations_map.catalogue().label_masks %}<g pointer-events="none"><rect x="{{ m.x }}" y="{{ m.y }}" width="{{ m.width }}" height="{{ m.height }}" rx="{{ m.rx }}" fill="white" stroke="#193851"/><text x="{{ m.x+m.width/2 }}" y="{{ m.y+m.height/2+4 }}" text-anchor="middle" style="font:700 13px sans-serif;fill:#17314f">{{ m.text }}</text></g>{% endfor %}</g>
         <g id="equipment-layer">
           {% for a in assets %}
           <a class="equipment-link" href="/equipment/{{ a.id }}" data-asset="{{ a.id }}" data-area="{{ a.area_code }}" data-kind="{{ a.kind }}" data-x="{{ a.x }}" data-y="{{ a.y }}" data-stored-x="{{ a.stored_x }}" data-stored-y="{{ a.stored_y }}" aria-label="{{ a.label }}, {{ a.id }}{% if a.map_label %}, illustration label {{ a.map_label }}{% endif %}: {{ a.active }} active reports">

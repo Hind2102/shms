@@ -47,11 +47,11 @@
     <details id="pin-picker" {% if x is defined and (x is not none or y is not none) %}open{% endif %}>
       <summary>Add a map pin (optional)</summary>
       <p>The selected equipment sets the initial pin. Tap a more precise point in the outlined zone, or leave it empty to report by area. The map is a concept layout; positions are indicative.</p>
-      <svg id="report-map" viewBox="0 0 {{ site_layout.VIEW_W }} {{ site_layout.VIEW_H }}" role="img" aria-label="Concept map of the selected reporting zone" hidden>
-        <image href="{{ operations_map.IMAGE_URL }}" x="0" y="0" width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}"/>
+      <svg id="report-map" class="map-detail-zoom" viewBox="0 0 {{ site_layout.VIEW_W }} {{ site_layout.VIEW_H }}" role="img" aria-label="Refinery illustration focused on the selected reporting area" hidden>
+        {% with map_legacy_fallback=true %}{% include "_illustrated_art.html" %}{% endwith %}
         <polygon id="pin-bounds" fill="#ffffff" fill-opacity=".18" stroke="#263b43" stroke-dasharray="6 4" stroke-width="2.5"/>
         <g id="picked-point" style="display:none" aria-hidden="true"><circle r="8" fill="#232e35" stroke="white" stroke-width="2.5"/><circle r="2.4" fill="white"/></g>
-      </svg><p class="small"><a href="{{ operations_map.IMAGE_URL }}">View the illustrated reference</a></p>
+      </svg><p class="small"><a href="/site" target="_blank" rel="noopener">Open the whole-site map in a new tab</a></p>
       <div id="pin-status" role="status" class="small"></div>
       <button id="clear-pin" class="btn secondary" type="button" hidden>Clear pin</button>
       <details class="coords"><summary>Enter coordinates instead</summary>
