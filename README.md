@@ -17,7 +17,7 @@ Two local AI back-ends are compared: **YOLO** detectors trained on SH17 and a **
 |---|---|
 | **Team** | Hind Alhmoudi (sole member) – domain requirements, project decisions, author review, original label audit and submission. AI coding assistants helped with implementation, tests, documentation and the December redesign; Hind reviews and owns the final work. |
 | **Course** | Software Engineering and Programming – Master in Applied Artificial Intelligence |
-| **Tested on** | macOS 26.6.2 arm64, Python 3.12.14 for the December changes, using the existing project environment. CI configuration targets Ubuntu/macOS and Python 3.11/3.12; its result for this revision must be checked on the pull request. Historical hardware and Docker measurements are in `docs/verification.md`. |
+| **Tested on** | Apple M5 Pro (24 GiB), macOS 26.6.2 arm64, Python 3.12.14. Use the macOS constraints for a reproducible installation. The submission verification records the fresh-install checks; GitHub Actions tests Ubuntu/macOS on Python 3.11/3.12. Historical hardware and Docker measurements are in `docs/verification.md`. |
 | **Paid APIs** | None |
 | **Licence** | GNU AGPL-3.0 (`LICENSE`), because the app uses Ultralytics YOLO (AGPL-3.0) |
 
@@ -25,7 +25,7 @@ Two local AI back-ends are compared: **YOLO** detectors trained on SH17 and a **
 
 ## Equipment-first walkthrough (v1.9)
 
-Run **`python scripts/start_review.py`** from the project root and open **http://127.0.0.1:8766/welcome**. Choose a workspace on the photo entrance. The local walkthrough binds only to loopback, uses the persistent `review-instance/shms_review.db` and lets you switch personas. In normal mode, the entrance requires sign-in with a username and password.
+On first use, install the dependencies under [Installation](#installation). For an existing walkthrough, stop its server, back up `review-instance/shms_review.db` and its uploads, then run `SHMS_DATABASE_URL=sqlite:///review-instance/shms_review.db alembic upgrade head` in the project environment. Run **`python scripts/start_review.py`** from the project root and open **http://127.0.0.1:8766/welcome**. Choose a workspace on the photo entrance. The local walkthrough binds only to loopback, uses the persistent `review-instance/shms_review.db` and lets you switch personas. In normal mode, the entrance requires sign-in with a username and password.
 
 | Workspace | First actions on Home |
 |---|---|
@@ -42,6 +42,12 @@ The entrance can show a local site photograph. Place a JPEG at `instance/refiner
 
 See [implementation, launch and verification limits](docs/EQUIPMENT_FIRST_REVIEW.md) and [independent PDF review instructions](docs/independent_review.md). Three completed assisted returns are reported below. The separate independent protocol has no qualifying returns. The main report is packaged separately with the source commit and verification record. Older revision descriptions below are historical where they conflict with this section.
 
+### Retrying reports and updating cases
+
+A submission key identifies its original photo bytes and normalized intake fields. The original request can be replayed after a reporter corrects the location. A different request or an unverifiable pre-migration key receives HTTP 409. On a legacy conflict, check the existing report before starting a new submission.
+
+Case forms send the workflow revision shown to the user. API clients should send the `workflow_revision` from their latest case response with every decision. After a 409, reload the case and review the evidence before deciding again. Migration 0016 preserves historical events; migration 0017 leaves unavailable intake data unknown. [Historical integrity checks and adjudication](docs/closure_integrity.md).
+
 ### Photo feedback
 
 In the **authenticated application**, sign in and open **AI Monitoring → Photo feedback**. To start it on this computer, back up an existing database and its uploads, activate the project environment and run:
@@ -54,9 +60,11 @@ uvicorn shms.asgi:app --host 127.0.0.1 --port 8765
 Open <http://127.0.0.1:8765/monitoring/photo-feedback>. Sign in again after upgrading from the previous revision. Normal, public-demo and local-preview sessions have separate signing contexts. Managers have read access. Only an authenticated safety supervisor in normal mode can decide or export labels. The loopback walkthrough on port 8766 offers a read-only preview of the queue.
 
 1. **Propose.** Confirm a report with a photo and one of the supported observations. This proposes **Yes** for that observation alone. From the confirmed case, its reporter can propose another question and choose **Yes**, **No**, **Uncertain** or **Not assessable**. Each PPE question asks whether that item is visibly missing. Floor liquid means liquid is visible, regardless of chemical identity. Selecting one observation leaves other questions unanswered.
-2. **Review.** Filter by status, category or area. Enlarge the photo, inspect the original check and compare it with the operator's label. A supervisor other than the reporter and proposer may approve the original label, select a corrected label and approve it, or reject the sample. Record notes and identify the image's origin only when known. Revisions keep the earlier decisions. Label decisions leave case status and original detector evidence intact.
+2. **Review.** The case distinguishes the initially displayed suggestion, current area eligibility and the reporter’s selection. An older report can have an unknown initial display. Filter by status, category or area. Enlarge the photo, inspect the original check and compare it with the operator's label. A supervisor other than the reporter and proposer may approve the original label, select a corrected label and approve it, or reject the sample. Record notes and identify the image's origin only when known. Revisions keep the earlier decisions. Label decisions leave case status and original detector evidence intact.
 3. **Interpret execution.** Each new photo records the relevant check as ran, disabled, failed, mock or unknown. An area or release restriction can disable a category even when a backend ran. Historical execution stays unknown. A successful check can still lack assessable evidence. AI Monitoring counts a reviewed miss only for an eligible operational case with a comparable real negative and a current approved positive. These counts depend on which cases received human review.
 4. **Export privately.** **Export approved samples (.zip)** downloads the full eligible set across filters. The JSON manifest links each approved Yes/No answer to its report and included JPEG. It gives source and exported-image SHA-256, proposed and reviewed labels, revision, pseudonymous reviewer, time, assisted protocol, image origin, workspace context and available original model evidence. Pending, rejected, uncertain and not-assessable counts appear under `excluded`. Source images are checked before export and exported copies omit original metadata. Keep the ZIP within the authorised project environment.
+
+**Duplicate photos.** Select *Conflicting labels only* to review cases with opposite current approvals for one photo checksum and question. A supervisor can revise a decision with a reason. Export manifest v2 records each conflicting checksum/question and the number of excluded approvals. A group containing only conflicts has an empty label list and no image file. Other questions on the photo remain eligible. Consistent duplicate approvals retain their report provenance. Group by photo, near-duplicate and event before any future dataset split.
 
 These are **approved labelled examples for future training**. Reviewers see suggestions and proposals. Images with unknown origins remain marked unknown, and mock execution is identified separately from the origin of the image. Before any future split, group exact and near-duplicate images and all records from the same event. The export groups exact image matches; a report ID alone cannot establish that two events are independent. Training, evaluation on independent data and a controlled release remain separate future work. The 60-photo assisted study below uses its own frozen records and protocol.
 
@@ -85,12 +93,13 @@ To exercise photo labels with Chromium, install the browser once and run the smo
 ```bash
 uv run --no-project --with playwright==1.55.0 playwright install chromium
 uv run --no-project --with playwright==1.55.0 python scripts/verify_photo_feedback.py
+uv run --no-project --with playwright==1.55.0 python tests/frontend/mobile_map_touch.py --app-python "$VIRTUAL_ENV/bin/python"
 ```
 
-To rebuild the submission PDF, install `reportlab` in a reporting environment with Times New Roman available. Supply the full frozen revision, the passing count from that archive’s pytest run and the elapsed seconds printed by its workflow walkthrough. On systems without the macOS font paths, pass `--regular-font` and `--bold-font` with the appropriate licensed TTF files.
+To rebuild the submission PDF, install `reportlab` in a reporting environment with Times New Roman available. Supply the full frozen revision, the passing count from that archive’s pytest run and timings printed by `python scripts/verify_submission.py workflow` and `python scripts/verify_submission.py real` (real upload to suggestion and changed heat map). On systems without the macOS font paths, pass `--regular-font` and `--bold-font` with the appropriate licensed TTF files.
 
 ```bash
-python scripts/render_final_report.py --commit "$submitted_sha" --tests "$passed_tests" --seconds "$workflow_seconds" --output SHMS_Final_Report.pdf
+python scripts/render_final_report.py --commit "$submitted_sha" --tests "$passed_tests" --seconds "$workflow_seconds" --suggestion-seconds "$real_suggestion_seconds" --map-seconds "$real_map_seconds" --output SHMS_Final_Report.pdf
 ```
 
 For a physical label in normal mode, set `SHMS_PUBLIC_BASE_URL` to the authenticated deployment origin (scheme, hostname and optional port). No reachable phone endpoint was used for the submission checks.
@@ -124,7 +133,7 @@ instead. The commands below select the evaluated YOLOv9e configuration, and you 
 
 Leave demo mode off for normal local use and grading (see [Usage](#usage)).
 
-**With Python** (after [Installation](#installation); the YOLOv8s weights come from `python scripts/download_models.py --all`):
+**With Python** (after [Installation](#installation); the current YOLOv9e weights come from `python scripts/download_models.py --all`):
 
 ```bash
 source .venv/bin/activate
@@ -144,14 +153,14 @@ SHMS_SECRET_KEY="$(openssl rand -base64 32)" docker run --rm -p 8765:8000 \
   -e SHMS_YOLO_WEIGHTS=/app/models/sh17_yolo9e.pt shms
 ```
 
-Then open <http://localhost:8765>. The earlier YOLOv8s demo was tested on 2026-11-27. These updated YOLOv9e commands match the current runtime evidence gate; the new branch has not been re-tested through a live browser or Docker here.
+Then open <http://localhost:8765>. The earlier YOLOv8s demo was tested on 2026-11-27. The commands above select YOLOv9e. The verification record identifies the modes exercised on the submitted revision.
 
 | Username | Role | Try |
 |---|---|---|
 | `ahmed` | reporter | *Report hazard* → take or choose a photo → AI suggestions → confirm |
 | `khalid` | Area Owner (Digestion side) | *My queue* → act on a report, close it with a control |
 | `sara` | safety supervisor | verify closures, AI monitoring, control-room board |
-| `yousef` | manager (read-only) | dashboard, risk map, analysis, risk matrix |
+| `yousef` | manager | report a hazard, dashboard, risk map, analysis, risk matrix |
 
 The password for all accounts is the documented demo value `shms-demo-2026` (not a secret).
 
@@ -173,7 +182,7 @@ cloudflared tunnel --url http://localhost:8765     # prints a random https://…
 > Over the tunnel's https address, "Use my current location" works on phones.
 
 **What the demo cannot do.**
-- It runs YOLOv8s, not the larger YOLOv9e used for the main evaluation.
+- The documented local demo selects YOLOv9e. The historical lighter demo used YOLOv8s.
 - No e-mail is sent; notifications appear in the app only.
 - The experimental unsafe-condition model and the Ollama vision-language model are off.
 - Submissions are limited to 30 per minute per IP address.
@@ -332,7 +341,7 @@ same for all of them and is a documented demo value, **not a secret**: `shms-dem
 | `ahmed`, `fatima`, `ravi` | operators / contractor | reporter |
 | `khalid`, `mariam`, `omar`, `noura` | Area Owners | area owner |
 | `sara` | safety supervisor | supervisor |
-| `yousef` | refinery manager | manager (read-only) |
+| `yousef` | refinery manager | manager (reports and analysis; photo-feedback inspection only) |
 
 Passwords are stored as salted scrypt hashes; sessions are signed cookies (12 h); every form carries a CSRF token.
 A database upgraded from an older version has usernames but no passwords: set one with
@@ -405,7 +414,7 @@ curl -H "Authorization: Bearer <token>" http://127.0.0.1:8000/api/dashboard
 **Who can see and do what** (enforced on the server, `shms/policy.py` and `shms/services.py`): every page and API
 call needs sign-in; confirmed hazards are visible to everyone signed in (a site hazard board); unconfirmed drafts
 and their photos only to their reporter and supervisors; photos are served only through `/photos/…` with the same
-checks. Actions follow the workflow table above; the manager is read-only.
+checks. Every role can report. Managers can inspect photo feedback; only normal-mode safety supervisors may export labels. A supervisor must be distinct from the reporter and proposer to decide a label.
 
 ### Run with Docker (optional)
 
@@ -617,12 +626,12 @@ For Docker, start the optional service with `docker compose --profile vlm up -d`
 | Precision / recall per released hazard (held-out SH17) | ≥ 0.80 / ≥ 0.75 | ✅ 0.96 / 0.96–0.97 (YOLOv9e) |
 | Same check on an independent dataset (hard hat only) | ≥ 0.80 / ≥ 0.75 / spec ≥ 0.80 | ❌ precision 0.281, recall 0.977, specificity 0.445 |
 | Specificity per released hazard | ≥ 0.80 | ✅ 0.885–0.934; vest 0.582 ❌ → not released |
-| AI latency per photo, p95 | ≤ 20 s | ✅ 0.15 s (YOLOv9e) |
+| AI latency per photo, p95 | ≤ 20 s from upload to suggestion | Historical YOLOv9e detector-only p95 was 0.15 s. The submitted report gives a separate timed, real-model loopback upload. Human and field time remain unmeasured. |
 | Robustness: F1 drop on dark / blurred / compressed / distant photos | report | ≤ 0.031 (YOLOv8s, `robustness_*.json`) |
 | Load: 8 concurrent users | no errors | ✅ 0 errors; p95 371 ms (YOLOv9e), 181 ms (YOLOv8s) (`load_test_*.json`) |
 | Train/test leakage | none | ✅ 0 file overlaps, 0 near-duplicates (pre-training overlap of YOLO/Qwen unknown) |
-| Reporter accepts AI suggestion without change (proposal) | ≥ 80 % | simulated 97.2 % (lenient, not field data); real acceptance recorded per report on *AI monitoring* |
-| New report visible on dashboard | visible on next dashboard request (proposal: within 5 min) | See the submission record for the isolated, automated upload-through-dashboard timing; field response time remains unmeasured |
+| Reporter accepts AI suggestion without change (proposal) | ≥ 80 % | **Unmet as a measured human objective.** Simulation gave 97.2%; shared-prefill assisted answers cannot establish field acceptance. The app records observations for a future reporter study. |
+| New report visible on dashboard | visible on next dashboard request (proposal: within 5 min) | The submission record separately times dashboard visibility and changed heat-map pixels after automated confirmation of a fresh real-model upload |
 | Derived test labels agree with expert | report accuracy and κ | 100 photos per category. Agreement and κ were 81%, 0.35 for hard hats, 61%, 0.13 for eyes/face and 86%, 0.55 for gloves. |
 | Automated tests and lint | all pass | See the commit-specific submission verification record. Historical Phase 6 suite: 305 tests. |
 

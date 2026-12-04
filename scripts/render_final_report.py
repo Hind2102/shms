@@ -118,7 +118,8 @@ def render(args: argparse.Namespace) -> None:
             ):
                 story.append(Paragraph(f'{label} · <link href="{url}" color="#21506a"><u>{value}</u></link>', body))
         else:
-            story.append(Paragraph(escape(block), body))
+            text = re.sub(r"`([^`]+)`", r'<font name="Courier" size="10.5">\1</font>', escape(block))
+            story.append(Paragraph(text, body))
             if block.startswith("FastAPI serves"):
                 story.extend(
                     [
@@ -133,8 +134,10 @@ def render(args: argparse.Namespace) -> None:
                 story.append(
                     Paragraph(
                         f"The extracted release passed {args.tests} Python tests, Ruff lint and formatting, and four JavaScript harnesses. "
-                        f"One loopback run measured {args.seconds:g} seconds from starting a mock-assisted upload to observing its dashboard count, "
-                        "including automated confirmation. Human decision time was outside the measurement. A separate real YOLOv9e request exercised the supplied weights.",
+                        f"One mock-assisted upload reached the dashboard in {args.seconds:g} s. On a separate real YOLOv9e "
+                        f"upload, the suggestion appeared in {args.suggestion_seconds:g} s (target 20 s); the confirmed case and "
+                        f"changed heat map were visible within {args.map_seconds:g} s (target 5 min). These loopback timings "
+                        "include automated confirmation where applicable. Human task time remains unmeasured.",
                         body,
                     )
                 )
@@ -152,8 +155,17 @@ def main() -> None:
         "--seconds", type=float, required=True, help="Upload-to-dashboard time from its workflow smoke check"
     )
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--suggestion-seconds", type=float, required=True, help="Real upload to first suggestion")
+    parser.add_argument(
+        "--map-seconds", type=float, required=True, help="Real upload to confirmed dashboard and heat map"
+    )
     args = parser.parse_args()
-    if not re.fullmatch("[0-9a-f]{40}", args.commit) or args.tests <= 0 or not 0 <= args.seconds < float("inf"):
+    times = (args.seconds, args.suggestion_seconds, args.map_seconds)
+    if (
+        not re.fullmatch("[0-9a-f]{40}", args.commit)
+        or args.tests <= 0
+        or not all(0 <= t < float("inf") for t in times)
+    ):
         parser.error("Supply a full Git commit, a positive test count and a measured finite duration.")
     render(args)
 

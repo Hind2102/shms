@@ -79,7 +79,7 @@ flowchart LR
 
 The closure library queries the current closed state and independent verification fields. It applies the case visibility policy and serves stored photos through the existing protected photo route. Reopening a case removes it from the library while preserving its audit events.
 
-The management briefing reads the same selected-period cohorts as Home. Its evidence links preserve the date bounds, area and category. Period receipts, end-of-period outstanding cases and period verification events have different denominators.
+The management briefing reads the same selected-period cohorts as Home. Its evidence links preserve the selected site-local dates, area, category and initial risk band. The matrix links to the exact receipt cohort in each cell. Both monthly confirmed-report charts use site-local confirmation time, falling back to creation only for older confirmed records with no timestamp. Analysis labels its all-status receipt series separately from the dashboard’s historical status cohorts. Period receipts, end-of-period outstanding cases and period verification events have different denominators.
 
 Printable labels encode a registered equipment ID in a local QR image. An ordinary signed-out scan retains that ID through login. The report handler validates the asset and area on submission. The configured public origin applies to normal authenticated operation. The persona walkthrough generates loopback links.
 
@@ -103,7 +103,7 @@ Printable labels encode a registered equipment ID in a local QR image. An ordina
    real bottleneck, which is model inference, not the web tier. FastAPI + SQLite + server-rendered pages: no
    front-end build and no database server, so graders can run it with two commands, natively or in Docker.
 8. **Idempotent reporting.** Site Wi-Fi is unreliable and people double-tap. Each report form carries an
-   idempotency key; a retry returns the same report, and reusing a key for a different report is refused (409).
+   idempotency key. The unique reporter/key constraint and an immutable fingerprint of the original uploaded bytes and normalized request fields distinguish a retry from a different submission. Unverifiable legacy keys conflict. On a concurrent insert the losing request consults the winner and cleans up its unused upload.
 9. **Integrity in the database, not only in code.** CHECK constraints (levels 1–5, a closed hazard must say how
    it was closed, a control type from the hierarchy of controls), foreign keys and indexes that match the likelihood
    and dashboard queries. Data changes go through Alembic: migration 0008 re-scored every hazard to the v4.0 matrix
@@ -143,3 +143,7 @@ Migration 0015 adds a nullable execution snapshot on the report and two tables f
 Confirmation in the shared HTML/API service proposes only the selected supported category on a verified photo. The operator can label additional questions explicitly. A proposal binds the report, question and original label to the stored image checksum. A different authenticated supervisor decides the label. Each revision records the reviewer, UTC time, decision, approved value, origin and notes. A stale decision conflicts instead of replacing newer work. Permissions and CSRF checks run on the server. Preview and public-demo sessions cannot authorise a review or export.
 
 The export reads the current approved binary decisions, checks their image references and checksums, removes image metadata and groups labels by source checksum. The manifest distinguishes image provenance from model execution and identifies the assisted protocol. Unassessable, uncertain, unreviewed and rejected items remain in the audit database. Future training requires independent evaluation, event-level split controls and a release decision. The operational queue, the frozen assisted study and the independent-review protocol have separate evidence.
+
+Case actions claim the observed status and workflow revision in the database transaction that writes the verification fields and the transition event. A stale decision returns 409 and a reload prompt. Migration 0016 leaves old histories intact. See [case integrity and legacy requests](closure_integrity.md). Migration 0017 records the original area and initially displayed suggestion separately from the current area eligibility, detector evidence and operator selection. Missing historical evidence remains unknown.
+
+Photo export compares current approved binary decisions by normalized source-photo hash and observation category in a single database query. Opposite answers quarantine that pair until a supervisor revises a decision. Identical labels from distinct reports preserve each report’s provenance; other questions remain usable. A conflict-only group carries identifiers and no image payload. The queue, audit history and evaluation data are retained.
