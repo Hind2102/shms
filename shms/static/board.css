@@ -3,7 +3,8 @@
 .board-page.dark { --bg-b: #0d1417; --fg-b: #f1f4f5; --card-b: #172227; --line-b: #33444b; }
 .board-page a { color: inherit; }
 .board-main { max-width: none; padding: 24px 32px; }
-.board-top h1 { font-size: 48px; margin: 0; }
+.board-top h1 { display: flex; align-items: center; gap: .3em; font-size: 48px; margin: 0; }
+.board-top .shms-mark { flex: none; width: 1em; height: 1em; }
 .board-meta { font-size: 22px; margin: 4px 0 20px; }
 .board-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 20px; }
 .bk { background: var(--card-b); border: 2px solid var(--line-b); border-left: 14px solid #5b6a70; border-radius: 10px; padding: 14px 20px; display: flex; flex-direction: column; }

@@ -56,6 +56,12 @@ click(new El({filterCategory:'floor_liquid'}),'[data-filter-category]');assert.e
 elements['ops-expand'].fire('click');assert(card.classList.contains('is-expanded'));assert.equal(elements['ops-expand'].attrs['aria-expanded'],'true');
 document.fire('keydown',{key:'Escape'});assert(!card.classList.contains('is-expanded'));assert(elements['ops-expand'].focused);
 buttons[2].fire('click');assert.equal(elements['ops-plan'].attrs.viewBox,'0 64 1672 847');
+// Overview signs return on Fit. A close zoom activates equipment detail on the same SVG.
+assert(!elements['ops-plan'].classList.contains('map-detail-zoom'));
+buttons[0].fire('click');
+assert(elements['ops-plan'].classList.contains('map-detail-zoom'));
+buttons[2].fire('click');
+assert(!elements['ops-plan'].classList.contains('map-detail-zoom'));
 assert.match(charts[0].innerHTML,/Reports received/);
 console.log('PASS: equipment selection/prefill, search/type filtering, SVG layers, shared date/area/category submission, expansion and keyboard reset.');
 

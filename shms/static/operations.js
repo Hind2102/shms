@@ -54,10 +54,25 @@
     $$('[data-home-case]').forEach(row => row.classList.remove('selected'));
   }
   function clearSelection(){clearCase();selectedId=null;detail.hidden=true;$$('.ops-asset,.ops-asset-row').forEach(el=>el.classList.remove('selected'));}
+  function setAreaFocus(code) {
+    focusedArea = code;
+    for (const marker of $$('[data-map-asset]')) {
+      marker.classList.toggle('outside-focused-area', Boolean(code) && marker.dataset.area !== code);
+    }
+    const label = $('ops-focus-label');
+    if (label) label.textContent = code ? data.map.zones[code].name : 'Scroll to zoom · drag to pan';
+    filterAssets();
+  }
   function selectAsset(id, focus=false) {
     const a=byId.get(id);if(!a)return;
+    if (focusedArea && a.area_code !== focusedArea) setAreaFocus('');
     clearCase();
     if (explorer) explorer.open = true;
+    const equipmentToggle = $('ops-equipment-toggle');
+    if (equipmentToggle && !equipmentToggle.checked) {
+      equipmentToggle.checked = true;
+      $('ops-assets').removeAttribute('hidden');
+    }
     selectedId=id;detail.hidden=false;$('ops-known-detail').hidden=true;
     $$('[data-map-asset]').forEach(el=>el.classList.toggle('selected',el.dataset.mapAsset===id));
     $$('[data-list-asset]').forEach(el=>el.classList.toggle('selected',el.dataset.listAsset===id));
@@ -78,7 +93,13 @@
   $('ops-search').addEventListener('input',filterAssets);
   $('ops-kind').addEventListener('change',filterKinds);
   const raw=plan.dataset.baseBox.split(' ').map(Number),base={x:raw[0],y:raw[1],w:raw[2],h:raw[3]};let view={...base},drag=null,suppressClick=false;
-  function renderView(){view=clampView(base,view);plan.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);plan.style.touchAction='none';plan.classList.toggle('is-zoomed',view.w<base.w*.7);}
+  function renderView() {
+    view = clampView(base, view);
+    plan.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
+    const detailZoom = base.w / view.w >= 1.35 || (Boolean(focusedArea) && view.w < base.w);
+    plan.classList.toggle('map-detail-zoom', detailZoom);
+  }
+  const zoomStep = 0.7;
   function zoom(factor,cx,cy){view=zoomView(base,view,factor,cx,cy);renderView();}
   function scopeView() {
     const zones = (data.map.scope || []).map(code => data.map.zones[code]).filter(Boolean);
@@ -89,16 +110,21 @@
     const width = Math.min(base.w, Math.max(w + 90, (h + 90) * base.w / base.h));
     return clampView(base, {x:x + (w - width)/2, y:y + (h - width * base.h/base.w)/2, w:width});
   }
-  function wholeSite(){clearSelection();view=scopeView();focusedArea='';renderView();filterAssets();if($('ops-focus-label'))$('ops-focus-label').textContent='Scroll to zoom · drag to pan';}
-  function focusArea(code){const z=data.map.zones?.[code];if(!z)return;if(explorer)explorer.open=true;focusedArea=code;clearSelection();const w=Math.min(base.w,Math.max(z.w+90,(z.h+90)*base.w/base.h));view={x:z.x+z.w/2-w/2,y:z.y+z.h/2-(w*base.h/base.w)/2,w,h:w*base.h/base.w};renderView();filterAssets();$('ops-known-detail').hidden=false;$$('[data-area-guide]').forEach(el=>{el.hidden=el.dataset.areaGuide!==code;});if($('ops-focus-label'))$('ops-focus-label').textContent=z.name;}
+  function wholeSite() {
+    clearSelection();
+    setAreaFocus('');
+    view = scopeView();
+    renderView();
+  }
+  function focusArea(code){const z=data.map.zones?.[code];if(!z)return;if(explorer)explorer.open=true;setAreaFocus(code);clearSelection();const w=Math.min(base.w,Math.max(z.w+90,(z.h+90)*base.w/base.h));view={x:z.x+z.w/2-w/2,y:z.y+z.h/2-(w*base.h/base.w)/2,w,h:w*base.h/base.w};renderView();$('ops-known-detail').hidden=false;$$('[data-area-guide]').forEach(el=>{el.hidden=el.dataset.areaGuide!==code;});}
   if (data.map.scope) {view=scopeView();renderView();}
   $('ops-whole-site')?.addEventListener('click',wholeSite);
   $$('[data-feature-toggle]').forEach(el=>el.addEventListener('change',()=>$(el.dataset.featureToggle)?.toggleAttribute('hidden',!el.checked)));
-  $$('[data-ops-zoom]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.opsZoom==='reset')wholeSite();else zoom(b.dataset.opsZoom==='in'?.75:1.333);}));
+  $$('[data-ops-zoom]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.opsZoom==='reset')wholeSite();else zoom(b.dataset.opsZoom==='in'?zoomStep:1/zoomStep);}));
   function localPoint(x,y){return new DOMPoint(x,y).matrixTransform(plan.getScreenCTM().inverse());}
   plan.addEventListener('wheel',e=>{e.preventDefault();const point=localPoint(e.clientX,e.clientY);zoom(Math.exp(Math.max(-120,Math.min(120,e.deltaY))*.0025),point.x,point.y);},{passive:false});
   plan.addEventListener('dblclick',e=>{if(e.target.closest('[data-map-asset]'))return;e.preventDefault();const p=localPoint(e.clientX,e.clientY);zoom(.65,p.x,p.y);});
-  plan.addEventListener('keydown',e=>{if(e.target!==plan)return;const step=view.w*.08;if(['+','=','-','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))e.preventDefault();if(e.key==='+'||e.key==='=')zoom(.8);else if(e.key==='-')zoom(1.25);else if(e.key==='Home')wholeSite();else{if(e.key==='ArrowLeft')view.x-=step;if(e.key==='ArrowRight')view.x+=step;if(e.key==='ArrowUp')view.y-=step;if(e.key==='ArrowDown')view.y+=step;renderView();}});
+  plan.addEventListener('keydown',e=>{if(e.target!==plan)return;const step=view.w*.08;if(['+','=','-','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))e.preventDefault();if(e.key==='+'||e.key==='=')zoom(zoomStep);else if(e.key==='-')zoom(1/zoomStep);else if(e.key==='Home')wholeSite();else{if(e.key==='ArrowLeft')view.x-=step;if(e.key==='ArrowRight')view.x+=step;if(e.key==='ArrowUp')view.y-=step;if(e.key==='ArrowDown')view.y+=step;renderView();}});
   const pointers=new Map();let pinch=null;
   plan.addEventListener('pointerdown',e=>{if(e.button!==0)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});drag={x:e.clientX,y:e.clientY,view:{...view},moved:false};if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={distance:Math.hypot(a.x-b.x,a.y-b.y),view:{...view},center:localPoint((a.x+b.x)/2,(a.y+b.y)/2)};}});
   plan.addEventListener('pointermove',e=>{
@@ -116,7 +142,7 @@
     if (asset) {
       $('ops-kind').value = '';
       $('ops-search').value = '';
-      focusedArea = '';
+      setAreaFocus('');
       filterKinds();
       selectAsset(asset.id, true);
     }

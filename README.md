@@ -34,7 +34,7 @@ Run **`python scripts/start_review.py`** from the project root and open **http:/
 | Safety supervisor | Review escalations, check completion evidence and handle independent verification. |
 | Management | Review outstanding and Extreme cases, the selected reporting cohort's closure rate and the areas with the most reports. Follow a figure to its cases or open the detailed analysis. |
 
-Home combines an action list with an interactive equipment map. All four roles can start a report. The map supports 130 individually selectable assets, scroll/pinch/keyboard zoom and independent road/process layers. The walkthrough adds 390 synthetic cases across three years to the 254-case seed. Dates, filters and historical charts use the recorded case history. Photo capture time and GPS remain separate from the device location at upload. YOLOv9e is used when the documented weights are present, with labelled mock suggestions otherwise.
+Home combines an action list with an interactive equipment map. All four roles can start a report. Home, Site map, management analysis, the control-room board and the report pin picker share the illustrated refinery. The overview shows area names such as **02 Clarification**. Selecting an area or zooming to 1.35× hides the signs so you can see the equipment beneath. Fit restores the overview. The supervisor Home uses fewer signs. All 130 equipment records are selectable in the whole-site maps. The walkthrough adds 390 synthetic cases across three years to the 254-case seed. Dates, filters and historical charts use the recorded case history. Photo capture time and GPS remain separate from the device location at upload. YOLOv9e is used when the documented weights are present, with labelled mock suggestions otherwise.
 
 The live Home refreshes once a minute while visible and idle. Exploring the map or opening a control pauses refresh so you keep your place. Custom dates stay fixed.
 
@@ -353,8 +353,7 @@ Main workflow:
    Reports can include an optional point inside the chosen zone's polygon, selected by tap or by entering coordinates.
    The map groups nearby pins and links to the contributing cases.
    **Concept layout only — roads, equipment and facility positions are indicative and require a verified site plot
-   plan.** The current map is an original, synthetic vector schematic, not a verified plot plan; zone codes and
-   PPE lists are project assumptions. 16 reporting areas (BXH, DIG, GRD, CLR, FLT, PRC, EVP, CAL, HYD, ALS, TNK, LIM, PWR, WKS, WTR, LAB). See [site layout](docs/site_layout.md) and
+   plan.** The illustrated layout, zone codes and PPE lists are project assumptions. 16 reporting areas (BXH, DIG, GRD, CLR, FLT, PRC, EVP, CAL, HYD, ALS, TNK, LIM, PWR, WKS, WTR, LAB). See [site layout](docs/site_layout.md) and
    [desktop and phone screenshots](docs/screenshots/).
 
 **Overdue escalation** (project rule): an open or planned hazard past its target date is escalated to the safety

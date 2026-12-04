@@ -4,12 +4,14 @@
   const box = svg.viewBox.baseVal;
   const x0 = box.x, y0 = box.y, width = box.width, height = box.height;
   let x = x0, y = y0, w = width, h = height;
+  let focusedDetail = false;
   const bound = (value, lo, span) => Math.max(lo, Math.min(lo + span, value));
   function render() {
     x = bound(x, x0, width - w);
     y = bound(y, y0, height - h);
     svg.setAttribute('viewBox', [x, y, w, h].join(' '));
     svg.classList.toggle('is-zoomed', w < width);
+    svg.classList.toggle('map-detail-zoom', focusedDetail || width / w >= Number(svg.dataset.detailZoom));
     const label = document.getElementById('zoom-level');
     if (label) label.textContent = `${Math.round(width / w * 100)}%`;
   }
@@ -17,6 +19,7 @@
   // larger source, so further zoom would only blur it).
   const minWidth = () => Math.min(width, Math.max(width * 0.05, svg.clientWidth / Number(svg.dataset.maxZoomPx || 2)));
   function zoom(factor, cx = x + w / 2, cy = y + h / 2) {
+    if (factor > 1) focusedDetail = false;
     const next = Math.max(minWidth(), Math.min(width, w * factor));
     x = cx - (cx - x) * next / w;
     y = cy - (cy - y) * next / w;
@@ -30,12 +33,13 @@
     y += motion[1] * h / 5;
     render();
   }
-  function reset() { w = width; h = height; x = x0; y = y0; render(); }
+  function reset() { focusedDetail = false; w = width; h = height; x = x0; y = y0; render(); }
   svg.addEventListener('shms:reset-map', reset);
   svg.addEventListener('shms:map-base-changed', () => zoom(1));
   svg.addEventListener('shms:focus-area', event => {
     const target = event.detail;
     if (![target.x, target.y, target.width, target.height].every(Number.isFinite) || target.width <= 0 || target.height <= 0) return;
+    focusedDetail = true;
     w = Math.min(width, Math.max(minWidth(), target.width + 80, (target.height + 80) * width / height));
     h = w * height / width;
     x = target.x + target.width / 2 - w / 2;
@@ -45,6 +49,7 @@
   svg.addEventListener('shms:focus-asset', event => {
     const target = event.detail;
     if (!Number.isFinite(target.x) || !Number.isFinite(target.y)) return;
+    focusedDetail = true;
     w = Math.min(width, Math.max(minWidth(), 650));
     h = w * height / width;
     x = target.x - w / 2;
