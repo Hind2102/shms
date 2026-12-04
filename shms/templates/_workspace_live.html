@@ -1,0 +1,9 @@
+<div class="home-live small muted">
+  <span>Updated <time datetime="{{ op.asof.isoformat() }}Z">{{ (op.asof|localtime).strftime('%H:%M') }}</time> site time</span>
+  <span id="live-controls" hidden>
+    <span id="live-status" role="status">Refreshes every minute</span>
+    <button id="live-toggle" type="button">Pause auto-refresh</button>
+    <button id="live-refresh" type="button">Refresh now</button>
+  </span>
+</div>
+<script src="/static/workspace-live.js" defer></script>

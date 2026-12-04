@@ -8,6 +8,9 @@ EVIDENCE_TITLES = {
     "reported": "Reports received during the period",
     "active": "Outstanding at period end",
     "high": "Outstanding High or Extreme cases at period end",
+    "extreme": "Outstanding Extreme cases at period end",
+    "cohort_closed": "Reports received during the period and closed by period end",
+    "reported_areas": "Reports in the most frequently reported areas",
     "carryover": "Outstanding cases carried into the period",
     "verified": "Cases with a verified closure during the period",
     "overdue": "Overdue actions at period end",
@@ -62,6 +65,8 @@ def build(overview: dict) -> dict:
     for (_, code), count in counts.items():
         groups[known[code].group if code in known else "Unclassified or retired"] += count
     priority_areas = _leaders(overview["charts"]["areas"], "high")
+    reported_areas = _leaders(areas, "reports")
+    most_reported = {area["code"] for area in reported_areas}
     top_types = _leaders([c for c in overview["charts"]["categories"] if c["code"]], "n")
     top_repeats = _leaders(repeats, "n")
     area_codes = {a["code"] for a in priority_areas}
@@ -71,6 +76,7 @@ def build(overview: dict) -> dict:
     high = [r for r in active if r["level"] in ("High", "Extreme")]
     return {
         "priority_area": priority_areas[0] if priority_areas else None,
+        "reported_areas": reported_areas,
         "priority_areas": priority_areas,
         "top_type": top_types[0] if top_types else None,
         "top_types": top_types,
@@ -80,6 +86,9 @@ def build(overview: dict) -> dict:
             "reported": cohort,
             "active": active,
             "high": high,
+            "extreme": [r for r in high if r["level"] == "Extreme"],
+            "cohort_closed": [r for r in cohort if r["state"] == "closed"],
+            "reported_areas": [r for r in cohort if r["hazard"].area.code in most_reported],
             "carryover": [r for r in active if not r["new_in_period"]],
             "verified": overview["verified"],
             "overdue": [r for r in active if r["overdue"]],

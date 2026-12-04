@@ -17,7 +17,7 @@
 
 {% if home.role == 'reporter' %}
 <section class="board">
-  <div class="board-head"><h1>Your reports</h1><a class="btn big" href="/report">Report a hazard</a></div>
+  <div class="board-head"><h2>Your reports</h2><a class="btn big" href="/report">Report a hazard</a></div>
   <p class="muted">Seen something unsafe? Upload a photo, confirm the location and assess the risk. The area owner receives the confirmed report.</p>
   <p><a class="btn secondary check-area" href="/site#unit">Check an area before entering</a></p>
   {% if home.to_verify %}
@@ -30,7 +30,7 @@
 
 {% elif home.role == 'area_owner' %}
 <section class="board">
-  <div class="board-head"><h1>My areas today</h1><a class="btn secondary" href="/queue">Open my queue</a></div>
+  <div class="board-head"><h2>My areas today</h2><a class="btn secondary" href="/queue">Open my queue</a></div>
   <div class="today-grid">
     {% for t in home.today %}
     <a class="today-card{% if t.overdue %} has-overdue{% endif %}" href="/site?unit={{ t.area.code }}#unit-detail">
@@ -50,7 +50,7 @@
 {% elif home.role == 'supervisor' %}
 <section class="board">
   {% set s = home.shift %}
-  <div class="board-head"><h1>{{ s.name }} – since {{ (s.start | localtime).strftime('%H:%M') }}</h1><a class="btn secondary" href="/site">Site plan</a></div>
+  <div class="board-head"><h2>{{ s.name }} – since {{ (s.start | localtime).strftime('%H:%M') }}</h2><a class="btn secondary" href="/site">Site plan</a></div>
   <dl class="shift-kpis" aria-label="Since start of shift">
     <div><dt>Reported</dt><dd>{{ s.reported }}</dd></div>
     <div><dt>High or Extreme</dt><dd>{{ s.high }}</dd></div>
@@ -63,14 +63,14 @@
   <p class="muted">A closure is only final when someone other than the person who closed it has checked it.</p>
   <div class="panel attention">{{ hazard_rows(home.to_verify, 'No closures are waiting.', []) }}</div>
   <div class="cols">
-    <div class="panel"><h2>Urgent: High and Extreme, still active</h2>{{ hazard_rows(home.urgent[:10], 'No active High or Extreme hazards are recorded.', ['due']) }}</div>
-    <div class="panel"><h2>Escalated (past target date)</h2>{{ hazard_rows(home.escalated[:10], 'No escalated hazards are recorded.', ['due']) }}</div>
+    <div class="panel" id="urgent-hazards"><h2>Urgent: High and Extreme, still active</h2>{{ hazard_rows(home.urgent, 'No active High or Extreme hazards are recorded.', ['due']) }}</div>
+    <div class="panel" id="escalations"><h2>Escalated (past target date)</h2>{{ hazard_rows(home.escalated, 'No escalated hazards are recorded.', ['due']) }}</div>
   </div>
 </section>
 
 {% else %}
 <section class="board">
-  <div class="board-head"><h1>Site priorities</h1><a class="btn secondary" href="/site">Site plan</a></div>
+  <div class="board-head"><h2>Site priorities</h2><a class="btn secondary" href="/site">Site plan</a></div>
   <p class="muted">The highest-risk hazards that are still active, then what is overdue and how closures are performing.</p>
   <div class="panel attention">{{ hazard_rows(home.priorities, 'No active hazards are recorded.', ['due']) }}</div>
   <div class="cols">

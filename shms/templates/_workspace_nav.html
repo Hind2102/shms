@@ -1,0 +1,55 @@
+{% macro icon(name) -%}
+  {% set paths = {
+    'home': 'm3 10 9-7 9 7 M5 9v12h5v-7h4v7h5V9',
+    'report': 'M12 5v14M5 12h14',
+    'map': 'm3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16',
+    'reports': 'M5 3h11l3 3v15H5ZM8 9h7M8 13h8M8 17h5',
+    'actions': 'M8 5H5v16h14V5h-3M9 3h6v4H9Zm-1 11 3 3 5-6',
+    'verify': 'm12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5ZM8.5 12l2.5 2.5 4.5-5',
+    'chart': 'M3 3v17h18M8 16v-5M13 16V6M18 16V9',
+    'register': 'M4 3h16v18H4ZM4 9h16M10 9v12M4 15h16',
+    'library': 'M3 4h4v16H3ZM10 4h4v16h-4Zm6 1 4-1 3 15-4 1Z',
+    'workflow': 'M3 3h6v6H3Zm12 12h6v6h-6ZM6 12v6h6M12 6h6v6',
+    'monitor': 'M2 12h5l3-8 4 16 3-8h5',
+    'bell': 'M5 17c2-2 2-5 2-7a5 5 0 0 1 10 0c0 2 0 5 2 7ZM10 20a2.5 2.5 0 0 0 4 0',
+    'guide': 'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1ZM12 6v14',
+    'user': 'M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0Zm-4 14v-2a8 8 0 0 1 16 0v2',
+    'switch': 'M3 7h16l-4-4M21 17H5l4 4',
+    'menu': 'M3 6h18M3 12h18M3 18h18',
+    'back': 'm9 5-7 7 7 7M2 12h19',
+    'exit': 'M11 4H4v16h7M9 12h12l-5-5m5 5-5 5'
+  } %}
+  <svg class="shell-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="{{ paths[name] }}"/></svg>
+{%- endmacro %}
+
+{% macro brand() -%}
+  <a class="workspace-brand" href="/" aria-label="SHMS home"><b>SHMS</b><small>Site Hazard<br>Management System</small></a>
+{%- endmacro %}
+
+{% macro links(items, current_path) -%}
+  <div class="workspace-links">
+    {% for href, label, glyph in items %}
+      <a href="{{ href }}"{% if current_path == href.split('#')[0] %} aria-current="page"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span></a>
+    {% endfor %}
+  </div>
+{%- endmacro %}
+
+{% macro navigation(role, current_path, mobile=false) -%}
+  {% set shared = [('/', 'Home', 'home'), ('/report', 'Report a hazard', 'report'), ('/site', 'Site map', 'map')] %}
+  {% set role_links = {
+    'reporter': [('/work#my-reports', 'My reports', 'reports')],
+    'area_owner': [('/queue', 'Area actions', 'actions'), ('/hazards', 'Hazard register', 'register')],
+    'supervisor': [('/queue', 'Verification queue', 'verify'), ('/hazards', 'Hazard register', 'register'), ('/monitoring', 'AI monitoring', 'monitor')],
+    'manager': [('/dashboard#management', 'Management overview', 'chart'), ('/hazards', 'Hazard register', 'register'), ('/analysis', 'Analysis', 'reports')]
+  } %}
+  <nav aria-label="{{ 'Main (phone)' if mobile else 'Main' }}" class="shell-navigation">
+    {{ links(shared, current_path) }}
+    {{ links(role_links[role], current_path) }}
+    {{ links([('/closures', 'Closure library', 'library'), ('/process', 'Workflow & roles', 'workflow')], current_path) }}
+  </nav>
+{%- endmacro %}
+
+{% macro account_action(review, csrf) -%}
+  {% if review %}<a class="account-action" href="/welcome">{{ icon('switch') }}Role selection</a>
+  {% else %}<form action="/logout" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="account-action" type="submit">{{ icon('exit') }}Sign out</button></form>{% endif %}
+{%- endmacro %}

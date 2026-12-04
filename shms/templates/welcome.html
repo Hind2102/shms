@@ -1,0 +1,50 @@
+{% extends "entrance.html" %}
+{% block title %}Choose your workspace{% endblock %}
+
+{% macro role_content(role, title, description) %}
+  <span class="role-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      {% if role == "employee" %}
+        <path d="M3 16h18v3H3zM5 16v-1.5a7 7 0 0 1 4.5-6.6M19 16v-1.5a7 7 0 0 0-4.5-6.6M10 12V6h4v6"/>
+      {% elif role == "owner" %}
+        <path d="M3 20V9l6 3V8l6 3V5h4l2 15zM6 16h2m3 0h2m3 0h2"/>
+      {% elif role == "supervisor" %}
+        <path d="m12 3 8 3v6c0 4.5-4 7.6-8 9-4-1.4-8-4.5-8-9V6z"/><path d="m8.5 11.8 2.5 2.5 4.5-5"/>
+      {% else %}
+        <path d="M3 4v16h18M7 16v-4m5 4V8m5 8V5"/>
+      {% endif %}
+    </svg>
+  </span>
+  <span class="role-copy"><strong>{{ title }}</strong><span>{{ description }}</span></span>
+  <svg class="chevron" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{% endmacro %}
+
+{% macro role_button(username, role, title, description) %}
+  <form method="post" action="/review/role">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="role-choice" type="submit" name="persona" value="{{ username }}">{{ role_content(role, title, description) }}</button>
+  </form>
+{% endmacro %}
+
+{% block access %}
+  <p class="walkthrough">Academic walkthrough · Synthetic data</p>
+  <h1>Choose your workspace</h1>
+  <p class="intro">Select a role to explore its work at the refinery.</p>
+  <div class="role-list">
+    {{ role_button("ahmed", "employee", "Employee", "Report a hazard and follow its progress.") }}
+    <details class="owner-choice">
+      <summary class="role-choice">{{ role_content("owner", "Area owner", "Plan and document corrective actions.") }}</summary>
+      <form class="owner-form" method="post" action="/review/role">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="preview-role">Choose an area owner</label>
+        <select id="preview-role" name="persona" required>
+          <option value="" disabled selected>Select an owner</option>
+          {% for owner in owners %}<option value="{{ owner.username }}">{{ owner.name }}</option>{% endfor %}
+        </select>
+        <button class="action" type="submit">Enter owner workspace</button>
+      </form>
+    </details>
+    {{ role_button("sara", "supervisor", "Safety supervisor", "Review urgent cases and verify closures.") }}
+    {{ role_button("yousef", "management", "Management", "Explore site risk, trends and performance.") }}
+  </div>
+{% endblock %}

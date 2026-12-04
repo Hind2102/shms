@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Site Hazard Management System</title>
+  <link rel="stylesheet" href="/static/entrance.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  {% if get_settings().demo_mode %}<div class="public-demo" role="note">Public demo – do not upload confidential, personal or site photos; data resets on restart.</div>{% endif %}
+  <div class="entrance">
+    <header class="refinery">
+      <img class="refinery-photo" src="/site-photo" alt="" fetchpriority="high">
+      <span class="wordmark">SHMS</span>
+      <p class="system-name">Site Hazard<br>Management System</p>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="access">
+        {% block access %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</body>
+</html>

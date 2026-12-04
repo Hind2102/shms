@@ -69,3 +69,35 @@ const min=zoomView(base,z,.00001,700,400);assert.equal(min.w,209);
 const fit=zoomView(base,min,100);assert.deepEqual(fit,base);
 assert.deepEqual(clampView(base,{x:-999,y:9999,w:836}),{x:0,y:493,w:836,h:448});
 console.log('PASS: zoom anchor, aspect ratio, minimum/maximum zoom and pan bounds.');
+
+// The role queue drives the same SVG as the equipment explorer, including a distinct custom pin.
+const roleElements = {
+  'home-case-pin': new El(), 'home-explorer': new El(), 'map-selection-note': new El()
+};
+Object.assign(elements, roleElements);
+const pin = roleElements['home-case-pin'];
+pin.removeAttribute = name => delete pin.attrs[name];
+elements['ops-plan'].scrollIntoView = () => {};
+document.handlers.click = [];
+const roleData = JSON.parse(elements['ops-data'].textContent);
+roleData.map.cases = [{id:101}];
+elements['ops-data'].textContent = JSON.stringify(roleData);
+vm.runInNewContext(fs.readFileSync(require.resolve('../../shms/static/operations.js'),'utf8'),
+  {document,window,Map,Number,JSON,Array,Math,encodeURIComponent,setTimeout});
+const caseRow = new El();
+function locate(dataset) {
+  const link = new El(dataset);
+  link.closest = selector => selector === '[data-home-case]' ? caseRow : null;
+  click(link,'[data-locate-case]');
+}
+elements['ops-kind'].value='tank';
+locate({locateCase:'101',equipment:asset.id,pinX:'525',pinY:'755'});
+assert(marker.classList.contains('selected') && caseRow.classList.contains('selected'));
+assert(!('hidden' in marker.attrs));
+assert.equal(pin.attrs.transform, 'translate(525 755)');
+assert.equal(roleElements['map-selection-note'].textContent, 'Report #101 · HYD-PU210');
+locate({locateCase:'222',equipment:'',pinX:'610',pinY:'250'});
+assert(!marker.classList.contains('selected'));
+assert.equal(pin.attrs.transform, 'translate(610 250)');
+assert.match(roleElements['map-selection-note'].textContent, /Location shown outside/);
+console.log('PASS: role queue selects the matching equipment, custom and pin-only locations, and reports outside the current period.');

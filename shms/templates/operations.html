@@ -1,60 +1,44 @@
 {% extends "base.html" %}
 {% from "_macros.html" import level, status %}
-{% block title %}Site overview{% endblock %}
+{% block title %}{{ "Management analysis" if dashboard else "Home" }}{% endblock %}
 {% block body_class %}operations-page{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/operations.css">{% endblock %}
 {% block content %}
-<header class="ops-heading"><div><span class="eyebrow">REFINERY OPERATIONS</span><h1>Home · Site overview</h1><p>Locate hazards, track action and understand what needs attention.</p></div><div class="ops-heading-actions"><a class="btn secondary" href="/work">My workspace</a><a class="btn primary" href="/report">Report a hazard</a></div></header>
-<form id="overview-filters" class="ops-filters" method="get" action="/" aria-label="Map and dashboard filters">
-  <label>Reporting period<select name="period" id="ops-period">{% for key,name in operations.PERIODS.items() %}<option value="{{ key }}" {% if selected.period==key %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-  <label>From<input type="date" id="ops-start" name="start" value="{{ selected.start }}"></label><label>Through<input type="date" id="ops-end" name="end" value="{{ selected.end }}"></label>
-  <label>Group trend by<select name="group">{% for key,name in operations.GROUPS.items() %}<option value="{{ key }}" {% if selected.group==key %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-  <label>Area<select name="area" id="ops-area"><option value="">Whole refinery</option>{% for a in op.areas %}<option value="{{ a.code }}" {% if selected.area==a.code %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></label>
-  <label>Hazard type<select name="category"><option value="">All hazard types</option>{% for cat in taxonomy.categories().values() %}<option value="{{ cat.code }}" {% if selected.category==cat.code %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}</select></label>
-  <input type="hidden" name="map_mode" id="ops-map-mode-value" value="{{ selected.map_mode }}"><button class="btn primary" type="submit">Apply period</button>
-</form>
-{% for message in selected.messages %}<p class="ops-notice" role="status">{{ message }}</p>{% endfor %}
-<div class="ops-period-note"><span>{{ selected.start.strftime('%d %b %Y') }} – {{ selected.end.strftime('%d %b %Y') }} · site-local dates (UTC{{ '%+g' % get_settings().site_utc_offset_h }})</span><a href="/overview.csv?{{ selected.query() }}">Export period data</a></div>
-<section class="ops-map-card overview-map-card" id="risk-map" aria-labelledby="ops-map-heading">
-  <div class="ops-section-head"><div><span class="eyebrow">LIVE EQUIPMENT VIEW</span><h2 id="ops-map-heading">Refinery risk map</h2></div><div class="ops-map-tools"><label class="sr-only" for="ops-map-mode">Map records</label><select id="ops-map-mode"><option value="outstanding" {% if selected.map_mode=='outstanding' %}selected{% endif %}>Outstanding at period end</option><option value="reported" {% if selected.map_mode=='reported' %}selected{% endif %}>Reported during period</option></select><button type="button" id="ops-expand" class="btn secondary" aria-expanded="false">Expand map</button></div></div>
-  <div class="ops-map-layout">
-    <div class="ops-map-main"><div class="ops-map-stage"><svg id="ops-plan" viewBox="0 45 1672 896" tabindex="0" role="group" aria-label="Illustrative refinery equipment and recorded risk" data-base-box="0 45 1672 896">
-      <defs><pattern id="ops-no-data" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><path d="M0 0V16" stroke="#718399" stroke-width="1" stroke-opacity="0.25"/></pattern></defs>
-      {% include '_vector_refinery.html' %}
-    </svg><div class="map-breadcrumb"><button type="button" id="ops-whole-site">Whole refinery</button><span id="ops-focus-label">Scroll to zoom · drag to pan</span></div><div class="ops-zoom"><button type="button" data-ops-zoom="in" aria-label="Zoom in">+</button><button type="button" data-ops-zoom="out" aria-label="Zoom out">−</button><button type="button" data-ops-zoom="reset">Fit</button></div></div>
-    <div class="ops-layer-controls"><label><input type="checkbox" id="ops-zone-toggle" checked> Risk zones</label><label><input type="checkbox" id="ops-heat-toggle" checked> Report hotspots</label><label><input type="checkbox" id="ops-known-toggle"> Known area hazards</label><label class="ops-opacity">Heat opacity<input id="ops-opacity" type="range" min="15" max="85" value="54"></label><span>{{ mapdata.assets|length }} selectable assets</span></div><div class="map-legend-controls" aria-label="Map features"><strong>Map layers</strong><label><input type="checkbox" data-feature-toggle="map-main-roads" checked> Main roads</label><label><input type="checkbox" data-feature-toggle="map-service-roads" checked> Service roads</label><label><input type="checkbox" data-feature-toggle="map-process-beds" checked> Process areas</label><label><input type="checkbox" data-feature-toggle="map-water" checked> Coastline</label></div>
-    <div class="ops-risk-legend"><strong>Highest assessed risk in each area</strong>{% for name in operations.LEVELS %}<span><i style="background:{{ operations.COLORS[name] }}"></i>{{ name }}</span>{% endfor %}<span><i class="no-records"></i>No matching records</span></div>
-    <div class="ops-heat-legend"><span>Lower recorded concentration</span><i></i><span>Higher concentration</span></div>
-    <p class="ops-map-caption">Illustrative equipment plan. Colour = assessed risk; hotspots = report concentration, not heat stress. No records is not an entry clearance. {% if mapdata.unlocated %}{{ mapdata.unlocated }} area-only reports are counted but have no spatial hotspot.{% endif %}</p>
-    {% if selected.map_mode=='outstanding' %}<p class="ops-carry">{{ op.kpis.active }} outstanding at {{ (op.asof|localtime).strftime('%d %b %Y') }}; includes {{ op.carried_forward }} unresolved reports from before this reporting period.</p>{% endif %}
-    </div>
-    <aside class="ops-inspector" aria-label="Equipment explorer"><span class="eyebrow">EQUIPMENT EXPLORER</span><h3 id="ops-inspector-heading">Select a tank or pump</h3><p class="small muted" id="ops-inspector-help">Every equipment symbol is selectable. Choose an area heading to focus, or search by equipment ID.</p><label class="sr-only" for="ops-search">Search equipment</label><input id="ops-search" type="search" placeholder="Find tank, pump or equipment ID…"><label class="sr-only" for="ops-kind">Equipment type</label><select id="ops-kind"><option value="">All equipment types</option><option value="tank">Tanks and vessels</option><option value="pump">Pumps</option><option value="equipment">Other equipment</option></select><div id="ops-asset-detail" hidden></div><div id="ops-asset-list">{% for a in mapdata.assets %}<button type="button" class="ops-asset-row" data-list-asset="{{ a.id }}" data-search="{{ a.search }}" data-kind="{{ a.kind }}"><span><strong>{{ a.tag }} · {{ a.label }}</strong><small>{{ a.area_code }} · {{ a.id }}</small></span><b>{{ a.count }}</b></button>{% endfor %}</div><p id="ops-no-match" hidden>No equipment matches this search.</p><div id="ops-known-detail" hidden>{% for code,z in zones.items() %}<article data-area-guide="{{ code }}" hidden><h3>{{ z.name }}</h3><strong class="small">Required PPE · project assumptions</strong><div class="ppe-chips">{% for item in area_profiles.get(code).required_ppe %}<span>{{ item }}</span>{% endfor %}</div>{% set profile_code=code %}{% include '_known_area_controls.html' %}</article>{% endfor %}</div></aside>
+{% set roles = {
+  'manager': ('Management overview', 'Site management', 'Review site priorities and closure performance.'),
+  'area_owner': ('Area actions', 'Area owner', 'Plan corrective actions and record closure evidence for your assigned areas.'),
+  'supervisor': ('Verification and escalations', 'Safety supervisor', 'Check closure evidence and follow up on escalated cases.'),
+  'reporter': ('Reporting workspace', 'Employee', 'Report a hazard and follow the response to your observations.')
+} %}
+<header class="ops-heading role-heading">
+  <div><span class="eyebrow">{{ roles[home.role][1] }}</span><h1>{{ 'Management analysis' if dashboard else roles[home.role][0] }}</h1><p>{{ 'Review period measures and their supporting cases.' if dashboard else roles[home.role][2] }}</p></div>
+  <div class="ops-heading-actions">
+    {% if home.role == 'manager' and not dashboard %}<a class="btn secondary" href="/dashboard?{{ selected.query() }}#management">Management analysis</a>{% endif %}
+    <a class="btn primary" href="/report">Report a hazard</a>
   </div>
-</section>
-<section class="ops-kpis" aria-label="Period and outstanding totals">
-{% for key,label,sub in [('reported','Reports received','Confirmed during selected period'),('active','Outstanding','At selected period end including carryover'),('high','High / Extreme','Outstanding at selected period end'),('overdue','Overdue actions','Known target dates for outstanding actions'),('verified','Verified closures','Distinct cases verified during period'),('pending','Awaiting verification','At selected period end')] %}<article class="ops-kpi {{ key }}"><span><a href="/?{{ selected.query(fixed_dates=true) }}&amp;evidence={{ key }}">{{ label }}</a></span><strong>{{ op.kpis[key] }}</strong><small>{{ sub }}</small></article>{% endfor %}
-</section>
-<section id="management" class="ops-management" aria-labelledby="ops-management-heading"><div class="ops-section-head"><div><span class="eyebrow">MANAGEMENT REVIEW</span><h2 id="ops-management-heading">Management snapshot</h2></div><span class="ops-period-pill">{{ selected.start.strftime('%d %b %Y') }} – {{ selected.end.strftime('%d %b %Y') }}</span></div>
-<details class="ops-coverage"><summary>Data coverage and limitations</summary><strong>Data coverage</strong><span>{% if op.coverage_start %}Records available from {{ (op.coverage_start|localtime).strftime('%d %b %Y') }} to {{ (op.coverage_end|localtime).strftime('%d %b %Y') }}. Older selected dates can be empty; no additional history is fabricated.{% else %}No confirmed report history is available.{% endif %}{% if op.missing_history %} {{ op.missing_history }} cases lack sufficient historical transition data and are excluded from this historical snapshot.{% endif %}</span></details>
-{% include '_management_briefing.html' %}
-<div class="ops-chart-grid">
-<article class="ops-chart-card"><h3>Hazard types to investigate</h3><p>Period report counts, largest first. Cumulative shares support Pareto review; frequency alone is not severity.</p><div data-chart="categories"></div></article><article class="ops-chart-card"><h3>Repeated equipment reports</h3><p>Same equipment and hazard type in this period. Investigate contributors; recurrence alone does not prove a common cause.</p><div data-chart="recurrence"></div></article>
-  <article class="ops-chart-card wide"><h3>Which hazards occur where?</h3><p>Top 8 reporting areas × top 5 hazard types. Counts in the selected period; darker cells mean more reports.</p>
-{% if insights.columns %}<div class="matrix-scroll"><table class="category-matrix"><thead><tr><th>Area</th>{% for c in insights.columns %}<th>{{ c.label }}</th>{% endfor %}</tr></thead><tbody>{% for row in insights.matrix %}<tr><th><button type="button" data-filter-area="{{ row.code }}">{{ row.name }}</button></th>{% for c in row.cells %}<td><a href="/hazards?area={{ row.code }}&category={{ c.category }}" style="background:rgba(34,111,168,{{ 0.04+0.65*c.n/insights.max_cell }});color:{{ '#fff' if c.n/insights.max_cell>0.6 else '#183a54' }}" title="Open current register; date range is not applied to the register">{{ c.n }}</a></td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% else %}<p>No reports in this period.</p>{% endif %}</article>
-<article class="ops-chart-card"><h3>Conditions and protection gaps</h3><p>Classified observations in the selected period. Use this mix to guide investigation, not to rank individual workers.</p><div class="ops-pipeline">{% for r in insights.groups %}<div><strong>{{ r.n }}</strong><span>{{ r.label }}</span></div>{% endfor %}</div>{% include '_learning_guidance.html' %}</article>
-<article class="ops-chart-card wide"><div class="ops-chart-title"><h3>Reports received and closures verified</h3><span>{{ operations.GROUPS[selected.group] }}</span></div><p>Confirmed reports and distinct cases with verification events in each interval. A closure may concern an earlier report.</p><div data-chart="trend"></div><details><summary>View trend data</summary><table><thead><tr><th>Interval beginning</th><th>Reports</th><th>Verified</th></tr></thead><tbody>{% for r in op.charts.trend %}<tr><td>{{ r.date }}</td><td>{{ r.reported }}</td><td>{{ r.verified }}</td></tr>{% endfor %}</tbody></table></details></article>
-  <article class="ops-chart-card"><h3>Where attention is needed</h3><p>Outstanding High/Extreme cases by area at period end. Select a bar to filter the map and dashboard.</p><div data-chart="areas"></div></article>
-  <article class="ops-chart-card"><h3>Reporting pipeline</h3><p>Where reports confirmed during this period stand at its end. These stages are a cohort snapshot, not a conversion funnel.</p><div class="ops-pipeline">{% for r in op.charts.pipeline %}<div><strong>{{ r.n }}</strong><span>{{ r.label }}</span></div>{% endfor %}</div><p class="ops-metric-line"><strong>{{ op.kpis.cohort_closed_share if op.kpis.cohort_closed_share is not none else '—' }}{% if op.kpis.cohort_closed_share is not none %}%{% endif %}</strong> verified closed · {{ op.kpis.cohort_closed }} of {{ op.kpis.reported }} reports in this cohort.</p></article>
-  <article class="ops-chart-card"><h3>How long actions take</h3><dl class="ops-performance"><div><dt>Report to first verified closure</dt><dd>{{ op.kpis.median_close_days if op.kpis.median_close_days is not none else '—' }} <small>median days · n={{ op.kpis.median_close_n }}</small></dd></div><div><dt>Confirmation to first action plan</dt><dd>{{ op.kpis.median_plan_days if op.kpis.median_plan_days is not none else '—' }} <small>median days · n={{ op.kpis.median_plan_n }}</small></dd></div><div><dt>Verified by the known target date</dt><dd>{{ op.kpis.on_time_share if op.kpis.on_time_share is not none else '—' }}{% if op.kpis.on_time_share is not none %}%{% endif %}<small>{{ op.kpis.on_time }} of {{ op.kpis.on_time_n }} eligible first verifications</small></dd></div><div><dt>Cases reopened during period</dt><dd>{{ op.kpis.reopened }}</dd></div></dl></article>
-  <article class="ops-chart-card"><h3>Age of outstanding hazards</h3><p>Elapsed time from confirmation to period end. Includes older unresolved cases.</p><div data-chart="aging"></div></article>
-
-  <article class="ops-chart-card"><h3>Outstanding assessed risk</h3><p>Recorded initial risk bands at period end; counts, not exposure-adjusted incident rates.</p><div data-chart="levels"></div></article>
-
-  <article class="ops-chart-card"><h3>Controls used at closure</h3><p>First verifications in period. Missing or superseded historical control details are shown explicitly.</p><div data-chart="controls"></div><p class="ops-metric-line">Paired risk assessments: <strong>{{ op.kpis.median_initial if op.kpis.median_initial is not none else '—' }}</strong> initial / <strong>{{ op.kpis.median_residual if op.kpis.median_residual is not none else '—' }}</strong> residual median; n={{ op.kpis.paired_n }} matched records. Not a measured incident reduction.</p></article>
+</header>
+{% if not dashboard and selected.period != 'custom' %}{% include '_workspace_live.html' %}{% endif %}
+{% if dashboard %}
+<details class="home-map-options dashboard-filters" id="period-controls" open>
+  <summary>Reporting period and filters · {{ operations.PERIODS[selected.period] }}</summary>
+  {% include '_operations_filters.html' %}
+</details>
+{% include '_operations_analysis.html' %}
+<div class="home-work-grid dashboard-map">{% include '_home_map.html' %}</div>
+{% else %}
+{% include '_home_summary.html' %}
+<div class="home-work-grid">
+  {% include '_home_actions.html' %}
+  {% include '_home_map.html' %}
 </div>
-<details class="ops-method"><summary>How to interpret these measures</summary><p>The date range controls both the map and these charts. “Outstanding at period end” includes unresolved carryover; “Reported during period” maps the selected reporting cohort. Historical status is reconstructed from recorded state transitions. Risk colours use stored initial assessments, not reconstructed historical exposures. Current action notes appear in the live workspace below.</p><p>No-record areas are neutral. Known area hazards are an independent guidance layer and do not inflate reported counts. The heat layer sums risk-weighted Gaussian kernels at recorded locations (30 image-pixel smoothing; red reference weight 50), with no whole-area colour floor. Smoothing does not describe spill spread, actual temperature, or probability of harm. Report volume depends on reporting behaviour; exposure hours are unavailable, so these are counts rather than incident rates.</p></details>
-</section>
-<section class="ops-live-work" id="my-work"><div class="ops-section-head"><div><span class="eyebrow">YOUR LIVE WORKSPACE</span><h2>What needs action now</h2></div><a class="btn secondary" href="/work">Open my workspace</a></div><p class="muted small">Live responsibilities for {{ user.name }}. These current work queues stay separate from the historical reporting period above.</p><div class="action-cards">{% for c in home.actions %}<a class="action-card {{ c.tone }}" href="{{ c.href }}"><span class="n">{{ c.n }}</span><span class="t">{{ c.title }}</span><span class="d">{{ c.desc }}</span></a>{% endfor %}</div><details><summary>View my current reports and responsibilities</summary>{% include '_role_work.html' %}</details></section>
+{% include '_operations_analysis.html' %}
+<details class="home-responsibilities ops-live-work" id="my-work">
+  <summary>My full workspace</summary>
+  <div class="role-panel-heading"><h2>What needs action now</h2><a href="/work">Open workspace</a></div>
+  <div class="action-cards">{% for c in home.actions %}<a class="action-card {{ c.tone }}" href="{{ c.href }}"><span class="n">{{ c.n }}</span><span class="t">{{ c.title }}</span><span class="d">{{ c.desc }}</span></a>{% endfor %}</div>
+  {% include '_role_work.html' %}
+</details>
+{% endif %}
 {% set _ = op.charts.update({'recurrence': insights.repeats}) %}
 <script type="application/json" id="ops-data">{{ {'map':mapdata,'charts':op.charts}|tojson }}</script>
 <script src="/static/operations.js" defer></script>
