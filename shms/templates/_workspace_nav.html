@@ -40,7 +40,7 @@
     'reporter': [('/work#my-reports', 'My reports', 'reports')],
     'area_owner': [('/queue', 'Area actions', 'actions'), ('/hazards', 'Hazard register', 'register')],
     'supervisor': [('/queue', 'Verification queue', 'verify'), ('/hazards', 'Hazard register', 'register'), ('/monitoring', 'AI monitoring', 'monitor')],
-    'manager': [('/dashboard#management', 'Management overview', 'chart'), ('/hazards', 'Hazard register', 'register'), ('/analysis', 'Analysis', 'reports')]
+    'manager': [('/dashboard#management', 'Management overview', 'chart'), ('/hazards', 'Hazard register', 'register'), ('/analysis', 'Analysis', 'reports'), ('/monitoring', 'AI monitoring', 'monitor')]
   } %}
   <nav aria-label="{{ 'Main (phone)' if mobile else 'Main' }}" class="shell-navigation">
     {{ links(shared, current_path) }}

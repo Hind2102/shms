@@ -228,7 +228,8 @@ def test_ai_monitoring_counts_acceptance_and_misses(empty_db):
     h = services.create_draft(empty_db, u, area(empty_db), "x.jpg", DetectorResult("mock", [], 3.0))
     services.confirm(empty_db, h, u, Confirmation("no_gloves", 2, likelihood=1))
     m = services.ai_monitoring(empty_db)
-    assert m["reports"] == 3 and m["acceptance"] == 0.5 and m["missed"] == 1
+    assert m["reports"] == 3 and m["acceptance"] == 0.5 and m["without_suggestion"] == 1
+    assert m["missed"] == 0  # An unreviewed mock result cannot establish a model miss.
     assert {"ai": "no_hard_hat", "reporter": "no_gloves", "n": 1} in m["corrections"]
     acc = next(c for c in m["checks"] if c["name"] == "Reporter acceptance")
     assert acc["ok"] is None  # fewer reports than min_reports_for_alert -> no verdict yet

@@ -2,6 +2,7 @@
 {% block title %}AI monitoring{% endblock %}
 {% block content %}
 <h1>AI monitoring – last {{ m.window_days }} days</h1>
+{% if user.role in (Role.SUPERVISOR, Role.MANAGER) %}<p><a class="btn secondary" href="/monitoring/photo-feedback">Photo feedback</a></p>{% endif %}
 <p class="muted small" style="max-width:900px">Model quality was measured offline on the labelled SH17 test set (precision / recall).
 This page watches the model <em>in use</em>: speed, failures, and how often reporters keep or correct its suggestion.
 A falling acceptance rate is an early warning of drift – new cameras, lighting or PPE types – and the trigger to re-evaluate.</p>
@@ -15,7 +16,7 @@ A falling acceptance rate is an early warning of drift – new cameras, lighting
   </div>
   {% endfor %}
   <div class="kpi"><div class="v">{{ m.reports }}</div><div class="l">AI-analysed reports</div></div>
-  <div class="kpi"><div class="v">{{ m.missed }}</div><div class="l">Confirmed reports without a PPE suggestion</div></div>
+  <div class="kpi"><div class="v">{{ m.without_suggestion }}</div><div class="l">Confirmed reports without a PPE suggestion</div></div>
 </div>
 <br>
 <div class="grid two">
@@ -37,10 +38,10 @@ A falling acceptance rate is an early warning of drift – new cameras, lighting
   </div>
   <div class="card">
     <h2>Most common corrections</h2>
-    <p class="muted small">What the AI suggested → what the reporter confirmed. These cases are the best candidates for the next labelled test set.</p>
+    <p class="muted small">What the AI suggested → what the reporter confirmed. Photo labels require separate review.</p>
     <table>
       <tr><th>AI said</th><th>Reporter said</th><th>n</th></tr>
-      {% for c in m.corrections %}<tr><td>{{ c.ai | cat if c.ai != 'nothing detected' else 'nothing detected' }}</td><td>{{ c.reporter | cat }}</td><td>{{ c.n }}</td></tr>
+      {% for c in m.corrections %}<tr><td>{{ c.ai | cat if c.ai != 'no PPE suggestion' else 'No PPE suggestion' }}</td><td>{{ c.reporter | cat }}</td><td>{{ c.n }}</td></tr>
       {% else %}<tr><td colspan="3" class="muted">No corrections in this window.</td></tr>{% endfor %}
     </table>
   </div>

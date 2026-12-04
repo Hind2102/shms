@@ -7,6 +7,8 @@ model is never asked what a liquid is, and "obstructed" only counts when a walkw
 from __future__ import annotations
 
 import json
+import logging
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import httpx
@@ -49,16 +51,28 @@ SCHEMA = {
 }
 
 
-def parse_answer(content: str) -> dict:
+def parse_answer(content: str, include_fields: bool = False) -> dict:
     d = json.loads(content)
-    return {
+    answer = {
         "spill": d.get("floor_liquid_visible") is True,
         "obstruction": d.get("walkway_visible") is True and d.get("walkway_obstructed") is True,
         "explanation": str(d.get("explanation", ""))[:300],
     }
+    if include_fields:
+        # The original Boolean fields distinguish a clear aisle from an invisible aisle.
+        answer["fields"] = {
+            k: d[k] for k in ("floor_liquid_visible", "walkway_visible", "walkway_obstructed") if type(d.get(k)) is bool
+        }
+    return answer
 
 
-def ask(image: Path, prompt: str = "c1", model: str = "qwen2.5vl:7b", url: str = "http://localhost:11434") -> dict:
+def ask(
+    image: Path,
+    prompt: str = "c1",
+    model: str = "qwen2.5vl:7b",
+    url: str = "http://localhost:11434",
+    include_fields: bool = False,
+) -> dict:
     payload = {
         "model": model,
         "stream": False,
@@ -68,25 +82,32 @@ def ask(image: Path, prompt: str = "c1", model: str = "qwen2.5vl:7b", url: str =
     }
     r = httpx.post(f"{url}/api/chat", json=payload, timeout=180)
     r.raise_for_status()
-    return parse_answer(r.json()["message"]["content"])
+    return parse_answer(r.json()["message"]["content"], include_fields)
 
 
 FROZEN_PROMPT = "c2"  # frozen after dev tuning, evaluated once on the test split (docs/unsafe_conditions_plan.md)
 
 
-def observe(image: Path) -> list[dict]:
-    """Experimental observations for a report, as suggestion records marked experimental. Never raises: a failed
-    or unreachable model gives no observation and never blocks a report. Only fixed condition codes are retained."""
-    import logging
+@dataclass
+class ConditionCheck:
+    status: str
+    model: str | None = None
+    fields: dict[str, bool] = field(default_factory=dict)
+    suggestions: list[dict] = field(default_factory=list)
 
+
+def run(image: Path) -> ConditionCheck:
+    """Keep the outcome and original boolean fields from this photo's optional model call."""
     from ..settings import get_settings
 
     s = get_settings()
+    if not s.ollama_model or not s.ollama_url:
+        return ConditionCheck("disabled")
     try:
-        a = ask(image, FROZEN_PROMPT, s.ollama_model, s.ollama_url)
+        a = ask(image, FROZEN_PROMPT, s.ollama_model, s.ollama_url, True)
     except Exception:  # noqa: BLE001
         logging.getLogger("shms").warning("Experimental conditions check failed", exc_info=True)
-        return []
+        return ConditionCheck("failed", s.ollama_model)
     out = []
     for code, key in (("floor_liquid", "spill"), ("walkway_obstruction", "obstruction")):
         if a.get(key):
@@ -100,4 +121,9 @@ def observe(image: Path) -> list[dict]:
                     "experimental": True,
                 }
             )
-    return out
+    return ConditionCheck("ran", s.ollama_model, a.get("fields", {}), out)
+
+
+def observe(image: Path) -> list[dict]:
+    """Return only the legacy positive observations."""
+    return run(image).suggestions

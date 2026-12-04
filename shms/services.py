@@ -16,11 +16,12 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from statistics import median
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from . import equipment, risk, taxonomy
+from . import check_execution, equipment, risk, taxonomy
 from .detection import DetectorResult
+from .detection.conditions_vlm import ConditionCheck
 from .models import Area, Hazard, HazardEvent, Role, Status, User, utcnow
 from .photo_metadata import PhotoCapture
 from .site_layout import REPORTING
@@ -233,7 +234,7 @@ def create_draft(
     result: DetectorResult | None,
     at: datetime | None = None,
     idem_key: str | None = None,
-    experimental: list[dict] | None = None,
+    experimental: list[dict] | ConditionCheck | None = None,
     x: int | None = None,
     y: int | None = None,
     capture: PhotoCapture = PhotoCapture(),
@@ -277,6 +278,11 @@ def create_draft(
         h.ai_error = result.error
         # Detector output for hazard types the app does not use (the evaluated vest check) is dropped.
         known = [s for s in result.suggestions if s.code in taxonomy.categories()]
+        if isinstance(experimental, ConditionCheck):
+            # An upload supplies the outcome of each call. Legacy callers and synthetic seed
+            # records supply no such evidence and keep their original unknown provenance.
+            h.feedback_execution = check_execution.snapshot(result, required, experimental)
+            experimental = experimental.suggestions
         h.ai_suggestions = json.dumps(
             [{**s.to_dict(), "required": s.code in required} for s in known] + list(experimental or [])
         )
@@ -330,6 +336,16 @@ def confirm(db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime |
         raise WorkflowError("Assess likelihood from 1-5; report counts do not determine it")
     if c.fixed_on_spot and not c.closure_action.strip():
         raise WorkflowError("Describe the action taken when the hazard was fixed on the spot")
+    # The browser may still hold a draft that another transaction just confirmed. Claim the row before
+    # recording a category, routing, sending alerts or capturing a proposal. SQLite also takes a write lock.
+    claimed = db.execute(
+        update(Hazard)
+        .where(Hazard.id == h.id, Hazard.status == Status.DRAFT)
+        .values(status=Status.DRAFT)
+        .execution_options(synchronize_session=False)
+    )
+    if claimed.rowcount != 1:
+        raise WorkflowError("Only a draft report can be confirmed; this one has already been confirmed")
     now = at or utcnow()
 
     h.category_code = c.category_code
@@ -373,6 +389,9 @@ def confirm(db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime |
         h.assignee_id = h.area.owner_id
         _move(db, h, actor, Status.OPEN, "assigned", f"Routed to Area Owner {h.area.owner.name}", at=now)
 
+    from .photo_feedback import capture_confirmation
+
+    capture_confirmation(db, h, actor)
     reason = risk.alert_reason(r.consequence, r.level)
     if reason:
         _alert(db, h, actor, now, reason)
@@ -636,6 +655,30 @@ def _pct(values: list[float], q: float) -> float | None:
     return s[lo] + (s[hi] - s[lo]) * (k - lo)
 
 
+def _reviewed_misses(db: Session, since: datetime) -> int:
+    """Only approved, assessable positives following a comparable negative from a real check."""
+    from .models import PhotoFeedback, PhotoFeedbackDecision
+
+    stmt = (
+        select(Hazard, PhotoFeedback.category)
+        .join(PhotoFeedback, PhotoFeedback.hazard_id == Hazard.id)
+        .join(PhotoFeedbackDecision, PhotoFeedbackDecision.feedback_id == PhotoFeedback.id)
+        .where(
+            Hazard.created_at >= since,
+            PhotoFeedback.status == "approved",
+            PhotoFeedback.revision == PhotoFeedbackDecision.revision,
+            PhotoFeedbackDecision.label == "yes",
+            PhotoFeedback.source_context == "operational",
+            PhotoFeedbackDecision.provenance != "synthetic",
+        )
+    )
+    misses = 0
+    for hazard, category in db.execute(stmt):
+        execution = check_execution.for_category(hazard, category)
+        misses += execution["status"] == "ran" and execution["prediction"] == "no"
+    return misses
+
+
 def ai_monitoring(db: Session, now: datetime | None = None) -> dict:
     """Production signals for the AI: latency, errors, how often reporters accept or correct it, and which
     corrections they make. A falling acceptance rate is an early warning of drift (new cameras, lighting,
@@ -648,11 +691,11 @@ def ai_monitoring(db: Session, now: datetime | None = None) -> dict:
     latencies = [h.ai_latency_ms for h in rows if h.ai_latency_ms is not None and not h.ai_error]
     errors = sum(1 for h in rows if h.ai_error)
     judged = [h for h in confirmed if h.ai_accepted is not None]
-    missed = [h for h in confirmed if h.ai_top_code is None]  # AI saw nothing, reporter reported a hazard
+    without_suggestion = sum(h.ai_top_code is None for h in confirmed)
     acceptance = (sum(h.ai_accepted for h in judged) / len(judged)) if judged else None
 
     corrections = Counter(
-        (h.ai_top_code or "nothing detected", h.category_code) for h in confirmed if h.ai_top_code != h.category_code
+        (h.ai_top_code or "no PPE suggestion", h.category_code) for h in confirmed if h.ai_top_code != h.category_code
     )
     by_model: dict[str, dict] = {}
     for h in rows:
@@ -720,7 +763,8 @@ def ai_monitoring(db: Session, now: datetime | None = None) -> dict:
         "confirmed": len(confirmed),
         "errors": errors,
         "acceptance": acceptance,
-        "missed": len(missed),
+        "without_suggestion": without_suggestion,
+        "missed": _reviewed_misses(db, since),
         "latency": {"p50_ms": _pct(latencies, 50), "p95_ms": p95, "n": len(latencies)},
         "checks": checks,
         "models": models,

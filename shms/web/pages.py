@@ -38,7 +38,7 @@ from .. import (
     taxonomy,
 )
 from ..db import get_session
-from ..detection import DetectorResult, get_detector
+from ..detection import DetectorResult, conditions_vlm, get_detector
 from ..models import Area, Hazard, Notification, Role, Status, User, utcnow
 from ..settings import PACKAGE_DIR, get_settings
 from .deps import (
@@ -669,12 +669,13 @@ def run_detector(path) -> DetectorResult:
         return DetectorResult(model=get_settings().detector, suggestions=[], latency_ms=0.0, error="analysis failed")
 
 
-def _experimental(path) -> list[dict]:
+def _experimental(path) -> conditions_vlm.ConditionCheck:
     """EXPERIMENTAL unsafe-condition observations, only when SHMS_EXPERIMENTAL_CONDITIONS=1."""
-    from ..detection import conditions_vlm
-    from ..settings import get_settings
-
-    return conditions_vlm.observe(path) if get_settings().experimental_conditions else []
+    return (
+        conditions_vlm.run(path)
+        if get_settings().experimental_conditions
+        else conditions_vlm.ConditionCheck("disabled")
+    )
 
 
 @router.get("/hazards/{hazard_id}/confirm")

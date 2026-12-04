@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .base import Box, HazardDetector, Suggestion
+from ..taxonomy import file_digest
+from .base import Box, DetectorResult, HazardDetector, Suggestion
 from .rules import DEFAULT_RULES, RuleConfig, hazards_from_boxes
 
 
@@ -24,6 +25,7 @@ class YoloDetector(HazardDetector):
         weights = Path(weights)
         if not weights.is_file():
             raise FileNotFoundError(f"YOLO weights not found at {weights}. Run: python scripts/download_models.py")
+        self.weights_sha256 = file_digest(weights)
         self.model = YOLO(str(weights))
         self.conf = conf
         self.device = device or None
@@ -45,4 +47,21 @@ class YoloDetector(HazardDetector):
 
     def _predict(self, image_path: Path) -> tuple[list[Suggestion], list[Box]]:
         boxes = self.boxes(image_path)
+        if any(not (0 <= b.confidence <= 1 and 0 <= b.x1 <= b.x2 <= 1 and 0 <= b.y1 <= b.y2 <= 1) for b in boxes):
+            raise ValueError("Invalid object detection coordinates or confidence")
         return hazards_from_boxes(boxes, self.rules), boxes
+
+    def detect(self, image_path: str | Path) -> DetectorResult:
+        result = super().detect(image_path)
+        result.weights_sha256 = self.weights_sha256
+        body_parts = {
+            "no_hard_hat": (("head",), self.rules.min_head_area),
+            "no_eye_protection": (("face",), self.rules.min_face_area),
+            "no_gloves": (("hands", "hand"), self.rules.min_hand_area),
+        }
+        result.visible_parts = {
+            code: [box for box in result.boxes if box.label.lower() in labels and box.area >= minimum]
+            for code, (labels, minimum) in body_parts.items()
+            if code in self.rules.enabled
+        }
+        return result

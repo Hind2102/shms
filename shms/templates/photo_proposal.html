@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Propose a photo label · Case #{{ h.id }}{% endblock %}
+{% block content %}
+<h1>Propose a photo label</h1>
+<p><a href="/hazards/{{ h.id }}">Case #{{ h.id }}</a> · {{ h.area.name }} · Reported as {{ h.category_code|cat }}</p>
+<section class="panel">
+  <a href="/photos/{{ h.photo_path }}" aria-label="Enlarge the report photo"><img src="/photos/{{ h.photo_path }}" width="240" style="max-width:100%;height:auto" alt="Report photo for case #{{ h.id }}"></a>
+  {% if h.photo_feedback %}
+  <h2>Submitted labels</h2>
+  <ul>{% for s in h.photo_feedback %}<li>{{ s.category|cat }} · {{ s.proposed_label|replace('_',' ')|capitalize }} · {{ s.status|capitalize }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if categories %}
+  <form method="post" action="/hazards/{{ h.id }}/photo-feedback">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="category">Category to label</label>
+    <select id="category" name="category" required><option value="">Choose a category</option>
+      {% for c in categories %}<option value="{{ c }}">{{ c|cat }}</option>{% endfor %}
+    </select>
+    <label for="label">Is this condition visible in the photo?</label>
+    <select id="label" name="label" required><option value="">Choose a label</option>
+      {% for l in labels %}<option value="{{ l }}">{{ l|replace('_',' ')|capitalize }}</option>{% endfor %}
+    </select>
+    <p class="small muted">A safety supervisor will review your label. Each category can have one proposal per photo.</p>
+    <button class="btn primary">Submit proposal</button>
+  </form>
+  {% else %}<p>All five categories have a proposal for this case.</p>{% endif %}
+</section>
+{% endblock %}
