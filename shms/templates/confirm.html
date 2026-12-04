@@ -45,6 +45,7 @@
 
 <form class="card" method="post" action="/hazards/{{ h.id }}/confirm" enctype="multipart/form-data" id="confirm-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="workflow_revision" value="{{ h.workflow_revision }}">
   <h2>Observation details</h2>
   {% include "_observation_fields.html" %}
   <h2>Confirm and assess</h2>

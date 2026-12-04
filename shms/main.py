@@ -150,6 +150,12 @@ def create_app(database_url: str | None = None, seed_demo: bool = True) -> FastA
     async def _workflow(_req: Request, exc: Exception):
         return JSONResponse({"detail": str(exc)}, status_code=422)
 
+    @app.exception_handler(services.WorkflowConflict)
+    async def _workflow_conflict(req: Request, exc: Exception):
+        if _machine(req):
+            return JSONResponse({"detail": str(exc)}, status_code=409)
+        return message_page("Review the current case", str(exc), 409)
+
     @app.exception_handler(services.PermissionDenied)
     async def _denied(_req: Request, exc: Exception):
         return JSONResponse({"detail": str(exc)}, status_code=403)

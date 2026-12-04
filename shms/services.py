@@ -10,9 +10,10 @@ See ALLOWED_TRANSITIONS for verification, rejection and reopening.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from statistics import median
 
@@ -45,6 +46,10 @@ class WorkflowError(ValueError):
     """Invalid input or an illegal state transition."""
 
 
+class WorkflowConflict(WorkflowError):
+    """The decision refers to a different revision of this case."""
+
+
 class PermissionDenied(PermissionError):
     pass
 
@@ -52,12 +57,50 @@ class PermissionDenied(PermissionError):
 # ---------------------------------------------------------------- helpers
 
 
+def check_request_revision(h: Hazard, revision: int | None) -> None:
+    """Bind a form or API decision to what the reviewer saw, even across a return to the same state."""
+    if revision is not None:
+        if revision != h.workflow_revision:
+            raise WorkflowConflict("This case changed. Reload the case and review the current evidence.")
+        return
+    # Older clients never sent a revision. Accept their first pass through the workflow only when
+    # its beginning is recorded. A close form can act on both OPEN and PLANNED, so planning also
+    # invalidates an unversioned close form. Migrated, untracked histories require an explicit revision.
+    if h.status == Status.DRAFT:
+        return
+    moves = [e for e in h.events if e.from_status and e.to_status]
+    if (
+        not moves
+        or len(moves) != h.workflow_revision
+        or not any(e.from_status == Status.DRAFT.value for e in moves)
+        or any(e.kind in {"rejected", "reopened"} for e in moves)
+        or h.status == Status.PLANNED
+    ):
+        raise WorkflowConflict("Reload the case and submit its workflow_revision with your decision.")
+
+
+def _claim_transition(db: Session, h: Hazard) -> None:
+    """Lock the matching row for this transaction before changing any workflow fields or appending events."""
+    claimed = db.execute(
+        update(Hazard)
+        .where(Hazard.id == h.id, Hazard.status == h.status, Hazard.workflow_revision == h.workflow_revision)
+        .values(workflow_revision=Hazard.workflow_revision)
+        .execution_options(autoflush=False, synchronize_session=False)
+    )
+    if claimed.rowcount != 1:
+        if h.status == Status.DRAFT:
+            raise WorkflowConflict("This report has already been confirmed. Reload the case.")
+        raise WorkflowConflict("This case changed. Reload the case and review the current evidence.")
+
+
 def _require_state(h: Hazard, allowed: set[Status], action: str) -> None:
     """Each action names the states it may start from. The shared transition table alone is not enough: several
     actions lead to the same target state (e.g. confirm/reject/reopen -> OPEN), so the table would let one action
     be used to bypass another's checks (security review, Phase 1b)."""
     if h.status not in allowed:
-        raise WorkflowError(f"Cannot {action} hazard #{h.id}: it is {h.status.value.replace('_', ' ')}")
+        raise WorkflowConflict(
+            f"Cannot {action} hazard #{h.id} while it is {h.status.value.replace('_', ' ')}. Reload the case."
+        )
 
 
 def _check_move(h: Hazard, new: Status) -> None:
@@ -70,6 +113,7 @@ def _move(db: Session, h: Hazard, actor: User, new: Status, kind: str, note: str
     _check_move(h, new)
     old = h.status
     h.status = new
+    h.workflow_revision += 1
     db.add(
         HazardEvent(
             hazard=h,
@@ -170,17 +214,31 @@ def validate_pin(area: Area, x: int | None, y: int | None) -> None:
         raise WorkflowError(f"Choose a point inside {area.name} or clear the pin.")
 
 
-def replay_or_conflict(
-    db: Session, reporter: User, area: Area, key: str | None, x: int | None = None, y: int | None = None
-) -> Hazard | None:
-    """Idempotency (microservices lab): same key + same request -> the existing report; same key + a
-    different request -> refuse, because one key must never mean two different reports."""
+def report_pin(area: Area, equipment_id: str | None, x: int | None, y: int | None) -> tuple[int | None, int | None]:
+    if equipment_id:
+        asset = equipment.all_equipment().get(equipment_id)
+        if asset is None or asset.area_code != area.code:
+            raise WorkflowError("Choose equipment registered in the selected area")
+        if x is None and y is None:
+            x, y = asset.x, asset.y
+    validate_pin(area, x, y)
+    return x, y
+
+
+def replay_or_conflict(db: Session, reporter: User, key: str | None, fingerprint: str) -> Hazard | None:
+    """A replay is identified by the submitted evidence, even after a reporter corrects a case."""
     existing = find_by_idem_key(db, reporter, key)
-    if existing is not None and existing.area_id != area.id:
-        raise IdempotencyConflict("This idempotency key was already used for a report in another area")
-    if existing is not None and (existing.x, existing.y) != (x, y):
-        raise IdempotencyConflict("This idempotency key was already used for a different location")
+    if existing is not None:
+        if existing.intake_fingerprint is None:
+            raise IdempotencyConflict("The original request for this older key cannot be verified. Check your reports.")
+        if existing.intake_fingerprint != fingerprint:
+            raise IdempotencyConflict("This idempotency key was already used for a different report.")
     return existing
+
+
+def _acceptance_suggestion(h: Hazard) -> str | None:
+    """Use the intake offer for instrumented cases and the recorded comparison for legacy cases."""
+    return h.initial_suggestion["code"] if h.initial_suggestion is not None else h.ai_top_code
 
 
 def _ai_note(h: Hazard) -> str:
@@ -188,7 +246,11 @@ def _ai_note(h: Hazard) -> str:
         return f"AI ({h.ai_model}) could not analyse the photo"
     if h.ai_top_code:
         return f"AI ({h.ai_model}) suggested {h.ai_top_code}"
-    return f"AI ({h.ai_model}) found none of the checked items missing"
+    if not h.area.check_codes:
+        return "No PPE suggestion was eligible in the intake area."
+    if h.ai_model == "mock":
+        return "The mock detector found none of the checked items missing in its simulated output."
+    return f"AI ({h.ai_model}) offered no eligible PPE suggestion."
 
 
 @dataclass(frozen=True)
@@ -198,6 +260,28 @@ class DeviceLocation:
     latitude: float
     longitude: float
     accuracy_m: float | None = None
+
+
+def intake_fingerprint(
+    raw_photo: bytes,
+    area_code: str,
+    equipment_id: str | None,
+    x: int | None,
+    y: int | None,
+    device: DeviceLocation | None,
+    observed_at: str | None,
+) -> str:
+    """Versioned request identity before EXIF removal or case correction. Exclude server-generated values."""
+    payload = {
+        "version": 1,
+        "photo_sha256": hashlib.sha256(raw_photo).hexdigest(),
+        "area": area_code,
+        "equipment": equipment_id,
+        "pin": [x, y],
+        "device": asdict(device) if device else None,
+        "observed_at": observed_at,
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def parse_device_location(lat: str, lon: str, accuracy: str = "") -> DeviceLocation | None:
@@ -240,14 +324,9 @@ def create_draft(
     capture: PhotoCapture = PhotoCapture(),
     device: DeviceLocation | None = None,
     equipment_id: str | None = None,
+    intake_fingerprint: str | None = None,
 ) -> Hazard:
-    if equipment_id:
-        asset = equipment.all_equipment().get(equipment_id)
-        if asset is None or asset.area_code != area.code:
-            raise WorkflowError("Choose equipment registered in the selected area")
-        if x is None and y is None:
-            x, y = asset.x, asset.y
-    validate_pin(area, x, y)
+    x, y = report_pin(area, equipment_id, x, y)
     lat, lon, accuracy, source = report_location(capture, device)
     h = Hazard(
         area=area,
@@ -268,6 +347,7 @@ def create_draft(
         location_source=source,
         created_at=at or utcnow(),
         idem_key=idem_key,
+        intake_fingerprint=intake_fingerprint,
     )
     if result is not None:
         # The AI checks the photo against the PPE this area requires; anything else is kept for
@@ -288,6 +368,8 @@ def create_draft(
         )
         top = max((s for s in known if s.code in required), key=lambda s: s.confidence, default=None)
         h.ai_top_code = top.code if top else None
+    if intake_fingerprint is not None:
+        h.initial_suggestion = {"area": area.code, "code": h.ai_top_code}
     db.add(h)
     db.flush()
     _event(
@@ -336,21 +418,13 @@ def confirm(db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime |
         raise WorkflowError("Assess likelihood from 1-5; report counts do not determine it")
     if c.fixed_on_spot and not c.closure_action.strip():
         raise WorkflowError("Describe the action taken when the hazard was fixed on the spot")
-    # The browser may still hold a draft that another transaction just confirmed. Claim the row before
-    # recording a category, routing, sending alerts or capturing a proposal. SQLite also takes a write lock.
-    claimed = db.execute(
-        update(Hazard)
-        .where(Hazard.id == h.id, Hazard.status == Status.DRAFT)
-        .values(status=Status.DRAFT)
-        .execution_options(synchronize_session=False)
-    )
-    if claimed.rowcount != 1:
-        raise WorkflowError("Only a draft report can be confirmed; this one has already been confirmed")
+    _claim_transition(db, h)
     now = at or utcnow()
 
     h.category_code = c.category_code
     h.description = c.description.strip()
-    h.ai_accepted = (c.category_code == h.ai_top_code) if h.ai_top_code else None
+    offer = _acceptance_suggestion(h)
+    h.ai_accepted = c.category_code == offer if offer else None
     h.likelihood = c.likelihood
     h.risk_basis = "human_assessed"
     h.assessment_note = c.assessment_note.strip() or None
@@ -440,6 +514,7 @@ def plan_action(
     due = due or h.due_at
     if due is not None and due <= now:
         raise WorkflowError("The action deadline must be in the future")
+    _claim_transition(db, h)
     h.planned_action, h.action_owner_id, h.action_due_at = planned_action.strip(), owner.id, due
     note = f"{h.planned_action} (owner {owner.name}, due {due:%Y-%m-%d})" if due else h.planned_action
     _move(db, h, actor, Status.PLANNED, "planned", note, at=now)
@@ -470,6 +545,7 @@ def close(
     _check_move(h, Status.PENDING_VERIFICATION)
     if not action.strip():
         raise WorkflowError("Describe the action taken to close the hazard")
+    _claim_transition(db, h)
     suffix = _record_controls(h, control_type, residual_consequence, residual_likelihood)
     _closure_evidence(db, h, photo_path, closure_evidence_note, cause_note, source_action)
     now = at or utcnow()
@@ -505,6 +581,7 @@ def verify(db: Session, h: Hazard, actor: User, note: str = "", at: datetime | N
     if h.risk_basis == "human_assessed" and not note.strip():
         raise WorkflowError("Describe what you checked before verifying the closure")
     now = at or utcnow()
+    _claim_transition(db, h)
     _move(db, h, actor, Status.CLOSED, "verified", note.strip() or "Closure verified", at=now)
     h.verified_at, h.verified_by_id = now, actor.id
     db.flush()
@@ -518,6 +595,7 @@ def reject(db: Session, h: Hazard, actor: User, reason: str, at: datetime | None
         raise PermissionDenied("A supervisor or the reporter, not the person who closed it, must review the closure")
     if not reason.strip():
         raise WorkflowError("Give a reason for rejecting the closure")
+    _claim_transition(db, h)
     _move(db, h, actor, Status.OPEN, "rejected", reason.strip(), at=at)
     _clear_closure(h)
     db.flush()
@@ -532,6 +610,7 @@ def reopen(db: Session, h: Hazard, actor: User, reason: str, at: datetime | None
     if not reason.strip():
         raise WorkflowError("Give a reason for reopening the hazard")
     now = at or utcnow()
+    _claim_transition(db, h)
     _move(db, h, actor, Status.OPEN, "reopened", reason.strip(), at=now)
     _clear_closure(h)
     # A reopened hazard gets a fresh target date from its risk band and starts escalation again.
@@ -691,12 +770,11 @@ def ai_monitoring(db: Session, now: datetime | None = None) -> dict:
     latencies = [h.ai_latency_ms for h in rows if h.ai_latency_ms is not None and not h.ai_error]
     errors = sum(1 for h in rows if h.ai_error)
     judged = [h for h in confirmed if h.ai_accepted is not None]
-    without_suggestion = sum(h.ai_top_code is None for h in confirmed)
+    comparisons = [(_acceptance_suggestion(h), h.category_code) for h in confirmed]
+    without_suggestion = sum(offer is None for offer, _ in comparisons)
     acceptance = (sum(h.ai_accepted for h in judged) / len(judged)) if judged else None
 
-    corrections = Counter(
-        (h.ai_top_code or "no PPE suggestion", h.category_code) for h in confirmed if h.ai_top_code != h.category_code
-    )
+    corrections = Counter((offer or "no PPE suggestion", chosen) for offer, chosen in comparisons if offer != chosen)
     by_model: dict[str, dict] = {}
     for h in rows:
         m = by_model.setdefault(h.ai_model, {"reports": 0, "accepted": 0, "judged": 0, "lat": []})

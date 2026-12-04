@@ -4,7 +4,7 @@
 {% block content %}
 <a href="/dashboard?{{ selected.query(fixed_dates=true) }}#management">← Back to the briefing</a>
 <h1>{{ title }}</h1>
-<p>{{ selected.start.strftime('%d %b %Y') }} – {{ selected.end.strftime('%d %b %Y') }} · {{ selected.area or 'Whole refinery' }} · {{ taxonomy.name(selected.category) if selected.category else 'All hazard types' }}</p>
+<p>{{ selected.start.strftime('%d %b %Y') }} – {{ selected.end.strftime('%d %b %Y') }} · {{ selected.area or 'Whole refinery' }} · {{ taxonomy.name(selected.category) if selected.category else 'All hazard types' }}{% if selected.level %} · {{ selected.level }} initial risk{% endif %}</p>
 <div class="card">
   <h2>{{ rows|length }} supporting {{ 'report' if rows|length == 1 else 'reports' }}</h2>
   {% if rows %}
@@ -13,7 +13,7 @@
       <thead><tr><th scope="col">Report</th><th scope="col">Received (site time)</th><th scope="col">Area</th><th scope="col">Equipment</th><th scope="col">Hazard type</th><th scope="col">Initial risk</th><th scope="col">Status at period end</th></tr></thead>
       <tbody>{% for row in rows %}{% set h = row.hazard %}
         <tr>
-          <td><a href="/hazards/{{ h.id }}">#{{ h.id }}</a></td><td>{{ (h.confirmed_at or h.created_at)|localtime|dt }}</td>
+          <td><a href="/hazards/{{ h.id }}">#{{ h.id }}</a></td><td>{{ operations.received_at(h)|localtime|dt }}</td>
           <td>{{ h.area.name }}</td><td>{{ h.equipment_id or 'Area only' }}</td><td>{{ h.category_code|cat }}</td>
           <td>{{ level(row.level) if row.level else 'Unassessed' }}</td><td>{{ row.state|replace('_', ' ')|capitalize }}</td>
         </tr>

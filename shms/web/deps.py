@@ -6,15 +6,20 @@ import io
 import re
 import uuid
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
+from pydantic import Field
 from sqlalchemy.orm import Session
 
 from ..db import get_session
 from ..models import User
 from ..photo_metadata import PhotoCapture, photo_capture
 from ..settings import get_settings
+
+MAX_RECORD_ID = (1 << 63) - 1
+RecordId = Annotated[int, Field(ge=1, le=MAX_RECORD_ID)]
 
 
 def current_user_optional(request: Request, db: Session = Depends(get_session)) -> User | None:
@@ -44,8 +49,10 @@ def api_user_optional(request: Request, db: Session = Depends(get_session)) -> U
     if scheme.lower() == "bearer" and token:
         return tokens.user_for(db, token.strip())
     raw = request.headers.get("X-User-Id")
-    if get_settings().demo_header_auth and raw and raw.isdigit():
-        return db.get(User, int(raw))
+    if get_settings().demo_header_auth and raw and raw.isascii() and raw.isdigit() and len(raw) <= 19:
+        user_id = int(raw)
+        if 1 <= user_id <= MAX_RECORD_ID:
+            return db.get(User, user_id)
     return None
 
 
@@ -90,6 +97,14 @@ async def save_photo(upload: UploadFile | None, prefix: str = "") -> str | None:
     return name
 
 
+async def store_photo(
+    upload: UploadFile | None, prefix: str = "", *, capture: bool = False
+) -> tuple[str | None, PhotoCapture]:
+    if upload is None or not upload.filename:
+        return None, PhotoCapture()
+    return store_photo_bytes(upload.filename, await read_photo(upload), prefix, capture=capture)
+
+
 async def inspect_capture(upload: UploadFile) -> PhotoCapture:
     """Read bounded metadata for autofill; final submission still validates and re-encodes the image."""
     data = await upload.read(MAX_UPLOAD_BYTES + 1)
@@ -104,20 +119,8 @@ async def inspect_capture(upload: UploadFile) -> PhotoCapture:
         raise _reject(422, "This photo could not be read") from exc
 
 
-async def store_photo(
-    upload: UploadFile | None, prefix: str = "", *, capture: bool = False
-) -> tuple[str | None, PhotoCapture]:
-    """Validate an uploaded image and store a re-encoded JPEG under a generated name.
-
-    * size: at most 30 MB, checked while reading (never more than 30 MB + 1 byte in memory);
-    * type: the content must decode as JPEG, PNG, WebP or HEIC/HEIF;
-    * large photos are downscaled to 2048 px on the longest side (JPEG decoding uses draft mode, so a
-      48 MP photo is never fully decoded); only absurd pixel counts (> 120 MP) are refused;
-    * EXIF orientation is applied, then all metadata is dropped from the stored copy;
-    * name: random prefix + sanitised stem, ".jpg"; no path from the client is used.
-    Returns the stored name and requested capture metadata. Raises PhotoRejected with a plain message."""
-    if upload is None or not upload.filename:
-        return None, PhotoCapture()
+async def read_photo(upload: UploadFile) -> bytes:
+    """Read bounded original bytes for request identity and image decoding."""
     data = await upload.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         raise _reject(
@@ -127,6 +130,21 @@ async def store_photo(
         )
     if not data:
         raise _reject(422, "The photo file is empty. Choose the photo again.")
+    return data
+
+
+def store_photo_bytes(
+    filename: str, data: bytes, prefix: str = "", *, capture: bool = False
+) -> tuple[str, PhotoCapture]:
+    """Validate an uploaded image and store a re-encoded JPEG under a generated name.
+
+    * size: at most 30 MB, checked while reading (never more than 30 MB + 1 byte in memory);
+    * type: the content must decode as JPEG, PNG, WebP or HEIC/HEIF;
+    * large photos are downscaled to 2048 px on the longest side (JPEG decoding uses draft mode, so a
+      48 MP photo is never fully decoded); only absurd pixel counts (> 120 MP) are refused;
+    * EXIF orientation is applied, then all metadata is dropped from the stored copy;
+    * name: random prefix + sanitised stem, ".jpg"; no path from the client is used.
+    Returns the stored name and requested capture metadata. Raises PhotoRejected with a plain message."""
     try:
         with Image.open(io.BytesIO(data)) as im:
             if im.format not in ALLOWED_FORMATS:
@@ -153,15 +171,22 @@ async def store_photo(
                 im = flat
             im = im.convert("RGB")
             im.thumbnail((MAX_SIDE, MAX_SIDE))
-            stem = re.sub(r"[^A-Za-z0-9_-]", "", Path(upload.filename).stem)[:40]
+            stem = re.sub(r"[^A-Za-z0-9_-]", "", Path(filename).stem)[:40]
             name = f"{prefix}{uuid.uuid4().hex[:12]}_{stem}.jpg"
             folder = get_settings().upload_dir
             folder.mkdir(parents=True, exist_ok=True)
-            im.save(folder / name, format="JPEG", quality=90)
+            path = folder / name
+            with path.open("xb") as output:
+                try:
+                    im.save(output, format="JPEG", quality=90)
+                    output.flush()
+                except BaseException:
+                    path.unlink(missing_ok=True)
+                    raise
     except Image.DecompressionBombError as exc:
         raise _reject(422, "This image is too large to process (over 120 megapixels). Upload a normal photo.") from exc
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as exc:
-        heic = Path(upload.filename).suffix.lower() in (".heic", ".heif")
+        heic = Path(filename).suffix.lower() in (".heic", ".heif")
         hint = " HEIC photos need the pillow-heif package on the server." if heic and not HEIF_SUPPORT else ""
         raise _reject(
             422, "This file could not be read as a photo. Upload a JPEG, HEIC, PNG or WebP photo." + hint

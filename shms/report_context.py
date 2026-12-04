@@ -13,6 +13,15 @@ from .models import Area, Hazard, Role, Status, User
 from .settings import get_settings
 
 
+def observation_time(value: str | None) -> str | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value).isoformat(timespec="seconds")
+    except ValueError as exc:
+        raise services.WorkflowError("Enter a valid observation date and time") from exc
+
+
 def update_draft(
     db: Session,
     h: Hazard,
@@ -34,12 +43,7 @@ def update_draft(
     asset = equipment.all_equipment().get(equipment_id) if equipment_id else None
     if equipment_id and (asset is None or asset.area_code != area.code):
         raise services.WorkflowError("The selected equipment belongs to a different area")
-    when = None
-    if observed_at:
-        try:
-            when = datetime.fromisoformat(observed_at).isoformat(timespec="seconds")
-        except ValueError as exc:
-            raise services.WorkflowError("Enter a valid observation date and time") from exc
+    when = observation_time(observed_at)
     location = None
     if latitude is not None or longitude is not None:
         location = services.parse_device_location(latitude or "", longitude or "", "")

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import original_suggestion %}
 {% block title %}Photo feedback{% endblock %}
 {% block head %}
 <style>
@@ -27,7 +28,7 @@
   {% if can_review %}<a class="btn secondary" href="/monitoring/photo-feedback/export">Export approved samples (.zip)</a>{% endif %}
 </div>
 <h1>Photo feedback</h1>
-<p>Review proposed labels for individual photo categories. The private export contains approved Yes and No labels.</p>
+<p>The private export includes approved Yes and No labels. Opposing approvals for the same photo and question are held for a supervisor to review.</p>
 <form class="panel feedback-filters" aria-label="Filter photo feedback" action="/monitoring/photo-feedback" method="get">
   <div><label for="feedback-status">Review status</label><select id="feedback-status" name="status"><option value="">All statuses</option>
     {% for s in statuses %}<option value="{{ s }}" {% if s == filters.status %}selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}
@@ -38,7 +39,8 @@
   <div><label for="feedback-area">Area</label><select id="feedback-area" name="area"><option value="">All areas</option>
     {% for a in areas %}<option value="{{ a.code }}" {% if a.code == filters.area %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
   </select></div>
-  <div><button class="btn secondary">Apply filters</button> {% if filters.status or filters.category or filters.area %}<a href="/monitoring/photo-feedback">Clear</a>{% endif %}</div>
+  <label><input type="checkbox" name="conflicts" value="true" {% if filters.conflicts %}checked{% endif %}> Conflicting labels only</label>
+  <div><button class="btn secondary">Apply filters</button> {% if filters.status or filters.category or filters.area or filters.conflicts %}<a href="/monitoring/photo-feedback">Clear</a>{% endif %}</div>
 </form>
 <p class="feedback-totals" aria-label="Status totals for the selected area and category">
   {% for s in statuses %}<span><strong>{{ counts.get(s,0) }}</strong> {{ s }}</span>{% endfor %}
@@ -49,6 +51,7 @@
   {% set source = latest.provenance if latest else s.provenance %}
   <article class="panel feedback-card" id="label-{{ s.id }}">
     <h2>{{ s.category|cat }} · {{ s.status|capitalize }}</h2>
+    {% if (s.image_sha256, s.category) in conflict_pairs %}<p role="note"><strong>Conflicting approvals.</strong> This photo and question are excluded from training labels. Compare the cases and revise the relevant decision with a reason.</p>{% endif %}
     <p class="feedback-meta small"><a href="/hazards/{{ h.id }}">Case #{{ h.id }}</a> · {{ h.area.name }} ·
       {% if h.equipment_id %}<a href="/equipment/{{ h.equipment_id }}">{{ h.equipment_id }}</a>{% else %}Area-level report{% endif %}
       · Reported {{ h.created_at|localtime|dt }} site time
@@ -67,7 +70,8 @@
     <details><summary>Original model output and proposal</summary>
       <dl class="feedback-facts">
         <div><dt>Model version</dt><dd>{{ check.version or 'Unknown' }}</dd></div>
-        <div><dt>Original top PPE suggestion</dt><dd>{{ h.ai_top_code|cat if h.ai_top_code else 'No top PPE suggestion recorded' }}</dd></div>
+        <div><dt>Original top PPE suggestion</dt><dd>{{ original_suggestion(h.initial_suggestion) }}</dd></div>
+        <div><dt>Eligible suggestion for current area</dt><dd>{{ h.ai_top_code|cat if h.ai_top_code else 'None' }}</dd></div>
         <div><dt>Proposal recorded</dt><dd>{{ s.proposed_at|localtime|dt }} site time · {{ s.proposer.name }}</dd></div>
         <div><dt>Report context</dt><dd>{{ s.source_context|replace('_',' ')|capitalize }}</dd></div>
         <div><dt>Proposal source</dt><dd>{{ 'Case confirmation' if s.proposal_source == 'case_confirmation' else 'Explicit photo label' }}</dd></div>

@@ -12,7 +12,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import heatmap, taxonomy
+from . import heatmap, operations, reporting, taxonomy
 from .models import Area, Hazard, Status, utcnow
 
 WINDOWS = (30, 90, 180, 365, 0)
@@ -26,8 +26,9 @@ BASIS = {
     "score first.",
     "overdue": "Open or planned hazards past their target close date, any report date, per area; the oldest is the "
     "longest time past its target.",
-    "trend": "Confirmed reports per calendar month for the last six months (current month to date), per area, any "
-    "status.",
+    "trend": "Confirmations by site-local month, including the current month to date. The trend covers six months and "
+    "all statuses within the selected area, hazard type and initial risk band. Older confirmed records without a "
+    "confirmation timestamp use their creation time. A dated receipt is counted even if its historical status is unknown.",
     "common": "Hazard type with the most confirmed reports per area in the selected window and status (ties: "
     "alphabetical).",
 }
@@ -37,8 +38,8 @@ BASIS = {
 class Analysis:
     filters: heatmap.Filters
     areas: list[Area]
-    categories: list[str]
-    matrix: dict[tuple[str, str], dict]
+    categories: list[str | None]
+    matrix: dict[tuple[str, str | None], dict]
     area_totals: dict[str, dict]
     top: list[Hazard]
     overdue: dict[str, dict]
@@ -49,23 +50,19 @@ class Analysis:
     now: datetime
 
 
-def _months(now: datetime) -> list[tuple[int, int]]:
-    y, m = now.year, now.month
-    out = []
-    for _ in range(TREND_MONTHS):
-        out.append((y, m))
-        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
-    return out[::-1]
-
-
 def compute(db: Session, f: heatmap.Filters, now: datetime | None = None) -> Analysis:
     now = now or utcnow()
-    areas = list(db.scalars(select(Area).order_by(Area.name)))
+    area_query = select(Area).order_by(Area.name)
+    if f.area:
+        area_query = area_query.where(Area.code == f.area)
+    areas = list(db.scalars(area_query))
     by_id = {a.id: a for a in areas}
-    confirmed = [h for h in db.scalars(select(Hazard).where(Hazard.status != Status.DRAFT))]
+    confirmed = [
+        h for h in db.scalars(reporting.confirmed_query(f.area, f.category, f.level)) if reporting.received_at(h) <= now
+    ]
     pool = [h for h in confirmed if heatmap.matches(h, f, now)]
 
-    matrix: dict[tuple[str, str], dict] = defaultdict(lambda: {"count": 0, "risk": 0, "active": 0})
+    matrix: dict[tuple[str, str | None], dict] = defaultdict(lambda: {"count": 0, "risk": 0, "active": 0})
     totals: dict[str, dict] = {a.code: {"count": 0, "risk": 0} for a in areas}
     for h in pool:
         code = by_id[h.area_id].code
@@ -76,7 +73,9 @@ def compute(db: Session, f: heatmap.Filters, now: datetime | None = None) -> Ana
         totals[code]["count"] += 1
         totals[code]["risk"] += h.risk_score or 0
     used = {c for _, c in matrix}
-    categories = [c for c in taxonomy.categories() if c in used]
+    known = taxonomy.categories()
+    categories = [c for c in known if c in used]
+    categories.extend(sorted(used.difference(known), key=lambda c: c or ""))
 
     top = sorted(
         (h for h in confirmed if h.status in ACTIVE and h.risk_level in heatmap.HIGH_LEVELS),
@@ -92,19 +91,20 @@ def compute(db: Session, f: heatmap.Filters, now: datetime | None = None) -> Ana
             row["high"] += h.risk_level in heatmap.HIGH_LEVELS
             row["oldest_days"] = max(row["oldest_days"], (now - h.due_at).days)
 
-    months = _months(now)
+    current_month = operations.bucket(now, "month")
+    months = [operations.shift_month(current_month, i) for i in range(1 - TREND_MONTHS, 1)]
     trend = {a.code: [0] * TREND_MONTHS for a in areas}
     for h in confirmed:
-        key = (h.created_at.year, h.created_at.month)
+        key = operations.bucket(reporting.received_at(h), "month")
         if key in months:
             trend[by_id[h.area_id].code][months.index(key)] += 1
 
     common: dict[str, tuple[str, int] | None] = {}
     for a in areas:
-        counts = Counter(h.category_code for h in pool if h.area_id == a.id)
+        counts = Counter(h.category_code for h in pool if h.area_id == a.id and h.category_code)
         common[a.code] = min(counts.items(), key=lambda kv: (-kv[1], kv[0])) if counts else None
 
-    labels = [datetime(y, m, 1).strftime("%b %Y") for y, m in months]
+    labels = [m.strftime("%b %Y") for m in months]
     return Analysis(f, areas, categories, dict(matrix), totals, top, overdue, labels, trend, common, len(pool), now)
 
 
@@ -123,7 +123,7 @@ def csv_text(a: Analysis) -> str:
                         area.code,
                         area.name,
                         cat,
-                        taxonomy.get(cat).name,
+                        taxonomy.name(cat),
                         cell["count"],
                         cell["risk"],
                         cell["active"],

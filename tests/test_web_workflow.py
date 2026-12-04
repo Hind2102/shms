@@ -43,10 +43,23 @@ def test_api_reject_then_reopen_after_verify(client):
     hid = _pending(client)
     r = client.post(f"/api/hazards/{hid}/reject", headers=h(SUPERVISOR), json={"reason": "No photo of the fix"})
     assert r.status_code == 200 and r.json()["status"] == "open"
-    client.post(f"/api/hazards/{hid}/close", headers=h(OWNER_DIG), json={"action": "Fixed, photo attached", **CLOSE})
-    r = client.post(f"/api/hazards/{hid}/verify", headers=h(REPORTER), json={"note": "Confirmed"})
+    closure = {"action": "Fixed, photo attached", **CLOSE}
+    assert client.post(f"/api/hazards/{hid}/close", headers=h(OWNER_DIG), json=closure).status_code == 409
+    revision = client.get(f"/api/hazards/{hid}", headers=h(OWNER_DIG)).json()["workflow_revision"]
+    closed = client.post(
+        f"/api/hazards/{hid}/close", headers=h(OWNER_DIG), json={**closure, "workflow_revision": revision}
+    )
+    r = client.post(
+        f"/api/hazards/{hid}/verify",
+        headers=h(REPORTER),
+        json={"note": "Confirmed", "workflow_revision": closed.json()["workflow_revision"]},
+    )
     assert r.json()["status"] == "closed"
-    r = client.post(f"/api/hazards/{hid}/reopen", headers=h(SUPERVISOR), json={"reason": "Recurred"})
+    r = client.post(
+        f"/api/hazards/{hid}/reopen",
+        headers=h(SUPERVISOR),
+        json={"reason": "Recurred", "workflow_revision": r.json()["workflow_revision"]},
+    )
     assert r.status_code == 200 and r.json()["status"] == "open"
     moves = [(e["kind"], e["from_status"], e["to_status"]) for e in r.json()["events"] if e["to_status"]]
     assert moves[-1] == ("reopened", "closed", "open")

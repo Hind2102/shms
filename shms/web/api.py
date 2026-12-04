@@ -14,12 +14,16 @@ from ..db import get_session
 from ..detection import get_detector  # noqa: F401 - the detector seam tests patch (pages.run_detector is used)
 from ..models import Area, Hazard, Status, User
 from ..settings import get_settings
-from .deps import current_user, photo_file, save_photo, store_photo
+from .deps import RecordId, current_user, photo_file, save_photo
 
 router = APIRouter(prefix="/api", tags=["api"])
 
 
-class ConfirmIn(BaseModel):
+class TransitionIn(BaseModel):
+    workflow_revision: int | None = Field(default=None, ge=0)
+
+
+class ConfirmIn(TransitionIn):
     category_code: str
     consequence: int = Field(ge=1, le=5)
     likelihood: int = Field(ge=1, le=5)
@@ -36,7 +40,7 @@ class ConfirmIn(BaseModel):
     closure_evidence_note: str = ""
 
 
-class CloseIn(BaseModel):
+class CloseIn(TransitionIn):
     action: str
     control_type: str | None = None  # elimination | substitution | engineering | procedural | ppe (required)
     residual_consequence: int | None = None  # 1-5 after the control (required)
@@ -46,17 +50,17 @@ class CloseIn(BaseModel):
     closure_evidence_note: str = ""
 
 
-class PlanIn(BaseModel):
+class PlanIn(TransitionIn):
     action: str
-    owner_id: int | None = None
+    owner_id: RecordId | None = None
     due: datetime | None = None
 
 
-class NoteIn(BaseModel):
+class NoteIn(TransitionIn):
     note: str = ""
 
 
-class ReasonIn(BaseModel):
+class ReasonIn(TransitionIn):
     reason: str
 
 
@@ -69,6 +73,7 @@ def hazard_out(h: Hazard) -> dict:
     return {
         "id": h.id,
         "status": h.status.value,
+        "workflow_revision": h.workflow_revision,
         "area": h.area.code,
         "equipment_id": h.equipment_id,
         "observed_at": h.observed_at,
@@ -96,6 +101,7 @@ def hazard_out(h: Hazard) -> dict:
         "category_code": h.category_code,
         "ai_model": h.ai_model,
         "ai_top_code": h.ai_top_code,
+        "initial_suggestion": h.initial_suggestion,
         "ai_latency_ms": h.ai_latency_ms,
         "ai_suggestions": suggestions,
         "ai_accepted": h.ai_accepted,
@@ -133,10 +139,16 @@ def hazard_out(h: Hazard) -> dict:
     }
 
 
-def _get(db: Session, hazard_id: int, user: User | None = None) -> Hazard:
+def _get(db: Session, hazard_id: RecordId, user: User | None = None) -> Hazard:
     h = db.get(Hazard, hazard_id)
     if h is None or (user is not None and not policy.can_view(user, h)):
         raise HTTPException(404, "Hazard not found")
+    return h
+
+
+def _transition_case(db: Session, hazard_id: int, user: User, body: TransitionIn) -> Hazard:
+    h = _get(db, hazard_id, user)
+    services.check_request_revision(h, body.workflow_revision)
     return h
 
 
@@ -180,65 +192,37 @@ async def create_hazard(
     area = db.scalar(select(Area).where(Area.code == area_code))
     if area is None:
         raise HTTPException(422, f"Unknown area {area_code}")
-    if equipment_id:
-        from .. import equipment
+    from .pages import submit_report
 
-        asset = equipment.all_equipment().get(equipment_id)
-        if asset is None or asset.area_code != area.code:
-            raise HTTPException(422, "Choose equipment registered in the selected area")
-        if x is None and y is None:
-            x, y = asset.x, asset.y
-    services.validate_pin(area, x, y)
     device = services.parse_device_location(device_lat, device_lon, device_accuracy)
     try:
-        existing = services.replay_or_conflict(db, user, area, idempotency_key, x, y)
+        case, replayed = await submit_report(db, user, area, photo, idempotency_key or None, x, y, equipment_id, device)
     except services.IdempotencyConflict as exc:
         raise HTTPException(409, str(exc)) from exc
-    if existing is not None:
+    if replayed:
         response.status_code = 200
-        return {**hazard_out(existing), "replayed": True}
-    name, capture = await store_photo(photo, capture=True)
-    if name is None:
-        raise HTTPException(422, "A photo is required")
-    from .pages import _experimental, run_detector
-
-    h = services.create_draft(
-        db,
-        user,
-        area,
-        name,
-        run_detector(photo_file(name)),
-        idem_key=idempotency_key,
-        x=x,
-        y=y,
-        experimental=_experimental(photo_file(name)),
-        capture=capture,
-        device=device,
-        equipment_id=equipment_id or None,
-    )
-    db.commit()
-    return {**hazard_out(h), "replayed": False}
+    return {**hazard_out(case), "replayed": replayed}
 
 
 @router.post("/hazards/{hazard_id}/confirm")
 def confirm_hazard(
-    hazard_id: int, body: ConfirmIn, user: User = Depends(current_user), db: Session = Depends(get_session)
+    hazard_id: RecordId, body: ConfirmIn, user: User = Depends(current_user), db: Session = Depends(get_session)
 ) -> dict:
-    h = _get(db, hazard_id, user)
+    h = _transition_case(db, hazard_id, user, body)
     if h.status != Status.DRAFT:  # same rule as services.confirm, refused before any work (security review)
         raise HTTPException(422, "Only a draft report can be confirmed; this one has already been confirmed")
-    h = services.confirm(db, h, user, services.Confirmation(**body.model_dump()))
+    h = services.confirm(db, h, user, services.Confirmation(**body.model_dump(exclude={"workflow_revision"})))
     db.commit()
     return hazard_out(h)
 
 
 @router.post("/hazards/{hazard_id}/close")
 def close_hazard(
-    hazard_id: int, body: CloseIn, user: User = Depends(current_user), db: Session = Depends(get_session)
+    hazard_id: RecordId, body: CloseIn, user: User = Depends(current_user), db: Session = Depends(get_session)
 ) -> dict:
     h = services.close(
         db,
-        _get(db, hazard_id, user),
+        _transition_case(db, hazard_id, user, body),
         user,
         body.action,
         control_type=body.control_type,
@@ -254,37 +238,39 @@ def close_hazard(
 
 @router.post("/hazards/{hazard_id}/plan")
 def plan_hazard(
-    hazard_id: int, body: PlanIn, user: User = Depends(current_user), db: Session = Depends(get_session)
+    hazard_id: RecordId, body: PlanIn, user: User = Depends(current_user), db: Session = Depends(get_session)
 ) -> dict:
     due = body.due.replace(tzinfo=None) if body.due else None
-    h = services.plan_action(db, _get(db, hazard_id, user), user, body.action, owner_id=body.owner_id, due=due)
+    h = services.plan_action(
+        db, _transition_case(db, hazard_id, user, body), user, body.action, owner_id=body.owner_id, due=due
+    )
     db.commit()
     return hazard_out(h)
 
 
 @router.post("/hazards/{hazard_id}/verify")
 def verify_hazard(
-    hazard_id: int, body: NoteIn, user: User = Depends(current_user), db: Session = Depends(get_session)
+    hazard_id: RecordId, body: NoteIn, user: User = Depends(current_user), db: Session = Depends(get_session)
 ) -> dict:
-    h = services.verify(db, _get(db, hazard_id, user), user, body.note)
+    h = services.verify(db, _transition_case(db, hazard_id, user, body), user, body.note)
     db.commit()
     return hazard_out(h)
 
 
 @router.post("/hazards/{hazard_id}/reject")
 def reject_hazard(
-    hazard_id: int, body: ReasonIn, user: User = Depends(current_user), db: Session = Depends(get_session)
+    hazard_id: RecordId, body: ReasonIn, user: User = Depends(current_user), db: Session = Depends(get_session)
 ) -> dict:
-    h = services.reject(db, _get(db, hazard_id, user), user, body.reason)
+    h = services.reject(db, _transition_case(db, hazard_id, user, body), user, body.reason)
     db.commit()
     return hazard_out(h)
 
 
 @router.post("/hazards/{hazard_id}/reopen")
 def reopen_hazard(
-    hazard_id: int, body: ReasonIn, user: User = Depends(current_user), db: Session = Depends(get_session)
+    hazard_id: RecordId, body: ReasonIn, user: User = Depends(current_user), db: Session = Depends(get_session)
 ) -> dict:
-    h = services.reopen(db, _get(db, hazard_id, user), user, body.reason)
+    h = services.reopen(db, _transition_case(db, hazard_id, user, body), user, body.reason)
     db.commit()
     return hazard_out(h)
 
@@ -305,7 +291,7 @@ def list_hazards(
 
 
 @router.get("/hazards/{hazard_id}")
-def get_hazard(hazard_id: int, db: Session = Depends(get_session), user: User = Depends(current_user)) -> dict:
+def get_hazard(hazard_id: RecordId, db: Session = Depends(get_session), user: User = Depends(current_user)) -> dict:
     return hazard_out(_get(db, hazard_id, user))
 
 

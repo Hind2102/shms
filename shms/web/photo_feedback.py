@@ -7,7 +7,7 @@ from contextlib import contextmanager
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
-from sqlalchemy import func, select
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session, contains_eager, joinedload, selectinload
 from starlette.background import BackgroundTask
 
@@ -18,6 +18,7 @@ from ..db import get_session
 from ..feedback_export import approved_archive
 from ..models import Area, Hazard, PhotoFeedback, PhotoFeedbackDecision, Role, Status, User
 from ..settings import get_settings
+from .deps import MAX_RECORD_ID, RecordId
 from .pages import csrf_protect, page_user, render
 
 router = APIRouter(include_in_schema=False, dependencies=[Depends(csrf_protect)])
@@ -43,7 +44,7 @@ def _supervisor(user: User = Depends(_monitor)) -> User:
     return user
 
 
-def _own_report(hazard_id: int, user: User = Depends(page_user), db: Session = Depends(get_session)) -> Hazard:
+def _own_report(hazard_id: RecordId, user: User = Depends(page_user), db: Session = Depends(get_session)) -> Hazard:
     if _read_only_mode() or user.role == Role.MANAGER:
         raise HTTPException(403, "Photo label proposals require a signed-in reporter in the private workspace.")
     hazard = db.get(Hazard, hazard_id)
@@ -106,6 +107,7 @@ def queue(
     status: str = "",
     category: str = "",
     area: str = "",
+    conflicts: bool = False,
     page: int = Query(1, ge=1),
     user: User = Depends(_monitor),
     db: Session = Depends(get_session),
@@ -117,6 +119,9 @@ def queue(
         query = query.where(Area.code == area)
     if category:
         query = query.where(PhotoFeedback.category == category)
+    pair = tuple_(PhotoFeedback.image_sha256, PhotoFeedback.category)
+    if conflicts:
+        query = query.where(pair.in_(feedback.conflicting_labels()))
     counts = dict(
         db.execute(query.with_only_columns(PhotoFeedback.status, func.count()).group_by(PhotoFeedback.status)).all()
     )
@@ -134,7 +139,9 @@ def queue(
         .order_by(PhotoFeedback.proposed_at.desc(), PhotoFeedback.id.desc())
         .limit(PAGE_SIZE)
         .offset((page - 1) * PAGE_SIZE)
-    )
+    ).all()
+    page_pairs = [(s.image_sha256, s.category) for s in samples]
+    conflict_pairs = set(db.execute(feedback.conflicting_labels().where(pair.in_(page_pairs))))
     response = render(
         request,
         "photo_feedback.html",
@@ -150,14 +157,15 @@ def queue(
         labels=feedback.LABELS,
         provenances=feedback.PROVENANCES,
         statuses=STATUSES,
-        filters={"status": status, "category": category, "area": area},
+        filters={"status": status, "category": category, "area": area, "conflicts": conflicts},
+        conflict_pairs=conflict_pairs,
         can_review=user.role == Role.SUPERVISOR and not _read_only_mode(),
     )
     response.headers["Cache-Control"] = "no-store"
     return response
 
 
-def _sample(db: Session, sample_id: int) -> PhotoFeedback:
+def _sample(db: Session, sample_id: RecordId) -> PhotoFeedback:
     sample = db.get(PhotoFeedback, sample_id)
     if sample is None or sample.hazard.status == Status.DRAFT:
         raise HTTPException(404, "Photo label not found.")
@@ -165,7 +173,7 @@ def _sample(db: Session, sample_id: int) -> PhotoFeedback:
 
 
 @router.get(QUEUE + "/{sample_id}/photo", dependencies=[Depends(_monitor)])
-def original_photo(sample_id: int, db: Session = Depends(get_session)) -> Response:
+def original_photo(sample_id: RecordId, db: Session = Depends(get_session)) -> Response:
     sample = _sample(db, sample_id)
     try:
         data = feedback.verified_photo(sample)
@@ -177,8 +185,8 @@ def original_photo(sample_id: int, db: Session = Depends(get_session)) -> Respon
 @router.post(QUEUE + "/{sample_id}/review")
 def review(
     request: Request,
-    sample_id: int,
-    revision: int = Form(..., ge=0),
+    sample_id: RecordId,
+    revision: int = Form(..., ge=0, lt=MAX_RECORD_ID),
     status: str = Form(...),
     label: str = Form(""),
     notes: str = Form("", max_length=2000),

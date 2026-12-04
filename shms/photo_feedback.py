@@ -10,13 +10,13 @@ from datetime import datetime
 from pathlib import Path
 
 from PIL import Image
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .models import Hazard, PhotoFeedback, PhotoFeedbackDecision, Role, Status, User, utcnow
 from .settings import get_settings
-from .web.deps import MAX_SIDE, MAX_UPLOAD_BYTES, PHOTO_NAME
+from .web.deps import MAX_RECORD_ID, MAX_SIDE, MAX_UPLOAD_BYTES, PHOTO_NAME
 
 CATEGORIES = ("no_hard_hat", "no_eye_protection", "no_gloves", "floor_liquid", "walkway_obstruction")
 LABELS = ("yes", "no", "uncertain", "not_assessable")
@@ -29,6 +29,18 @@ class FeedbackError(ValueError):
 
 class FeedbackConflict(FeedbackError):
     """A proposal already exists or another reviewer saved a decision first."""
+
+
+def conflicting_labels():
+    """Exact photo/question pairs with opposing current approved binary decisions."""
+    d = PhotoFeedbackDecision
+    return (
+        select(PhotoFeedback.image_sha256, PhotoFeedback.category)
+        .join(d, (d.feedback_id == PhotoFeedback.id) & (d.revision == PhotoFeedback.revision))
+        .where(PhotoFeedback.status == "approved", d.status == "approved", d.label.in_(("yes", "no")))
+        .group_by(PhotoFeedback.image_sha256, PhotoFeedback.category)
+        .having(func.count(func.distinct(d.label)) > 1)
+    )
 
 
 def read_feedback_photo(photo_path: str | None, *, upload_dir: Path | None = None) -> bytes:
@@ -158,8 +170,10 @@ def review_label(
     _require_private_workspace()
     if actor.role != Role.SUPERVISOR or actor.id in (sample.proposer_id, sample.hazard.reporter_id):
         raise PermissionError("A safety supervisor other than the reporter and proposer must review the label.")
-    if type(revision) is not int or revision < 0:
+    if type(revision) is not int or not 0 <= revision < MAX_RECORD_ID:
         raise FeedbackError("A valid review revision is required.")
+    if revision != sample.revision:
+        raise FeedbackConflict("This feedback was updated. Reload the review before deciding.")
     if status == "approved":
         if label not in LABELS:
             raise FeedbackError("Choose the reviewed label to approve.")

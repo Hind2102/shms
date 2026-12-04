@@ -11,6 +11,7 @@ import enum
 from datetime import UTC, datetime
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -38,7 +39,7 @@ class Role(str, enum.Enum):
     REPORTER = "reporter"  # field operator, contractor or visitor
     AREA_OWNER = "area_owner"  # accountable for closing hazards in their areas
     SUPERVISOR = "supervisor"  # safety supervisor: alerted on High/Extreme or consequence >= 4; acts on any
-    MANAGER = "manager"  # read-only site-wide view
+    MANAGER = "manager"  # reports hazards and reads site-wide management views
 
 
 class Status(str, enum.Enum):
@@ -143,6 +144,9 @@ class Hazard(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     # Idempotency key sent by the client: a double-tap or retry on poor site Wi-Fi returns the same report.
     idem_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    intake_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # NULL means no intake evidence exists. A recorded code of None means no preselection.
+    initial_suggestion: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     area_id: Mapped[int] = mapped_column(ForeignKey("areas.id"))
     equipment_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     observed_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
@@ -152,6 +156,7 @@ class Hazard(Base):
     y: Mapped[int | None] = mapped_column(Integer, nullable=True)
     reporter_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     status: Mapped[Status] = mapped_column(Enum(Status), default=Status.DRAFT)
+    workflow_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
@@ -226,6 +231,13 @@ class Hazard(Base):
     photo_feedback: Mapped[list[PhotoFeedback]] = relationship(
         back_populates="hazard", order_by="PhotoFeedback.category"
     )
+
+
+@event.listens_for(Hazard, "before_update")
+def _keep_intake_evidence(_mapper, _connection, hazard: Hazard) -> None:
+    attrs = inspect(hazard).attrs
+    if attrs.intake_fingerprint.history.has_changes() or attrs.initial_suggestion.history.has_changes():
+        raise ValueError("Original intake evidence cannot be changed.")
 
 
 class PhotoFeedback(Base):

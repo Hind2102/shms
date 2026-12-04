@@ -2,7 +2,7 @@
 .operations-page main{max-width:none!important}
 .ops-heading,.ops-section-head,.ops-heading-actions,.ops-map-tools{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .ops-heading{margin:0 0 20px}.ops-heading h1{margin:0 0 6px}.ops-heading p{margin:0;color:var(--muted)}
-.ops-heading-actions{flex-shrink:0}.ops-filters{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 1.2fr 1.4fr auto;gap:10px;align-items:end;background:#fff;border:1px solid var(--line);padding:16px;border-radius:8px}
+.ops-heading-actions{flex-shrink:0}.ops-filters{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 1.2fr 1.4fr 1fr auto;gap:10px;align-items:end;background:#fff;border:1px solid var(--line);padding:16px;border-radius:8px}
 .workspace .ops-filters label{margin:0;font-size:.78rem}.workspace .ops-filters select,.workspace .ops-filters input{font-size:.83rem;min-height:42px;padding:10px;margin-top:5px}.workspace .ops-filters select{padding-right:28px}.workspace .ops-filters .btn{min-height:42px;white-space:nowrap}
 .ops-period-note{display:flex;justify-content:space-between;gap:14px;font-size:.8rem;color:var(--muted);padding:12px 2px}.ops-notice{background:#fff5dc;border:1px solid #e9d7a2;padding:10px 16px;border-radius:6px}
 .workspace .ops-map-card{padding:0;overflow:hidden}.ops-section-head{padding:20px 22px;border-bottom:1px solid var(--line)}.ops-section-head h2{margin:0}.ops-section-head .eyebrow{margin-bottom:3px}.workspace .ops-map-tools select{font-size:.8rem;min-height:40px;max-width:260px;padding:10px 30px 10px 12px}.ops-map-tools .btn{min-height:40px;white-space:nowrap}
@@ -114,6 +114,11 @@
   .home-work-grid { grid-template-columns:minmax(220px,.83fr) minmax(0,1.45fr); }
 }
 @media (max-width:780px) {
+  .ops-map-stage { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
+  .ops-map-stage svg { grid-column:1 / -1; }
+  .ops-map-stage .map-breadcrumb, .ops-map-stage .ops-zoom { position:static; margin:0 8px 8px; }
+  .ops-map-stage .map-breadcrumb { justify-self:start; }
+  .ops-map-stage .ops-zoom { justify-self:end; }
   .home-work-grid { grid-template-columns:1fr; }
   .manager-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .role-summary { gap:8px; }

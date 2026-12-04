@@ -4,7 +4,7 @@
 <h1>AI monitoring – last {{ m.window_days }} days</h1>
 {% if user.role in (Role.SUPERVISOR, Role.MANAGER) %}<p><a class="btn secondary" href="/monitoring/photo-feedback">Photo feedback</a></p>{% endif %}
 <p class="muted small" style="max-width:900px">Model quality was measured offline on the labelled SH17 test set (precision / recall).
-This page watches the model <em>in use</em>: speed, failures, and how often reporters keep or correct its suggestion.
+This page tracks speed, failures and reporter acceptance. For new reports, acceptance compares the confirmed category with the top PPE suggestion offered at intake. Reports with no offer are excluded from the rate. Earlier records retain their stored comparisons.
 A falling acceptance rate is an early warning of drift – new cameras, lighting or PPE types – and the trigger to re-evaluate.</p>
 
 <div class="grid kpis">
