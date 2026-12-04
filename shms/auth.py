@@ -70,17 +70,27 @@ def check_password(password: str, stored: str | None) -> bool:
 # ---------------------------------------------------------------- sessions
 
 
+def _session_mac(body: str) -> str:
+    # Isolate password-free previews and public demo accounts even when deployments share a secret.
+    settings = get_settings()
+    if settings.review_mode:
+        return _sign("review-session:" + body)
+    if settings.demo_mode:
+        return _sign("demo-session:" + body)
+    return _sign("private-session:" + body)
+
+
 def sign_session(user_id: int, issued: int | None = None) -> str:
     issued = int(time.time()) if issued is None else issued
     body = f"{user_id}.{issued}"
-    return f"{body}.{_sign('session:' + body)}"
+    return f"{body}.{_session_mac(body)}"
 
 
 def read_session(cookie: str | None) -> int | None:
     """The user id in a valid, unexpired session cookie, else None."""
     try:
         uid, issued, mac = (cookie or "").split(".")
-        if not hmac.compare_digest(mac, _sign(f"session:{uid}.{issued}")):
+        if not hmac.compare_digest(mac, _session_mac(f"{uid}.{issued}")):
             return None
         if time.time() - int(issued) > SESSION_SECONDS:
             return None

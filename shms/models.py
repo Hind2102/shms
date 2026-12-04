@@ -22,6 +22,8 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    event,
+    inspect,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -172,6 +174,7 @@ class Hazard(Base):
     ai_latency_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     ai_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     ai_accepted: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    feedback_execution: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Confirmed classification and risk
     category_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
@@ -220,6 +223,92 @@ class Hazard(Base):
     events: Mapped[list[HazardEvent]] = relationship(
         back_populates="hazard", order_by="HazardEvent.at", cascade="all, delete-orphan"
     )
+    photo_feedback: Mapped[list[PhotoFeedback]] = relationship(
+        back_populates="hazard", order_by="PhotoFeedback.category"
+    )
+
+
+class PhotoFeedback(Base):
+    """An operator's original answer to one visual question about one report photo."""
+
+    __tablename__ = "photo_feedback"
+    __table_args__ = (
+        UniqueConstraint("hazard_id", "category", name="uq_feedback_report_category"),
+        CheckConstraint(
+            "category IN ('no_hard_hat','no_eye_protection','no_gloves','floor_liquid','walkway_obstruction')",
+            name="ck_feedback_category",
+        ),
+        CheckConstraint("proposed_label IN ('yes','no','uncertain','not_assessable')", name="ck_feedback_proposal"),
+        CheckConstraint("provenance IN ('real','synthetic','unknown')", name="ck_feedback_provenance"),
+        CheckConstraint(
+            "(status = 'pending' AND revision = 0) OR (status IN ('approved','rejected') AND revision > 0)",
+            name="ck_feedback_status_revision",
+        ),
+        Index("ix_feedback_status", "status"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    hazard_id: Mapped[int] = mapped_column(ForeignKey("hazards.id"))
+    category: Mapped[str] = mapped_column(String(40))
+    proposed_label: Mapped[str] = mapped_column(String(20))
+    proposal_source: Mapped[str] = mapped_column(String(20))
+    proposer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    proposed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    photo_path: Mapped[str] = mapped_column(String(300))
+    image_sha256: Mapped[str] = mapped_column(String(64))
+    provenance: Mapped[str] = mapped_column(String(16))
+    source_context: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(12), default="pending")
+    revision: Mapped[int] = mapped_column(Integer, default=0)
+
+    hazard: Mapped[Hazard] = relationship(back_populates="photo_feedback")
+    proposer: Mapped[User] = relationship()
+    decisions: Mapped[list[PhotoFeedbackDecision]] = relationship(
+        back_populates="feedback", order_by="PhotoFeedbackDecision.revision"
+    )
+
+
+class PhotoFeedbackDecision(Base):
+    """One supervisor decision. Corrections and withdrawals append a new revision."""
+
+    __tablename__ = "photo_feedback_decisions"
+    __table_args__ = (
+        UniqueConstraint("feedback_id", "revision", name="uq_feedback_decision_revision"),
+        CheckConstraint("revision > 0", name="ck_feedback_decision_revision"),
+        CheckConstraint(
+            "(status = 'rejected' AND label IS NULL) OR "
+            "(status = 'approved' AND label IS NOT NULL AND label IN ('yes','no','uncertain','not_assessable'))",
+            name="ck_feedback_decision_label",
+        ),
+        CheckConstraint("provenance IN ('real','synthetic','unknown')", name="ck_feedback_decision_provenance"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    feedback_id: Mapped[int] = mapped_column(ForeignKey("photo_feedback.id"))
+    revision: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(12))
+    label: Mapped[str | None] = mapped_column(String(20))
+    notes: Mapped[str] = mapped_column(Text, default="")
+    auditor_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    provenance: Mapped[str] = mapped_column(String(16))
+
+    feedback: Mapped[PhotoFeedback] = relationship(back_populates="decisions")
+    auditor: Mapped[User] = relationship()
+
+
+@event.listens_for(PhotoFeedback, "before_update")
+@event.listens_for(PhotoFeedbackDecision, "before_update")
+def _keep_original_photo_record(_mapper, _connection, record: PhotoFeedback | PhotoFeedbackDecision) -> None:
+    # The review service advances only status/revision with one conditional UPDATE. Adding a child decision
+    # can mark a collection dirty; only changes to persisted fields constitute an edit of the original record.
+    state = inspect(record)
+    if any(state.attrs[column.key].history.has_changes() for column in state.mapper.column_attrs):
+        raise ValueError("Photo feedback records are immutable. Append a review decision instead.")
+
+
+@event.listens_for(PhotoFeedback, "before_delete")
+@event.listens_for(PhotoFeedbackDecision, "before_delete")
+def _keep_photo_history(_mapper, _connection, _record: PhotoFeedback | PhotoFeedbackDecision) -> None:
+    raise ValueError("Photo feedback records are immutable. Reject a sample to withdraw it.")
 
 
 class HazardEvent(Base):

@@ -53,12 +53,23 @@ class Suggestion:
 
 
 @dataclass
+class CategoryAnswer:
+    fields: dict
+    complete: bool
+    prediction: str | None
+
+
+@dataclass
 class DetectorResult:
     model: str
     suggestions: list[Suggestion]
     latency_ms: float
     boxes: list[Box] = field(default_factory=list)
     error: str | None = None
+    weights_sha256: str | None = None
+    # Only a detector that knows its applicable rules can identify an assessable negative.
+    visible_parts: dict[str, list[Box]] = field(default_factory=dict)
+    category_answers: dict[str, CategoryAnswer] = field(default_factory=dict)
 
     @property
     def top(self) -> Suggestion | None:
@@ -74,18 +85,22 @@ class HazardDetector(ABC):
     name: str = "base"
 
     @abstractmethod
-    def _predict(self, image_path: Path) -> tuple[list[Suggestion], list[Box]]:
-        """Return (suggestions, raw boxes). May raise on failure."""
+    def _predict(self, image_path: Path) -> tuple[list[Suggestion], list[Box]] | DetectorResult:
+        """Return suggestions and boxes, or a result with per-category evidence. May raise on failure."""
 
     def detect(self, image_path: str | Path) -> DetectorResult:
         """Run the model, time it, and never raise: errors are returned in the result
         so a failed AI call cannot block a hazard report."""
         start = time.perf_counter()
         try:
-            suggestions, boxes = self._predict(Path(image_path))
-            error = None
+            prediction = self._predict(Path(image_path))
+            if isinstance(prediction, DetectorResult):
+                result = prediction
+            else:
+                suggestions, boxes = prediction
+                result = DetectorResult(self.name, suggestions, 0.0, boxes)
         except Exception as exc:  # noqa: BLE001 - surfaced to the user, logged in DB
-            suggestions, boxes, error = [], [], f"{type(exc).__name__}: {exc}"
-        latency = (time.perf_counter() - start) * 1000
-        suggestions.sort(key=lambda s: s.confidence, reverse=True)
-        return DetectorResult(self.name, suggestions, latency, boxes, error)
+            result = DetectorResult(self.name, [], 0.0, error=f"{type(exc).__name__}: {exc}")
+        result.latency_ms = (time.perf_counter() - start) * 1000
+        result.suggestions.sort(key=lambda s: s.confidence, reverse=True)
+        return result

@@ -42,6 +42,24 @@ The entrance can show a local site photograph. Place a JPEG at `instance/refiner
 
 See [implementation, launch and verification limits](docs/EQUIPMENT_FIRST_REVIEW.md) and [independent PDF review instructions](docs/independent_review.md). Three completed assisted returns are reported below. The separate independent protocol has no qualifying returns. The main report is packaged separately with the source commit and verification record. Older revision descriptions below are historical where they conflict with this section.
 
+### Photo feedback
+
+In the **authenticated application**, sign in and open **AI Monitoring → Photo feedback**. To start it on this computer, back up an existing database and its uploads, activate the project environment and run:
+
+```bash
+alembic upgrade head
+uvicorn shms.asgi:app --host 127.0.0.1 --port 8765
+```
+
+Open <http://127.0.0.1:8765/monitoring/photo-feedback>. Sign in again after upgrading from the previous revision. Normal, public-demo and local-preview sessions have separate signing contexts. Managers have read access. Only an authenticated safety supervisor in normal mode can decide or export labels. The loopback walkthrough on port 8766 offers a read-only preview of the queue.
+
+1. **Propose.** Confirm a report with a photo and one of the supported observations. This proposes **Yes** for that observation alone. From the confirmed case, its reporter can propose another question and choose **Yes**, **No**, **Uncertain** or **Not assessable**. Each PPE question asks whether that item is visibly missing. Floor liquid means liquid is visible, regardless of chemical identity. Selecting one observation leaves other questions unanswered.
+2. **Review.** Filter by status, category or area. Enlarge the photo, inspect the original check and compare it with the operator's label. A supervisor other than the reporter and proposer may approve the original label, select a corrected label and approve it, or reject the sample. Record notes and identify the image's origin only when known. Revisions keep the earlier decisions. Label decisions leave case status and original detector evidence intact.
+3. **Interpret execution.** Each new photo records the relevant check as ran, disabled, failed, mock or unknown. An area or release restriction can disable a category even when a backend ran. Historical execution stays unknown. A successful check can still lack assessable evidence. AI Monitoring counts a reviewed miss only for an eligible operational case with a comparable real negative and a current approved positive. These counts depend on which cases received human review.
+4. **Export privately.** **Export approved samples (.zip)** downloads the full eligible set across filters. The JSON manifest links each approved Yes/No answer to its report and included JPEG. It gives source and exported-image SHA-256, proposed and reviewed labels, revision, pseudonymous reviewer, time, assisted protocol, image origin, workspace context and available original model evidence. Pending, rejected, uncertain and not-assessable counts appear under `excluded`. Source images are checked before export and exported copies omit original metadata. Keep the ZIP within the authorised project environment.
+
+These are **approved labelled examples for future training**. Reviewers see suggestions and proposals. Images with unknown origins remain marked unknown, and mock execution is identified separately from the origin of the image. Before any future split, group exact and near-duplicate images and all records from the same event. The export groups exact image matches; a report ID alone cannot establish that two events are independent. Training, evaluation on independent data and a controlled release remain separate future work. The 60-photo assisted study below uses its own frozen records and protocol.
+
 ### Submission walkthrough
 
 On Home, select **Pump 210** and open its report or equipment history. Equipment detail provides a printable QR label. Configure `SHMS_PUBLIC_BASE_URL` for a reachable authenticated application when using a phone. Loopback review labels work on the same device only. The corrective-actions library shows currently verified closures and their recorded evidence; assess the suitability of any previous action separately. The management briefing links its period totals, priorities and repeated equipment/type pairs to the supporting cases. Detailed charts follow the briefing.
@@ -61,6 +79,19 @@ python scripts/verify_submission.py real  # requires models/sh17_yolo9e.pt
 ```
 
 The last three commands use disposable, loopback-only servers. The workflow timer includes upload, automatic test-client confirmation and dashboard retrieval; it excludes human decision time. The submission status file records the measured run, full test count and CI state for its exact commit.
+
+To exercise photo labels with Chromium, install the browser once and run the smoke check. It uses a synthetic image, ordinary sign-in and a temporary database across two server starts. Pass `--app-python /path/to/venv/bin/python` when the application interpreter is outside `.venv`.
+
+```bash
+uv run --no-project --with playwright==1.55.0 playwright install chromium
+uv run --no-project --with playwright==1.55.0 python scripts/verify_photo_feedback.py
+```
+
+To rebuild the submission PDF, install `reportlab` in a reporting environment with Times New Roman available. Supply the full frozen revision, the passing count from that archive’s pytest run and the elapsed seconds printed by its workflow walkthrough. On systems without the macOS font paths, pass `--regular-font` and `--bold-font` with the appropriate licensed TTF files.
+
+```bash
+python scripts/render_final_report.py --commit "$submitted_sha" --tests "$passed_tests" --seconds "$workflow_seconds" --output SHMS_Final_Report.pdf
+```
 
 For a physical label in normal mode, set `SHMS_PUBLIC_BASE_URL` to the authenticated deployment origin (scheme, hostname and optional port). No reachable phone endpoint was used for the submission checks.
 

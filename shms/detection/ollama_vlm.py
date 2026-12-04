@@ -15,7 +15,7 @@ from pathlib import Path
 import httpx
 from PIL import Image
 
-from .base import Box, HazardDetector, Suggestion
+from .base import CategoryAnswer, DetectorResult, HazardDetector, Suggestion
 
 PROMPT = """You are a safety inspector at an alumina refinery, where every person on site must wear a
 hard hat, safety glasses (or goggles / face shield), gloves and a high-visibility vest (or safety suit).
@@ -158,6 +158,35 @@ def parse_answer_v2(content: str) -> list[Suggestion]:
 PROMPTS = {"v1": (PROMPT, SCHEMA, parse_answer), "v2": (PROMPT_V2, SCHEMA_V2, parse_answer_v2)}
 
 
+def _category_answers(data: dict, prompt: str) -> dict[str, CategoryAnswer]:
+    """Retain only the original relevant decisions; an unobserved body part has no negative prediction."""
+    answers = {}
+    if prompt == "v1":
+        for key, code in FIELD_TO_CODE.items():
+            fields = {k: data[k] for k in ("people_visible", key) if isinstance(data.get(k), bool)}
+            complete = len(fields) == 2
+            prediction = "yes" if complete and fields["people_visible"] and fields[key] else None
+            confidence = data.get("confidence")
+            if type(confidence) in (int, float) and 0 <= confidence <= 1:
+                fields["confidence"] = confidence  # reported for the whole photo
+            answers[code] = CategoryAnswer(fields, complete, prediction)
+        return answers
+
+    people = data.get("people")
+    for code, (visible, worn) in V2_RULES.items():
+        if not isinstance(people, list):
+            answers[code] = CategoryAnswer({}, False, None)
+            continue
+        parts = [
+            {k: p[k] for k in (visible, worn) if isinstance(p, dict) and isinstance(p.get(k), bool)} for p in people
+        ]
+        complete = all(visible in part and (not part[visible] or worn in part) for part in parts)
+        seen = [part[worn] for part in parts if part.get(visible) and worn in part]
+        prediction = ("no" if all(seen) else "yes") if complete and seen else None
+        answers[code] = CategoryAnswer({"people": parts}, complete, prediction)
+    return answers
+
+
 class OllamaDetector(HazardDetector):
     def __init__(
         self,
@@ -178,7 +207,7 @@ class OllamaDetector(HazardDetector):
         self.prompt, self.schema, self.parse = PROMPTS[prompt]
         self.name = f"ollama:{model}:prompt-{prompt}"
 
-    def _predict(self, image_path: Path) -> tuple[list[Suggestion], list[Box]]:
+    def _predict(self, image_path: Path) -> DetectorResult:
         payload = {
             "model": self.model,
             "stream": False,
@@ -188,4 +217,10 @@ class OllamaDetector(HazardDetector):
         }
         resp = self.client.post(f"{self.url}/api/chat", json=payload)
         resp.raise_for_status()
-        return self.parse(resp.json()["message"]["content"]), []
+        content = resp.json()["message"]["content"]
+        return DetectorResult(
+            self.name,
+            self.parse(content),
+            0.0,
+            category_answers=_category_answers(json.loads(content), self.prompt_version),
+        )

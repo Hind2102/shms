@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Photo feedback{% endblock %}
+{% block head %}
+<style>
+.feedback-toolbar,.feedback-totals,.feedback-actions {display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.feedback-toolbar {justify-content:space-between;margin-bottom:12px}
+.feedback-totals {margin:0 0 14px}
+.feedback-fields,.feedback-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:4px 16px;align-items:end}
+.feedback-card {scroll-margin-top:80px}
+.feedback-card h2,.feedback-card h3 {margin:0 0 6px}
+.feedback-meta {margin:0 0 12px}
+.feedback-body {display:grid;grid-template-columns:minmax(120px,180px) 1fr;gap:12px 20px}
+.feedback-photo img {display:block;width:100%;height:125px;object-fit:contain;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.feedback-facts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:8px 20px;margin:0}
+.feedback-facts dt {font-size:.86rem;color:var(--muted)}
+.feedback-facts dd {margin:1px 0;overflow-wrap:anywhere}
+.feedback-card details {margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.feedback-card summary {cursor:pointer;font-weight:650}
+.feedback-card pre {white-space:pre-wrap;overflow-wrap:anywhere}
+.feedback-actions {margin-top:14px}
+.feedback-history {padding-left:1.25rem}
+@media(max-width:570px){.feedback-body{grid-template-columns:1fr}.feedback-photo{max-width:180px}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="feedback-toolbar"><a href="/monitoring">AI monitoring</a>
+  {% if can_review %}<a class="btn secondary" href="/monitoring/photo-feedback/export">Export approved samples (.zip)</a>{% endif %}
+</div>
+<h1>Photo feedback</h1>
+<p>Review proposed labels for individual photo categories. The private export contains approved Yes and No labels.</p>
+<form class="panel feedback-filters" aria-label="Filter photo feedback" action="/monitoring/photo-feedback" method="get">
+  <div><label for="feedback-status">Review status</label><select id="feedback-status" name="status"><option value="">All statuses</option>
+    {% for s in statuses %}<option value="{{ s }}" {% if s == filters.status %}selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}
+  </select></div>
+  <div><label for="feedback-category">Photo category</label><select id="feedback-category" name="category"><option value="">All categories</option>
+    {% for c in categories %}<option value="{{ c }}" {% if c == filters.category %}selected{% endif %}>{{ c|cat }}</option>{% endfor %}
+  </select></div>
+  <div><label for="feedback-area">Area</label><select id="feedback-area" name="area"><option value="">All areas</option>
+    {% for a in areas %}<option value="{{ a.code }}" {% if a.code == filters.area %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+  </select></div>
+  <div><button class="btn secondary">Apply filters</button> {% if filters.status or filters.category or filters.area %}<a href="/monitoring/photo-feedback">Clear</a>{% endif %}</div>
+</form>
+<p class="feedback-totals" aria-label="Status totals for the selected area and category">
+  {% for s in statuses %}<span><strong>{{ counts.get(s,0) }}</strong> {{ s }}</span>{% endfor %}
+</p>
+{% for s, check in entries %}
+  {% set h = s.hazard %}
+  {% set latest = s.decisions|last %}
+  {% set source = latest.provenance if latest else s.provenance %}
+  <article class="panel feedback-card" id="label-{{ s.id }}">
+    <h2>{{ s.category|cat }} · {{ s.status|capitalize }}</h2>
+    <p class="feedback-meta small"><a href="/hazards/{{ h.id }}">Case #{{ h.id }}</a> · {{ h.area.name }} ·
+      {% if h.equipment_id %}<a href="/equipment/{{ h.equipment_id }}">{{ h.equipment_id }}</a>{% else %}Area-level report{% endif %}
+      · Reported {{ h.created_at|localtime|dt }} site time
+    </p>
+    <div class="feedback-body">
+      <a class="feedback-photo small" href="/monitoring/photo-feedback/{{ s.id }}/photo" aria-label="Enlarge photo for case #{{ h.id }}"><img loading="lazy" src="/monitoring/photo-feedback/{{ s.id }}/photo" alt="Reported photo for case #{{ h.id }}">Enlarge photo</a>
+      <dl class="feedback-facts">
+        <div><dt>Selected case category</dt><dd>{{ h.category_code|cat }}</dd></div>
+        <div><dt>Proposed photo label</dt><dd><strong>{{ s.proposed_label|replace('_',' ')|capitalize }}</strong> · {{ s.proposer.name }}</dd></div>
+        <div><dt>Current reviewed label</dt><dd>{% if latest and latest.label %}{{ latest.label|replace('_',' ')|capitalize }}{% elif s.status == 'rejected' %}Rejected{% else %}Awaiting review{% endif %}</dd></div>
+        <div><dt>Category check</dt><dd>{{ check.status|capitalize }}{% if check.prediction %} · Predicted {{ check.prediction }}{% endif %}</dd></div>
+        <div><dt>Model</dt><dd>{{ check.model or 'Unknown' }}</dd></div>
+        <div><dt>Photo source</dt><dd>{{ source|capitalize }}</dd></div>
+      </dl>
+    </div>
+    <details><summary>Original model output and proposal</summary>
+      <dl class="feedback-facts">
+        <div><dt>Model version</dt><dd>{{ check.version or 'Unknown' }}</dd></div>
+        <div><dt>Original top PPE suggestion</dt><dd>{{ h.ai_top_code|cat if h.ai_top_code else 'No top PPE suggestion recorded' }}</dd></div>
+        <div><dt>Proposal recorded</dt><dd>{{ s.proposed_at|localtime|dt }} site time · {{ s.proposer.name }}</dd></div>
+        <div><dt>Report context</dt><dd>{{ s.source_context|replace('_',' ')|capitalize }}</dd></div>
+        <div><dt>Proposal source</dt><dd>{{ 'Case confirmation' if s.proposal_source == 'case_confirmation' else 'Explicit photo label' }}</dd></div>
+        <div><dt>Photo capture time</dt><dd>{{ h.photo_captured_at or 'Unknown' }}</dd></div>
+      </dl>
+      {% if check.details %}<p class="small">{{ check.details }}</p>{% endif %}
+      {% if check.output %}<pre aria-label="Original category output">{{ check.output|tojson(indent=2) }}</pre>
+      {% else %}<p class="small">No model output recorded for this category.</p>{% endif %}
+    </details>
+    {% if s.decisions %}
+    <details><summary>Review history ({{ s.decisions|length }})</summary>
+      <ol class="feedback-history">{% for d in s.decisions %}<li><strong>{{ d.status|capitalize }}{% if d.label %} · {{ d.label|replace('_',' ')|capitalize }}{% endif %}</strong> · {{ d.auditor.name }} · {{ d.reviewed_at|localtime|dt }} site time · {{ d.provenance }} photo source
+        {% if d.notes %}<br>{{ d.notes }}{% endif %}</li>{% endfor %}</ol>
+    </details>
+    {% endif %}
+    {% if can_review and user.id not in (h.reporter_id, s.proposer_id) %}
+    <details><summary>{{ 'Review proposal' if s.status == 'pending' else 'Revise decision' }}</summary>
+      <form method="post" action="/monitoring/photo-feedback/{{ s.id }}/review{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="revision" value="{{ s.revision }}">
+        <div class="feedback-fields">
+          <div><label for="label-{{ s.id }}-answer">Reviewed label</label><select id="label-{{ s.id }}-answer" name="label">
+            {% for l in labels %}<option value="{{ l }}" {% if l == (latest.label if latest and latest.label else s.proposed_label) %}selected{% endif %}>{{ l|replace('_',' ')|capitalize }}</option>{% endfor %}
+          </select></div>
+          <div><label for="label-{{ s.id }}-source">Photo source you can verify</label><select id="label-{{ s.id }}-source" name="provenance">
+            <option value="">Keep current source ({{ source }})</option>
+            {% for p in provenances %}{% if s.provenance != 'synthetic' or p == 'synthetic' %}<option value="{{ p }}">{{ p|capitalize }}</option>{% endif %}{% endfor %}
+          </select></div>
+        </div>
+        <label>Review notes<textarea name="notes" rows="2" maxlength="2000"></textarea></label>
+        <div class="feedback-actions"><button class="btn primary" name="status" value="approved">Approve label</button>
+          <button class="btn secondary" name="status" value="rejected">Reject sample</button></div>
+      </form>
+    </details>
+    {% elif can_review %}<p class="small muted">A different safety supervisor must review this case.</p>{% endif %}
+  </article>
+{% else %}
+  <section class="panel"><h2>No matching photo labels</h2>
+    <p>Confirming a report with an eligible photo category creates a pending proposal. Reporters can also propose a label from their case.</p>
+  </section>
+{% endfor %}
+{% if pages > 1 %}<nav aria-label="Photo feedback pages" class="quick-actions">
+  {% if page > 1 %}<a class="btn secondary" href="?{{ request.url.include_query_params(page=page-1).query }}">Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }} · {{ total }} labels</span>
+  {% if page < pages %}<a class="btn secondary" href="?{{ request.url.include_query_params(page=page+1).query }}">Next</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}
