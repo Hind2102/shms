@@ -34,7 +34,7 @@ def main():
     )
     import uvicorn
 
-    print(f"SHMS equipment-first review: http://127.0.0.1:{args.port}")
+    print(f"SHMS walkthrough: http://127.0.0.1:{args.port}/welcome", flush=True)
     print(f"Synthetic data; persistent local review database. AI backend: {args.detector}.")
     uvicorn.run("shms.asgi:app", host="127.0.0.1", port=args.port, proxy_headers=False)
 

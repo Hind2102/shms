@@ -31,6 +31,7 @@ from .. import (
     report_context,
     review_mode,
     risk,
+    role_landing,
     schematic_map,
     services,
     site_layout,
@@ -50,6 +51,7 @@ from .deps import (
     save_photo,
     store_photo,
 )
+from .navigation import return_link
 
 log = logging.getLogger("shms")
 router = APIRouter(include_in_schema=False)
@@ -68,6 +70,7 @@ templates.env.globals.update(
     operations=operations,
     operations_map=operations_map,
     review_personas=review_mode.PERSONAS,
+    return_link=return_link,
 )
 templates.env.filters["cat"] = taxonomy.name
 templates.env.filters["ppe"] = lambda code: taxonomy.get(code).ppe
@@ -152,6 +155,20 @@ def _hazard(db: Session, hazard_id: int, user: User | None = None) -> Hazard:
 # ------------------------------------------------------------------ sign in
 
 
+@router.get("/welcome", response_model=None)
+def welcome(
+    request: Request, user: User | None = Depends(current_user_optional), db: Session = Depends(get_session)
+) -> HTMLResponse | RedirectResponse:
+    if not get_settings().review_mode:
+        return RedirectResponse("/" if user else "/login", status_code=303)
+    owners = db.scalars(
+        select(User)
+        .where(User.role == Role.AREA_OWNER, User.username.in_(review_mode.PERSONAS))
+        .order_by(User.username)
+    ).all()
+    return render(request, "welcome.html", None, db, owners=owners)
+
+
 @router.get("/login")
 def login_form(request: Request, db: Session = Depends(get_session)):
     return render(request, "login.html", None, db)
@@ -218,11 +235,18 @@ def review_role(request: Request, persona: str = Form(...), db: Session = Depend
 
 @router.get("/")
 def home(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
-    """One shared map-first overview; role-specific work remains below the analysis."""
+    """Role-specific landing page with a shared equipment map."""
+    if (
+        get_settings().review_mode
+        and not request.query_params
+        and auth.read_session(request.cookies.get(auth.SESSION_COOKIE)) != user.id
+    ):
+        return RedirectResponse("/welcome", status_code=303)
     return _operations_page(request, user, db)
 
 
 def _operations_page(request: Request, user: User, db: Session):
+    dashboard = request.url.path == "/dashboard"
     selected = operations.Selection.parse(request.query_params)
     data = operations.compute(db, selected)
     insights = management_insights.build(data)
@@ -242,6 +266,10 @@ def _operations_page(request: Request, user: User, db: Session):
                 rows, key=lambda r: (r["hazard"].confirmed_at or r["hazard"].created_at, r["hazard"].id), reverse=True
             ),
         )
+    home = services.role_home(db, user)
+    for row in home.get("today", []):
+        row["high"] = role_landing.high_outstanding(row["area"])
+    scope = role_landing.assigned_codes(user) if not dashboard and user.role == Role.AREA_OWNER else None
     return render(
         request,
         "operations.html",
@@ -250,9 +278,11 @@ def _operations_page(request: Request, user: User, db: Session):
         op=data,
         insights=insights,
         selected=selected,
-        mapdata=schematic_map.payload(data),
-        home=services.role_home(db, user),
-        assets=equipment.overview(db),
+        mapdata=role_landing.map_payload(data, scope),
+        home=home,
+        action_groups=role_landing.action_groups(home),
+        map_scope=scope,
+        dashboard=dashboard,
         zones=site_layout.REPORTING,
     )
 
@@ -260,6 +290,8 @@ def _operations_page(request: Request, user: User, db: Session):
 @router.get("/overview/heat.png")
 def operations_heat(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
     data = operations.compute(db, operations.Selection.parse(request.query_params))
+    if request.query_params.get("scope") == "assigned" and user.role == Role.AREA_OWNER:
+        data["map_rows"] = role_landing.scoped_map_rows(data, role_landing.assigned_codes(user))
     return Response(schematic_map.png(data), media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
@@ -908,9 +940,11 @@ def process_help(request: Request, user: User = Depends(page_user), db: Session 
 @router.get("/queue")
 def my_queue(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
     q = select(Hazard).where(Hazard.status.in_(services.AWAITING_ACTION))
-    if user.role != Role.SUPERVISOR:
+    if user.role == Role.AREA_OWNER:
+        q = q.where((Hazard.assignee_id == user.id) | (Hazard.action_owner_id == user.id))
+    elif user.role != Role.SUPERVISOR:
         q = q.where(Hazard.assignee_id == user.id)
-    hazards = sorted(db.scalars(q), key=lambda h: (-(h.risk_score or 0), h.due_at))
+    hazards = sorted(db.scalars(q), key=lambda h: (-(h.risk_score or 0), h.due_at or datetime.max))
     # Closures this user may verify: supervisors all, reporters their own reports; never one they closed themselves.
     pq = select(Hazard).where(Hazard.status == Status.PENDING_VERIFICATION)
     if user.role != Role.SUPERVISOR:

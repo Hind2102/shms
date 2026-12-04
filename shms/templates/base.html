@@ -11,25 +11,53 @@
 <body class="workspace {% block body_class %}{% endblock %}">
 <a class="skip-link" href="#main">Skip to main content</a>
 {% if get_settings().demo_mode %}<div class="demo-banner" role="note">Public demo – do not upload confidential, personal or site photos; data resets on restart.</div>{% endif %}
-{% set nav_links = [('/', 'Home & risk map'), ('/#management', 'Management snapshot'), ('/work', 'My workspace'), ('/report', 'Report observation'), ('/hazards', 'Hazard register'), ('/closures', 'Closure library'), ('/process', 'Workflow & roles')]
-   + ([('/monitoring', 'AI monitoring')] if user and user.role.value in ('supervisor', 'manager') else []) %}
 {% if user %}
+{% from '_workspace_nav.html' import icon, brand, navigation, account_action %}
+{% set role = user.role.value %}
+{% set role_name = {'reporter': 'Employee', 'area_owner': 'Area owner', 'supervisor': 'Safety supervisor', 'manager': 'Management'}[role] %}
+{% set review = get_settings().review_mode %}
 <aside class="workspace-nav" aria-label="Workspace navigation">
-  <a class="workspace-brand" href="/">
-    <span class="brand-monogram" aria-hidden="true">S<span>+</span></span>
-    <span>SHMS<small>Site Hazard<br>Management System</small></span>
-  </a>
-  <div class="site-switch"><span class="site-mark">AR</span><span>Alumina refinery<small>Equipment-first review · v1.9</small></span></div>
-  <p class="nav-section">WORKSPACE</p>
-  <nav aria-label="Main" class="workspace-links">
-    {% for href, text in nav_links %}<a href="{{ href }}" {% if request.url.path == href %}aria-current="page"{% endif %} class="{% if href == '/report' %}new-report-link{% endif %}"><span class="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24">{% if href=='/report' %}<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>{% elif href=='/site' %}<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/>{% elif href=='/' %}<path d="m3 10 9-7 9 7v10H3ZM9 20v-7h6v7"/>{% elif href=='/dashboard' or href=='/analysis' %}<path d="M4 3v17h17M8 16v-5M13 16V6M18 16V9"/>{% elif href=='/hazards' %}<path d="m12 3 10 18H2Z M12 9v5M12 17v1"/>{% elif href=='/queue' %}<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v4H9ZM8 12h8M8 16h6"/>{% elif href=='/matrix' %}<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>{% elif href=='/monitoring' %}<path d="M3 12h4l3-7 4 14 3-7h4"/>{% elif href=='/board' %}<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4M8 21h8"/>{% else %}<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>{% endif %}</svg></span>{{ text }}</a>{% endfor %}
-  </nav>
-  <div class="workspace-person"><span class="avatar">{{ user.name[0] }}</span><span>{{ user.name }}<small>{{ user.role.value.replace('_', ' ')|title }}</small></span>{% if not get_settings().review_mode %}<form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="linkbtn" title="Sign out" type="submit">Sign out</button></form>{% endif %}</div>
+  {{ brand() }}
+  {{ navigation(role, request.url.path) }}
+  <div class="workspace-person">
+    <div class="shell-identity">{{ icon('user') }}<span><small>{{ role_name }}</small><strong>{{ user.name }}</strong></span></div>
+    {{ account_action(review, csrf_token) }}
+  </div>
 </aside>
-<header class="workspace-topbar"><div><span class="eyebrow">OPERATIONS / SAFETY</span><strong>Alumina refinery <span class="muted">/ Operations</span></strong></div><div class="topbar-actions">{% if get_settings().review_mode %}<form class="role-preview" method="post" action="/review/role"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label for="preview-role">View as</label><select name="persona" id="preview-role" onchange="this.form.requestSubmit()">{% for key,label in review_personas.items() %}<option value="{{ key }}" {% if user.username==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><noscript><button type="submit">Switch</button></noscript></form>{% endif %}<span class="environment-label">Synthetic site data · v1.9</span><details class="guidance-popover"><summary>Risk guidance</summary>{% include '_risk_quick_guide.html' %}</details><a class="alert-link" href="/notifications">Alerts{% if unread %}<span class="badge-count">{{ unread }}</span>{% endif %}</a></div></header>
-<details class="mobile-navigation"><summary>SHMS · Menu</summary><nav aria-label="Main (phone)">{% for href,text in nav_links %}<a href="{{ href }}" {% if request.url.path == href %}aria-current="page"{% endif %}>{{ text }}</a>{% endfor %}<a href="/notifications">Alerts</a>{% if not get_settings().review_mode %}<form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="btn secondary">Sign out</button></form>{% endif %}</nav></details>
-{% else %}<header class="login-brand"><a href="/">SHMS <span>Site hazard management</span></a></header>{% endif %}
+<header class="mobile-masthead">
+  {{ brand() }}
+  <details class="mobile-navigation">
+    <summary>{{ icon('menu') }}Menu</summary>
+    <div class="mobile-drawer">
+      <p class="mobile-identity">{{ icon('user') }}{{ user.name }} · {{ role_name }}</p>
+      {{ navigation(role, request.url.path, mobile=true) }}
+      {{ account_action(review, csrf_token) }}
+    </div>
+  </details>
+</header>
+<header class="workspace-topbar">
+  <div class="site-context"><strong>Alumina refinery</strong>{% if review or get_settings().demo_mode %}<small>Synthetic site</small>{% endif %}</div>
+  <div class="topbar-actions">
+    {% if review %}
+    <form class="role-preview" method="post" action="/review/role">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="preview-role">View as</label>
+      <select name="persona" id="preview-role" onchange="this.form.requestSubmit()">
+        {% for key,label in review_personas.items() %}<option value="{{ key }}" {% if user.username==key %}selected{% endif %}>{{ label if label.startswith('Area owner') else label.split(' · ')[0] }}</option>{% endfor %}
+      </select>
+      <noscript><button type="submit">Switch</button></noscript>
+    </form>
+    {% else %}<span class="mobile-current-role">{{ role_name }}</span>{% endif %}
+    <details class="guidance-popover"><summary>{{ icon('guide') }}<span>Risk guidance</span></summary>{% include '_risk_quick_guide.html' %}</details>
+    <a class="alert-link" href="/notifications"{% if request.url.path == '/notifications' %} aria-current="page"{% endif %}>{{ icon('bell') }}<span>Alerts</span>{% if unread %}<strong class="badge-count" aria-label="{{ unread }} unread">{{ unread }}</strong>{% endif %}</a>
+  </div>
+</header>
+{% else %}<header class="login-brand"><a href="/">SHMS <span>Site Hazard Management System</span></a></header>{% endif %}
 <main id="main" tabindex="-1">
+{% if user %}
+  {% set back = return_link(request, user.role) %}
+  {% if back %}<a class="context-return" href="{{ back[0] }}">{{ icon('back') }}Back to {{ back[1] }}</a>{% endif %}
+{% endif %}
 {% block content %}{% endblock %}
 </main>
 {% if user %}
@@ -38,6 +66,28 @@
 </div>
 {% endif %}
 <script>
+// Use the existing history entry when available, preserving the list's scroll and map selection.
+const returnLink = document.querySelector('.context-return');
+returnLink?.addEventListener('click', event => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const navigation = window.navigation;
+  const previous = navigation?.entries()[navigation.currentEntry?.index - 1];
+  if (previous?.url && previous.url.split('#')[0] === returnLink.href.split('#')[0]) {
+    event.preventDefault();
+    history.back();
+  }
+});
+for (const disclosure of document.querySelectorAll('.mobile-navigation, .guidance-popover')) {
+  disclosure.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && disclosure.open) {
+      disclosure.open = false;
+      disclosure.querySelector('summary').focus();
+    }
+  });
+  document.addEventListener('click', event => {
+    if (disclosure.open && !disclosure.contains(event.target)) disclosure.open = false;
+  });
+}
 /* Wide tables scroll sideways inside a wrapper on phones; a scrolling wrapper must be reachable by keyboard and named
    (axe: scrollable-region-focusable). The table keeps its own table semantics. */
 for (const t of document.querySelectorAll('main table:not(.worklist)')) {

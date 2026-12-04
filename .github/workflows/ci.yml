@@ -29,6 +29,7 @@ jobs:
       - name: Frontend event and geometry harnesses
         run: |
           node tests/frontend/operations.cjs
+          node tests/frontend/workspace_live.cjs
           node tests/frontend/map_workspace.cjs
           node tests/frontend/blind_review.cjs
       - name: Run tests

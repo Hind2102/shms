@@ -39,7 +39,7 @@ def upload(data, name="fixture_no_hard_hat.jpg"):
     return {"photo": (name, data, "image/jpeg")}
 
 
-def exercise(client, env, mode):
+def exercise(client, manager, env, mode):
     def token(name):
         result = subprocess.check_output(
             [sys.executable, "-m", "shms.tokens", "create", name], cwd=ROOT, env=env, text=True
@@ -91,10 +91,14 @@ def exercise(client, env, mode):
     client.post("/review/role", data={**csrf, "persona": "ahmed"}).raise_for_status()
     csrf = {"csrf_token": client.cookies["shms_csrf"]}
     area_id = re.search(r'<option value="(\d+)" data-code="HYD"', page)[1]
-    dashboard = "/?area=HYD&category=walkway_obstruction"
+    manager.get("/welcome").raise_for_status()
+    manager.post(
+        "/review/role", data={"persona": "yousef", "csrf_token": manager.cookies["shms_csrf"]}
+    ).raise_for_status()
+    dashboard = "/dashboard?area=HYD&category=walkway_obstruction"
 
     def received():
-        html = client.get(dashboard).raise_for_status().text
+        html = manager.get(dashboard).raise_for_status().text
         return int(re.search(r'class="ops-kpi reported".*?<strong>(\d+)</strong>', html, re.S)[1])
 
     before = received()
@@ -131,9 +135,9 @@ def exercise(client, env, mode):
     assert confirmed["ai_accepted"] is False and confirmed["immediate_action"] == OBSERVATION["immediate_action"]
     assert received() == before + 1
     elapsed = time.perf_counter() - started
-    print(f"Upload start to filtered Home dashboard update (one local mock run): {elapsed:.3f} seconds")
+    print(f"Upload start to filtered management dashboard update (one local mock run): {elapsed:.3f} seconds")
     assert f"/hazards/{hid}" in client.get(f"/equipment/{ASSET}").text
-    assert f'"id": {hid}' in client.get(dashboard).text
+    assert f'"id": {hid}' in manager.get(dashboard).raise_for_status().text
     planned = action("plan", owner, {"action": "Inspect route and provide dedicated storage"})
     assert planned["status"] == "planned" and planned["action_owner_id"] == confirmed["assignee_id"]
     assert action("close", owner, EVIDENCE)["status"] == "pending_verification"
@@ -199,9 +203,8 @@ def main():
             stdout=subprocess.DEVNULL,
         )
         try:
-            with httpx.Client(
-                base_url=f"http://127.0.0.1:{port}", follow_redirects=True, timeout=90, trust_env=False
-            ) as client:
+            options = dict(base_url=f"http://127.0.0.1:{port}", follow_redirects=True, timeout=90, trust_env=False)
+            with httpx.Client(**options) as client, httpx.Client(**options) as manager:
                 for _ in range(300):
                     if proc.poll() is not None:
                         raise RuntimeError("Verification server exited")
@@ -211,7 +214,7 @@ def main():
                     except httpx.ConnectError:
                         pass
                     time.sleep(0.2)
-                exercise(client, env, args.mode)
+                exercise(client, manager, env, args.mode)
         finally:
             proc.terminate()
             proc.wait(timeout=30)

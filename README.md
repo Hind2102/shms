@@ -25,9 +25,20 @@ Two local AI back-ends are compared: **YOLO** detectors trained on SH17 and a **
 
 ## Equipment-first walkthrough (v1.9)
 
-For the current local review, run **`python scripts/start_review.py`** and open **http://127.0.0.1:8766**. It uses a separate persistent `review-instance/shms_review.db` and a **View as** selector instead of repeated sign-in. It binds locally only. YOLOv9e is selected when the documented weights are present; otherwise predictions are clearly labelled mock. Production-style authentication remains unchanged in the normal application.
+Run **`python scripts/start_review.py`** from the project root and open **http://127.0.0.1:8766/welcome**. Choose a workspace on the photo entrance. The local walkthrough binds only to loopback, uses the persistent `review-instance/shms_review.db` and lets you switch personas. In normal mode, the entrance requires sign-in with a username and password.
 
-Home now uses 130 individually selectable native SVG equipment symbols, scroll/pinch/keyboard zoom and independent road/process layers. The management snapshot combines types, locations, repeated equipment/type pairs, urgency and closure performance. Risk guidance is inline. The review database adds 390 explicitly synthetic scenarios across three years; the original 254-row seed, equipment IDs and AI evaluation files are unchanged. Photo time/GPS remains separate from upload location, with a labelled GPS test fixture for demonstrating nearest-equipment selection.
+| Workspace | First actions on Home |
+|---|---|
+| Employee | Report a hazard against an asset and follow recent personal reports. |
+| Area owner | Find assigned work and review outstanding cases in the owner's areas. |
+| Safety supervisor | Review escalations, check completion evidence and handle independent verification. |
+| Management | Review outstanding and Extreme cases, the selected reporting cohort's closure rate and the areas with the most reports. Follow a figure to its cases or open the detailed analysis. |
+
+Home combines an action list with an interactive equipment map. All four roles can start a report. The map supports 130 individually selectable assets, scroll/pinch/keyboard zoom and independent road/process layers. The walkthrough adds 390 synthetic cases across three years to the 254-case seed. Dates, filters and historical charts use the recorded case history. Photo capture time and GPS remain separate from the device location at upload. YOLOv9e is used when the documented weights are present, with labelled mock suggestions otherwise.
+
+The live Home refreshes once a minute while visible and idle. Exploring the map or opening a control pauses refresh so you keep your place. Custom dates stay fixed.
+
+The entrance can show a local site photograph. Place a JPEG at `instance/refinery-aerial.jpg` or set `SHMS_SITE_PHOTO` to its path before startup. The image is visible before sign-in. The source archive includes an offline site illustration as the default when the photograph is absent.
 
 See [implementation, launch and verification limits](docs/EQUIPMENT_FIRST_REVIEW.md) and [independent PDF review instructions](docs/independent_review.md). The supplementary three-person audit awaits genuine independent returns. The main report is packaged separately with the source commit and verification record. Older revision descriptions below are historical where they conflict with this section.
 
@@ -43,6 +54,7 @@ ruff check . && ruff format --check .
 node tests/frontend/operations.cjs
 node tests/frontend/map_workspace.cjs
 node tests/frontend/blind_review.cjs
+node tests/frontend/workspace_live.cjs
 python scripts/verify_submission.py workflow
 python scripts/verify_submission.py fallback
 python scripts/verify_submission.py real  # requires models/sh17_yolo9e.pt

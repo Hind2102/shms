@@ -11,7 +11,7 @@ from html import escape
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -90,6 +90,13 @@ def create_app(database_url: str | None = None, seed_demo: bool = True) -> FastA
     app = FastAPI(title="Site Hazard Management System (SHMS)", version="1.9.0", lifespan=lifespan)
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     app.mount("/static", StaticFiles(directory=str(PACKAGE_DIR / "static")), name="static")
+
+    @app.get("/site-photo", include_in_schema=False)
+    def entrance_image() -> FileResponse:
+        if settings.site_photo.is_file():
+            return FileResponse(settings.site_photo, media_type="image/jpeg")
+        return FileResponse(PACKAGE_DIR / "static/site_map/al_taweelah_map.webp", media_type="image/webp")
+
     app.middleware("http")(telemetry.timing_middleware)
     if settings.rate_limit_per_min > 0:
         app.middleware("http")(ratelimit.middleware(ratelimit.RateLimiter(settings.rate_limit_per_min), message_page))

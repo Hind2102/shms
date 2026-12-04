@@ -56,6 +56,9 @@ class Settings:
     secret_key: str = field(default_factory=lambda: _env("SECRET_KEY", ""))
     # Folder for generated local state (the secret key file). Docker points it at the /data volume.
     instance_dir: Path = field(default_factory=lambda: Path(_env("INSTANCE_DIR", str(PROJECT_DIR / "instance"))))
+    site_photo: Path = field(
+        default_factory=lambda: Path(_env("SITE_PHOTO", str(PROJECT_DIR / "instance" / "refinery-aerial.jpg")))
+    )
     # Accept the X-User-Id header on the JSON API instead of a token. ONLY for tests and local scripts.
     demo_header_auth: bool = field(default_factory=lambda: _env("DEMO_HEADER_AUTH", "0") == "1")
     # EXPERIMENTAL unsafe-condition suggestions (liquid on the floor, obstructed walkway); off by default.

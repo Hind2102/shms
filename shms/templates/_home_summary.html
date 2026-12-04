@@ -1,0 +1,26 @@
+{% macro kpi(label, value, note, href, tone='') %}
+<a class="home-kpi {{ tone }}" href="{{ href }}"><span>{{ label }}</span><strong>{{ value }}</strong><small>{{ note }}</small></a>
+{% endmacro %}
+{% set evidence_url = '/?' ~ selected.query(fixed_dates=true) ~ '&evidence=' %}
+{% if home.role == 'manager' %}
+<section class="role-summary manager-summary" aria-label="Management indicators">
+  {{ kpi('Open cases', op.kpis.active, 'Outstanding at period end', evidence_url ~ 'active') }}
+  {{ kpi('Critical open', insights.evidence.extreme|length, 'Assessed Extreme', evidence_url ~ 'extreme', 'critical') }}
+  {{ kpi('Reports this month' if selected.period == 'month' else 'Reports in period', op.kpis.reported, selected.start.strftime('%d %b') ~ ' – ' ~ selected.end.strftime('%d %b %Y'), evidence_url ~ 'reported') }}
+  {{ kpi('Closure rate', ('%g'|format(op.kpis.cohort_closed_share) ~ '%') if op.kpis.cohort_closed_share is not none else '—', op.kpis.cohort_closed ~ ' of ' ~ op.kpis.reported ~ ' period reports closed', evidence_url ~ 'cohort_closed') }}
+  {% set leading = insights.reported_areas %}
+  {% set area_names = leading|map(attribute='code')|join(', ') %}
+  {{ kpi('Most reported area' if leading|length < 2 else 'Most reported areas',
+         (leading[:2]|map(attribute='code')|join(' · ') ~ (' +' ~ (leading|length - 2) if leading|length > 2 else '')) if leading else '—',
+         (leading[0].reports ~ (' reports each · ' ~ area_names if leading|length > 1 else ' reports · ' ~ leading[0].name)) if leading else 'No period reports',
+         evidence_url ~ 'reported_areas') }}
+</section>
+{% elif home.role == 'area_owner' %}
+<section class="area-summary" aria-labelledby="owner-areas-heading"><h2 id="owner-areas-heading">My areas today</h2><div class="owner-area-list">{% for t in home.today %}<a href="/site?unit={{ t.area.code }}#unit-detail"><strong>{{ t.area.code }}</strong> {{ t.area.name }} <span>{{ t.active }} active · {{ t.high }} High/Extreme · {{ t.overdue }} overdue</span></a>{% else %}<p>No areas assigned.</p>{% endfor %}</div></section>
+{% elif home.role == 'supervisor' %}
+<section class="role-summary" aria-label="Supervisor priorities">
+  {{ kpi('Awaiting verification', home.to_verify|length, 'Eligible for your review', '/queue') }}
+  {{ kpi('Escalations', home.escalated|length, 'Active escalated cases', '/work#escalations', 'critical') }}
+  {{ kpi('High or Extreme', home.urgent|length, 'Outstanding across the site', '/work#urgent-hazards') }}
+</section>
+{% endif %}

@@ -1,32 +1,32 @@
-{% extends "base.html" %}
+{% extends "entrance.html" %}
 {% block title %}Sign in{% endblock %}
-{% block content %}
-<div class="card" style="max-width:420px;margin:30px auto">
+{% block access %}
   <h1>Sign in</h1>
-  {% if asset %}<p>Sign in to report at <strong>{{ asset.name }}</strong> ({{ asset.id }}).</p>{% endif %}
-  {% if error %}<div class="alert err small" role="alert">{{ error }}</div>{% endif %}
-  <form method="post" action="/login">
+  {% if asset %}
+    <p class="intro">Sign in to report at <strong>{{ asset.name }}</strong> ({{ asset.id }}).</p>
+  {% else %}
+    <p class="intro">Use your site account to open your workspace.</p>
+  {% endif %}
+  {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
+  <form class="sign-in" method="post" action="/login">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     {% if asset %}<input type="hidden" name="report_asset" value="{{ asset.id }}">{% endif %}
     <label for="u">Username</label>
-    <input type="text" id="u" name="username" autocomplete="username" required autofocus>
+    <input type="text" id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
     <label for="p">Password</label>
     <input id="p" name="password" type="password" autocomplete="current-password" required>
-    <br><br><button class="btn" type="submit">Sign in</button>
+    <button class="action" type="submit">Sign in</button>
   </form>
   {% if get_settings().demo_mode %}
-  <div class="alert info small"><strong>Public demo.</strong> All people, areas and records are synthesized. Anything you
-    add is deleted when the demo restarts; it then starts again with fresh demo data.</div>
-  <p class="small">Demo accounts (password for all: <code>shms-demo-2026</code>, a documented demo value):</p>
-  <ul class="small">
-    <li><code>ahmed</code> – reporter (operator)</li>
-    <li><code>khalid</code> – Area Owner, Digestion side</li>
-    <li><code>sara</code> – safety supervisor</li>
-    <li><code>yousef</code> – refinery manager (read-only)</li>
-  </ul>
-  {% else %}
-  <p class="muted small">Demo: all people, areas and records are synthesized. Demo accounts and their documented demo
-    password are listed in the README.</p>
+    <details class="demo-accounts">
+      <summary>Demo accounts</summary>
+      <p>Use <code>shms-demo-2026</code> as the password for these accounts.</p>
+      <ul>
+        <li><code>ahmed</code> · Employee</li>
+        <li><code>khalid</code> · Area owner, Digestion side</li>
+        <li><code>sara</code> · Safety supervisor</li>
+        <li><code>yousef</code> · Management</li>
+      </ul>
+    </details>
   {% endif %}
-</div>
 {% endblock %}

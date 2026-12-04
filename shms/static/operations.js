@@ -47,9 +47,17 @@
   }));
   $('ops-opacity').addEventListener('input',e=>$('ops-heat').setAttribute('opacity',Number(e.target.value)/100));
   let selectedId=null, focusedArea='';
-  function clearSelection(){selectedId=null;detail.hidden=true;$$('.ops-asset,.ops-asset-row').forEach(el=>el.classList.remove('selected'));}
+  const explorer = $('home-explorer'), casePin = $('home-case-pin'), selectionNote = $('map-selection-note');
+  function clearCase() {
+    casePin?.setAttribute('hidden', '');
+    if (selectionNote) selectionNote.textContent = '';
+    $$('[data-home-case]').forEach(row => row.classList.remove('selected'));
+  }
+  function clearSelection(){clearCase();selectedId=null;detail.hidden=true;$$('.ops-asset,.ops-asset-row').forEach(el=>el.classList.remove('selected'));}
   function selectAsset(id, focus=false) {
     const a=byId.get(id);if(!a)return;
+    clearCase();
+    if (explorer) explorer.open = true;
     selectedId=id;detail.hidden=false;$('ops-known-detail').hidden=true;
     $$('[data-map-asset]').forEach(el=>el.classList.toggle('selected',el.dataset.mapAsset===id));
     $$('[data-list-asset]').forEach(el=>el.classList.toggle('selected',el.dataset.listAsset===id));
@@ -59,12 +67,31 @@
     detail.setAttribute('aria-live','polite');
   }
   function filterAssets(){const q=$('ops-search').value.trim().toLowerCase(),kind=$('ops-kind').value;let n=0;$$('[data-list-asset]').forEach(el=>{const a=byId.get(el.dataset.listAsset);const matches=el.dataset.search.includes(q)&&(!kind||el.dataset.kind===kind)&&(!focusedArea||q||a?.area_code===focusedArea);el.hidden=!matches;if(matches)n++;});$('ops-no-match').hidden=n>0;}
-  $('ops-search').addEventListener('input',filterAssets);$('ops-kind').addEventListener('change',()=>{filterAssets();$$('[data-map-asset]').forEach(el=>{el.toggleAttribute('hidden',Boolean($('ops-kind').value&&el.dataset.kind!==$('ops-kind').value));});});
+  function filterKinds() {
+    const kind = $('ops-kind').value;
+    filterAssets();
+    $$('[data-map-asset]').forEach(el => {
+      const outsideScope = data.map.scope && !data.map.scope.includes(el.dataset.area);
+      el.toggleAttribute('hidden', Boolean(outsideScope || (kind && kind !== el.dataset.kind)));
+    });
+  }
+  $('ops-search').addEventListener('input',filterAssets);
+  $('ops-kind').addEventListener('change',filterKinds);
   const raw=plan.dataset.baseBox.split(' ').map(Number),base={x:raw[0],y:raw[1],w:raw[2],h:raw[3]};let view={...base},drag=null,suppressClick=false;
   function renderView(){view=clampView(base,view);plan.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);plan.style.touchAction='none';plan.classList.toggle('is-zoomed',view.w<base.w*.7);}
   function zoom(factor,cx,cy){view=zoomView(base,view,factor,cx,cy);renderView();}
-  function wholeSite(){view={...base};focusedArea='';renderView();filterAssets();if($('ops-focus-label'))$('ops-focus-label').textContent='Scroll to zoom · drag to pan';}
-  function focusArea(code){const z=data.map.zones?.[code];if(!z)return;focusedArea=code;clearSelection();const w=Math.min(base.w,Math.max(z.w+90,(z.h+90)*base.w/base.h));view={x:z.x+z.w/2-w/2,y:z.y+z.h/2-(w*base.h/base.w)/2,w,h:w*base.h/base.w};renderView();filterAssets();$('ops-known-detail').hidden=false;$$('[data-area-guide]').forEach(el=>{el.hidden=el.dataset.areaGuide!==code;});if($('ops-focus-label'))$('ops-focus-label').textContent=z.name;}
+  function scopeView() {
+    const zones = (data.map.scope || []).map(code => data.map.zones[code]).filter(Boolean);
+    if (!zones.length) return {...base};
+    const x = Math.min(...zones.map(z => z.x)), y = Math.min(...zones.map(z => z.y));
+    const w = Math.max(...zones.map(z => z.x + z.w)) - x;
+    const h = Math.max(...zones.map(z => z.y + z.h)) - y;
+    const width = Math.min(base.w, Math.max(w + 90, (h + 90) * base.w / base.h));
+    return clampView(base, {x:x + (w - width)/2, y:y + (h - width * base.h/base.w)/2, w:width});
+  }
+  function wholeSite(){clearSelection();view=scopeView();focusedArea='';renderView();filterAssets();if($('ops-focus-label'))$('ops-focus-label').textContent='Scroll to zoom · drag to pan';}
+  function focusArea(code){const z=data.map.zones?.[code];if(!z)return;if(explorer)explorer.open=true;focusedArea=code;clearSelection();const w=Math.min(base.w,Math.max(z.w+90,(z.h+90)*base.w/base.h));view={x:z.x+z.w/2-w/2,y:z.y+z.h/2-(w*base.h/base.w)/2,w,h:w*base.h/base.w};renderView();filterAssets();$('ops-known-detail').hidden=false;$$('[data-area-guide]').forEach(el=>{el.hidden=el.dataset.areaGuide!==code;});if($('ops-focus-label'))$('ops-focus-label').textContent=z.name;}
+  if (data.map.scope) {view=scopeView();renderView();}
   $('ops-whole-site')?.addEventListener('click',wholeSite);
   $$('[data-feature-toggle]').forEach(el=>el.addEventListener('change',()=>$(el.dataset.featureToggle)?.toggleAttribute('hidden',!el.checked)));
   $$('[data-ops-zoom]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.opsZoom==='reset')wholeSite();else zoom(b.dataset.opsZoom==='in'?.75:1.333);}));
@@ -81,11 +108,45 @@
   });
   function endPointer(e){pointers.delete(e.pointerId);if(drag?.moved){suppressClick=true;setTimeout(()=>{suppressClick=false;},0);}drag=null;pinch=null;}
   window.addEventListener('pointerup',endPointer);window.addEventListener('pointercancel',endPointer);
+  function locateCase(link) {
+    const asset = byId.get(link.dataset.equipment);
+    const hasPin = link.dataset.pinX !== undefined && link.dataset.pinY !== undefined;
+    if (!asset && !hasPin) return false;
+    clearSelection();
+    if (asset) {
+      $('ops-kind').value = '';
+      $('ops-search').value = '';
+      focusedArea = '';
+      filterKinds();
+      selectAsset(asset.id, true);
+    }
+    if (hasPin) {
+      const x = Number(link.dataset.pinX), y = Number(link.dataset.pinY);
+      casePin?.setAttribute('transform', `translate(${x} ${y})`);
+      casePin?.removeAttribute('hidden');
+      const width = asset ? Math.max(650, Math.abs(x - asset.display_x) * 1.3,
+        Math.abs(y - asset.display_y) * base.w / base.h * 1.3) : 650;
+      const cx = asset ? (x + asset.display_x) / 2 : x, cy = asset ? (y + asset.display_y) / 2 : y;
+      view = clampView(base, {x:cx - width/2, y:cy - width*base.h/base.w/2, w:width});
+      renderView();
+    }
+    link.closest('[data-home-case]')?.classList.add('selected');
+    if (selectionNote) {
+      const matched = data.map.cases.some(c => String(c.id) === link.dataset.locateCase);
+      selectionNote.textContent = `Report #${link.dataset.locateCase} · ${asset ? asset.id : 'Recorded map pin'}` +
+        (matched ? '' : ' · Location shown outside the selected map records');
+    }
+    plan.scrollIntoView({block:'nearest'});
+    plan.focus({preventScroll:true});
+    return true;
+  }
   document.addEventListener('click',e=>{
+    const locate = e.target.closest('[data-locate-case]');
+    if (locate && !e.ctrlKey && !e.metaKey && !e.shiftKey && locateCase(locate)) {e.preventDefault();return;}
     const asset=e.target.closest('[data-map-asset],[data-list-asset],[data-tag-asset]');
     if(asset){e.preventDefault();if(!suppressClick)selectAsset(asset.dataset.mapAsset||asset.dataset.listAsset||asset.dataset.tagAsset,!!asset.dataset.listAsset);return;}
     const zone=e.target.closest('[data-zone-select]');if(zone){e.preventDefault();if(!suppressClick)focusArea(zone.dataset.zoneSelect);return;}
-    const known=e.target.closest('[data-known-area]');if(known){e.preventDefault();clearSelection();$('ops-known-detail').hidden=false;$$('[data-area-guide]').forEach(el=>{el.hidden=el.dataset.areaGuide!==known.dataset.knownArea;});return;}
+    const known=e.target.closest('[data-known-area]');if(known){e.preventDefault();if(explorer)explorer.open=true;clearSelection();$('ops-known-detail').hidden=false;$$('[data-area-guide]').forEach(el=>{el.hidden=el.dataset.areaGuide!==known.dataset.knownArea;});return;}
     const area=e.target.closest('[data-area-focus],[data-filter-area]');if(area){e.preventDefault();if(!suppressClick)applyFilter('area',area.dataset.areaFocus||area.dataset.filterArea);return;}
     const category=e.target.closest('[data-filter-category]');if(category)applyFilter('category',category.dataset.filterCategory);
   });

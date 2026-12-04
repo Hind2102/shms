@@ -2,7 +2,7 @@
 {% from '_macros.html' import level %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<a href="/?{{ selected.query(fixed_dates=true) }}#management">← Back to the briefing</a>
+<a href="/dashboard?{{ selected.query(fixed_dates=true) }}#management">← Back to the briefing</a>
 <h1>{{ title }}</h1>
 <p>{{ selected.start.strftime('%d %b %Y') }} – {{ selected.end.strftime('%d %b %Y') }} · {{ selected.area or 'Whole refinery' }} · {{ taxonomy.name(selected.category) if selected.category else 'All hazard types' }}</p>
 <div class="card">

@@ -1,9 +1,24 @@
 {% extends "base.html" %}
 {% block title %}How hazards are processed{% endblock %}
 {% block content %}
-<div class="page-head"><h1>How hazards are processed</h1></div>
-<p>Every report follows the same path. Each hazard page shows where it is now, who did each step and when (from the audit trail), and who acts next.</p>
-<section class="panel"><h2>Access and responsibilities</h2><table><thead><tr><th>Role</th><th>Main workspace</th><th>Responsibility</th></tr></thead><tbody><tr><td>Every employee</td><td>Report a hazard / My workspace</td><td>Report, confirm the AI suggestion and location, assess risk, record immediate controls and track progress. Includes managers, area owners and safety supervisors.</td></tr><tr><td>Area owner</td><td>My workspace / My queue</td><td>Prioritise hazards in assigned areas, plan permanent actions, record completion evidence and request independent verification.</td></tr><tr><td>Safety supervisor</td><td>My workspace / My queue</td><td>Review urgent and overdue cases across the site, verify or reject closure evidence, and reopen ineffective corrections. Cannot verify their own closure.</td></tr><tr><td>Management</td><td>Site overview</td><td>Review risk concentrations, recurrence, backlog and closure performance. Reporting is available; management access alone does not permit closing others’ cases.</td></tr></tbody></table></section>
+<header class="workspace-hero">
+  <div><h1>How hazards are processed</h1><p>Follow a report from the first observation to independent verification. Each case records the evidence, who acted and who acts next.</p></div>
+</header>
+<section class="panel" aria-labelledby="access-heading">
+  <h2 id="access-heading">Access and responsibilities</h2>
+  <p>Everyone can report a hazard, review confirmed hazards on the site map and follow their own submissions.</p>
+  <table class="role-access" role="table">
+    <caption class="sr-only">Responsibilities for each workspace</caption>
+    <thead><tr><th scope="col">Role</th><th scope="col">Main workspace</th><th scope="col">Responsibility</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Employee</th><td>My reports</td><td>Confirm the observation and location, assess risk and record immediate controls. Follow the response and check corrective action on your reports.</td></tr>
+      <tr><th scope="row">Area owner</th><td>Area actions</td><td>Prioritise assigned areas, plan a correction with an owner and deadline, and record completion evidence for independent verification.</td></tr>
+      <tr><th scope="row">Safety supervisor</th><td>Verification queue</td><td>Review urgent and overdue cases across the site. Verify another person’s closure, return it for further action or reopen an ineffective correction.</td></tr>
+      <tr><th scope="row">Management</th><td>Management overview</td><td>Review risk concentrations, recurring hazards, backlog and closure performance. Follow the supporting cases to prioritise resources.</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">The original reporter or a safety supervisor may verify closure. The person who recorded the closure must have someone else verify it.</p>
+</section>
 <section class="flow panel" aria-labelledby="main-path">
   <h2 id="main-path">Main path</h2>
   <ol class="flow-steps">
