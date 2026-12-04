@@ -1,6 +1,6 @@
-# Site layout — detailed interactive refinery (3 December 2026)
+# Site layout — illustrated refinery map
 
-The default map uses the owner-approved `shms/static/site_map/approved_refinery.png` illustration (1672 × 941). It has **130 selectable equipment records**: the original 36 seed assets plus 94 empty-history additions. The previous 72 IDs and stored coordinates remain intact; display positions align them to the new drawing. The home page now leads with this map and period-linked management analysis; see [current operations design](MAP_FIRST_OPERATIONS.md). The blue/white operations workspace keeps the area zoom, equipment inspector, global search, expanded view and independent report/heat/guidance layers.
+The starting point is the approved `shms/static/site_map/approved_refinery.png` illustration (1672 × 941). Its display derivative, `refinery-art.jpg`, uses image-assisted restoration beneath the original printed signs and equipment badges. The map draws area names and selectable equipment separately in SVG. Overview signs disappear at 1.35× zoom or when focusing an area. The artwork is illustrative, and the reporting coordinates stay in the original frame. It has **130 selectable equipment records**: the original 36 seed assets plus 94 empty-history additions. The previous 72 IDs and stored coordinates remain intact; display positions align them to the new drawing. The home page now leads with this map and period-linked management analysis; see [current operations design](MAP_FIRST_OPERATIONS.md). The blue/white operations workspace keeps the area zoom, equipment inspector, global search, expanded view and independent report/heat/guidance layers.
 
 **Expand an area**, filter **Tanks, silos and basins** or **Pumps**, then select a marker or equipment row. Digestion lists **Tank 1, Tank 2, Tank 3, Tank 4, Tank 5** in numeric order. The **Report new hazard here** action prefills the equipment ID, area and initial pin; the reporter can refine the point. Neither this selection nor the diagram claims to recognize equipment from a photograph.
 
@@ -18,9 +18,9 @@ During the earlier 36-to-72 expansion, at a fixed seed date (`2026-11-25 12:00`)
 
 Migration `0014_illustrated_asset_pins` remains the latest migration. It preserves custom pins and assessments when upgrading older databases. This map expansion changes no stored IDs or coordinates and needs no additional migration. Back up an existing database before `alembic upgrade head`.
 
-## Optional simplified plan
+## Archived equipment drawing
 
-The previously generated `equipment_plan.svg` is available as an optional view; it is no longer the default. Both views cover 130 registered assets. The simplified view uses the stored coordinate positions; the approved drawing uses the separate display projection. Switching views also switches pin projection and heat rendering. Regenerate it from both equipment catalogues with:
+The legacy `equipment_plan.svg` remains in the repository for earlier integrations. The current website uses the illustrated map throughout. The archived SVG uses stored catalogue coordinates. To reproduce that archived drawing, run:
 
 ```bash
 python scripts/generate_equipment_plan.py
@@ -28,7 +28,7 @@ python scripts/generate_equipment_plan.py
 
 The generator writes only the SVG. Add future optional equipment to `equipment_additions.json`, use unique area-qualified IDs, confirm positions inside the relevant polygon, then regenerate and test. Do not edit the original catalogue merely to add map detail: the demo seed intentionally uses that catalogue to preserve its history. The legacy `generate_schematic.py` changes coordinates and must not be used for this map.
 
-The equipment explorer retains a two-screen-pixels-per-source-pixel zoom cap for the detailed image; the optional vector plan has a larger cap. The new home overview allows up to 6× zoom. The map is illustrative and not to scale, and offers no route or entry-clearance recommendation.
+The Site map limits zoom to two screen pixels per source pixel. Home supports bounded pointer, touch and keyboard zoom. The map is illustrative and not to scale, and offers no route or entry-clearance recommendation.
 
 ## Known area hazards and controls
 
@@ -42,7 +42,7 @@ Real-photo GPS matching requires configured equipment latitude/longitude; all su
 
 ## Verification and preview limits
 
-Python tests check one-to-one SVG/register alignment, deterministic generation, untouched original metadata and seeded associations, zero-history additions, numeric tank ordering, distinct click targets, and a real HTTP report against a new tank. Earlier tests retain guidance separation and migration coverage. The Node DOM/event harness checks area expansion, global search, tank/pump filtering, equipment selection/labels, guidance switching, layer controls and per-base zoom caps. These are not a browser visual/accessibility audit. Offline pages are generated from real server templates; reporting/filter forms intentionally do not save or submit. Live browser review remains to be completed on the running app.
+Python tests check one-to-one SVG/register alignment, deterministic generation, untouched original metadata and seeded associations, zero-history additions, numeric tank ordering, distinct click targets, and a real HTTP report against a new tank. Earlier tests retain guidance separation and migration coverage. The Node DOM/event harness checks area expansion, global search, tank/pump filtering, equipment selection/labels, guidance switching, layer controls and per-base zoom caps. These are not a browser visual/accessibility audit. Offline pages are generated from real server templates; reporting/filter forms intentionally do not save or submit. The submission verification record lists the live browser checks for its exact revision.
 
 ## Previous site layout (v1.7.0) — historical record
 
