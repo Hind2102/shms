@@ -56,3 +56,21 @@ python -m evaluation.import_review_pdf SHMS_R1.pdf \
 ```
 
 The importer rejects missing answers and missing independence declarations, checks the study identifier, and refuses to overwrite an existing CSV. Handwritten/flattened annotations need faithful transcription and reviewer confirmation; never infer an answer from a photo. Retain the returned PDFs as the source records. This is the same human-label audit of previously evaluated SH17 images, not new independent refinery validation.
+
+## Proposed supplementary sample, 4 December 2026
+
+The coordinator prepared a separate set of **blank** forms for 60 photos. The proposed study ID is `shms-3rater-20261204-5374b060130c`. Seed `20261204` was fixed before drawing. The sampling pool excludes the original 60-photo study, the earlier 100-photo author audit, identical source files, and images flagged as near-duplicates of training images. Selection uses neither predictions nor human answers. The photos still come from the previously evaluated SH17 test split. These exclusions address documented sample exposure. Other prior exposure and near-duplicate scenes remain possible.
+
+**Hind and the professor must agree on use of this proposed protocol and confirm reviewer eligibility before distribution.** The coordinator assigns R1/R2/R3 to three distinct people who can review this new sample independently. Record eligibility and relevant background privately with consent. If someone recognises a photo or has seen these items' answers or outputs, pause to resolve eligibility before proceeding. Give each eligible reviewer only the blank reviewer form and instructions. Keep the coordinator manifest, predictions and other reviewers’ returns private. Each reviewer completes one format, HTML or PDF. The coordinator retains the original returned files, verifies the study ID and independently completed declarations, and uses the existing scorer only after three complete eligible returns. This proposal has no returns or measured outcomes. Reporter acceptance requires a separate observation of real reporting decisions.
+
+To reproduce the proposed pack in a fresh private directory, run:
+
+```bash
+python -m evaluation.independent_review build --root /path/to/sh17 \
+  --out /path/to/private/new-blind-coordinator --count 60 --seed 20261204 \
+  --exclude-study review/three_rater_20261203/coordinator_manifest.json
+python scripts/export_independent_review_pdf.py --pack /path/to/private/new-blind-coordinator \
+  --out /path/to/proposed-blank/Proposed_Independent_Photo_Review.pdf
+```
+
+The build verifies the prior source-image hashes, freezes the new selection and records its source and display hashes and cached prediction-file hash. The PDF exporter checks every embedded image against that manifest. SHA-256 hashes and the study ID identify the exact blank form distributed. This build uses the cached predictions from the existing model evaluation.
