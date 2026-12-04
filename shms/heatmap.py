@@ -20,13 +20,14 @@ import io
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import lru_cache
+from urllib.parse import urlencode
 
 import numpy as np
 from PIL import Image, ImageDraw
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import site_layout, taxonomy
+from . import operations, reporting, site_layout, taxonomy
 from .models import Area, Hazard, Status, utcnow
 
 HIGH_LEVELS = ("High", "Extreme")
@@ -54,20 +55,38 @@ class Filters:
     window_days: int = 0
     category: str = ""
     status: str = "active"
+    area: str = ""
+    level: str = ""
 
     @classmethod
-    def parse(cls, window: str = "", category: str = "", status: str = "") -> Filters:
+    def parse(cls, window: str = "", category: str = "", status: str = "", area: str = "", level: str = "") -> Filters:
         days = next((d for d in WINDOWS if str(d) == window), 0)
         cat = category if category in taxonomy.categories() else ""
-        return cls(days, cat, status if status in STATUSES else "active")
+        return cls(
+            days,
+            cat,
+            status if status in STATUSES else "active",
+            area if area in site_layout.REPORTING else "",
+            level if level in operations.LEVELS else "",
+        )
 
     def query(self) -> str:
-        return f"window={self.window_days}&category={self.category}&status={self.status}"
+        params = {"window": self.window_days, "category": self.category, "status": self.status}
+        if self.area:
+            params["area"] = self.area
+        if self.level:
+            params["level"] = self.level
+        return urlencode(params)
 
     def describe(self) -> str:
         when = f"reported in the last {self.window_days} days" if self.window_days else "any report date"
         what = taxonomy.get(self.category).name if self.category else "all hazard types"
-        return f"{STATUSES[self.status]}; {what}; {when}"
+        scope = [STATUSES[self.status], what, when]
+        if self.area:
+            scope.append(self.area)
+        if self.level:
+            scope.append(f"{self.level} initial risk")
+        return " · ".join(scope)
 
 
 def is_overdue(h: Hazard, now: datetime) -> bool:
@@ -89,7 +108,10 @@ def weight(h: Hazard, now: datetime) -> float:
 def matches(h: Hazard, f: Filters, now: datetime) -> bool:
     if h.status == Status.DRAFT or (f.category and h.category_code != f.category):
         return False
-    if f.window_days and h.created_at < now - timedelta(days=f.window_days):
+    received = reporting.received_at(h)
+    if received > now:
+        return False
+    if f.window_days and reporting.site_date(received) < reporting.site_date(now) - timedelta(days=f.window_days - 1):
         return False
     return {
         "active": h.status in (Status.OPEN, Status.PLANNED, Status.PENDING_VERIFICATION),
@@ -136,7 +158,7 @@ def compute(db: Session, f: Filters, now: datetime | None = None) -> Heat:
     for a in areas.values():  # display names come from the database (migrations may rename)
         if a.code in zones:
             zones[a.code].name = a.name
-    hazards = [h for h in db.scalars(select(Hazard).where(Hazard.status != Status.DRAFT)) if matches(h, f, now)]
+    hazards = [h for h in db.scalars(reporting.confirmed_query(f.area, f.category, f.level)) if matches(h, f, now)]
     kept = []
     for h in hazards:
         z = zones.get(areas[h.area_id].code)

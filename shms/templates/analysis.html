@@ -11,6 +11,8 @@
 <form class="filters" method="get" action="/analysis" aria-label="Analysis filters">
   <div><label for="st">Status</label><select id="st" name="status" onchange="this.form.submit()">{% for k, label in statuses.items() %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
   <div><label for="w">Reported</label><select id="w" name="window" onchange="this.form.submit()">{% for d in windows %}<option value="{{ d }}" {% if f.window_days == d %}selected{% endif %}>{{ 'Any date' if d == 0 else 'Last ' ~ d ~ ' days' }}</option>{% endfor %}</select></div>
+  {% include '_analysis_scope_filters.html' %}
+  <div><label for="cat">Hazard type</label><select id="cat" name="category" onchange="this.form.submit()"><option value="">All hazard types</option>{% for cat in taxonomy.categories().values() %}<option value="{{ cat.code }}" {% if f.category==cat.code %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}</select></div>
   <noscript><button class="btn secondary" type="submit">Apply</button></noscript>
   <div class="filter-actions"><a class="btn secondary" href="/analysis.csv?{{ f.query() }}" download>Download CSV</a> <a class="btn secondary" href="/site?{{ f.query() }}">Show on the heat map</a></div>
 </form>
@@ -61,7 +63,7 @@
     <tbody>{% for a in an.areas %}{% set row = an.trend[a.code] %}
       <tr><th scope="row">{{ a.name }}</th>{% for n in row %}<td>{{ n }}</td>{% endfor %}
         <td><svg class="spark" viewBox="0 0 {{ 12 * row|length }} 30" width="{{ 12 * row|length }}" height="30" role="img" aria-label="Monthly reports {{ row | join(', ') }}">{% for n in row %}<rect x="{{ loop.index0 * 12 + 1 }}" y="{{ 30 - (28 * n / (tpeak or 1)) | round(1) }}" width="9" height="{{ (28 * n / (tpeak or 1)) | round(1) }}" fill="#1f4e79"/>{% endfor %}<line x1="0" y1="29.5" x2="{{ 12 * row|length }}" y2="29.5" stroke="#8a9aa8"/></svg></td>
-        <td>{% set cm = an.common[a.code] %}{% if cm %}{{ cm[0] | cat }} ({{ cm[1] }}){% else %}<span class="muted">No records</span>{% endif %}</td></tr>
+        <td>{% set cm = an.common[a.code] %}{% if cm %}{{ cm[0] | cat }} ({{ cm[1] }}){% else %}<span class="muted">No classified reports</span>{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table></div>
 </section>

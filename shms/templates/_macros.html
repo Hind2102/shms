@@ -50,3 +50,10 @@
 </svg>
 <div class="legend"><span><i style="background:#e8710a"></i>Reported</span><span><i style="background:#1f3a5f"></i>Closed</span></div>
 {%- endmacro %}
+
+{% macro original_suggestion(snapshot) -%}
+{%- if snapshot is none -%}Unknown (intake suggestion was not recorded)
+{%- elif snapshot.code -%}{{ snapshot.code|cat }}
+{%- else -%}None
+{%- endif -%}
+{%- endmacro %}

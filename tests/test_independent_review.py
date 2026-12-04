@@ -1,10 +1,40 @@
 """Agreement and score validation for the blinded three-rater study."""
 
 import csv
+import hashlib
+import json
 
 import pytest
 
-from evaluation.independent_review import HAZARDS, fleiss_kappa, load_reviews, score
+from evaluation.independent_review import HAZARDS, _unexposed_pool, fleiss_kappa, load_reviews, score
+
+
+def test_unexposed_pool_excludes_earlier_images_and_identical_files_before_sampling(tmp_path):
+    for name, content in (
+        ("audit", b"a"),
+        ("audit_copy", b"a"),
+        ("prior", b"b"),
+        ("prior_copy", b"b"),
+        ("new", b"c"),
+        ("new_copy", b"c"),
+    ):
+        (tmp_path / name).write_bytes(content)
+    prior = tmp_path / "prior.json"
+    prior.write_text(
+        json.dumps(
+            {
+                "study_id": "previous",
+                "items": [{"source_image": "prior", "source_sha256": hashlib.sha256(b"b").hexdigest()}],
+            }
+        )
+    )
+    candidates = ["audit_copy", "new", "new_copy", "prior", "prior_copy"]
+    eligible, provenance = _unexposed_pool(tmp_path, candidates, {"audit"}, prior)
+    assert eligible == ["new"]
+    assert provenance["excluded_study_manifest_sha256"] == hashlib.sha256(prior.read_bytes()).hexdigest()
+    (tmp_path / "prior").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="frozen hash"):
+        _unexposed_pool(tmp_path, candidates, {"audit"}, prior)
 
 
 def test_fleiss_perfect_mixed_and_constant_agreement():

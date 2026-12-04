@@ -17,13 +17,14 @@ from sqlalchemy.orm import Session
 
 from . import check_execution
 from .models import Hazard, PhotoFeedback, PhotoFeedbackDecision, Role, User
-from .photo_feedback import FeedbackError, verified_photo
+from .photo_feedback import FeedbackError, conflicting_labels, verified_photo
 from .settings import get_settings
 
 
 def _review_rows():
+    conflicts = conflicting_labels().subquery()
     return (
-        select(PhotoFeedback, PhotoFeedbackDecision, Hazard)
+        select(PhotoFeedback, PhotoFeedbackDecision, Hazard, conflicts.c.category)
         .join(Hazard, Hazard.id == PhotoFeedback.hazard_id)
         .outerjoin(
             PhotoFeedbackDecision,
@@ -31,6 +32,10 @@ def _review_rows():
                 PhotoFeedbackDecision.feedback_id == PhotoFeedback.id,
                 PhotoFeedbackDecision.revision == PhotoFeedback.revision,
             ),
+        )
+        .outerjoin(
+            conflicts,
+            (conflicts.c.image_sha256 == PhotoFeedback.image_sha256) & (conflicts.c.category == PhotoFeedback.category),
         )
         .order_by(PhotoFeedback.image_sha256, Hazard.id, PhotoFeedback.category)
         .execution_options(populate_existing=True)
@@ -52,7 +57,9 @@ def _manifest(db: Session, archive: zipfile.ZipFile) -> dict:
     photos = {}
     checked = set()
     included = 0
-    for sample, decision, hazard in db.execute(_review_rows()):
+    conflicting_rows = 0
+    conflict_groups = set()
+    for sample, decision, hazard, conflict in db.execute(_review_rows()):
         if sample.status in ("pending", "rejected"):
             excluded[sample.status] += 1
             continue
@@ -64,6 +71,14 @@ def _manifest(db: Session, archive: zipfile.ZipFile) -> dict:
         if decision.label not in ("yes", "no"):
             raise FeedbackError(f"Invalid approved label for feedback #{sample.id}.")
         checksum = sample.image_sha256
+        photo = photos.setdefault(
+            checksum,
+            dict(photo_id=f"sha256:{checksum}", source_sha256=checksum, image_sha256=None, image=None, labels=[]),
+        )
+        if conflict is not None:
+            conflicting_rows += 1
+            conflict_groups.add((checksum, sample.category))
+            continue
         source = (hazard.id, sample.photo_path, checksum)
         if source not in checked:
             try:
@@ -72,16 +87,14 @@ def _manifest(db: Session, archive: zipfile.ZipFile) -> dict:
                 raise FeedbackError(
                     f"Case #{hazard.id}, {sample.category}: {exc} Review feedback #{sample.id} before exporting."
                 ) from exc
-            if checksum not in photos:
+            if photo["image"] is None:
                 data = _export_image(raw)
                 digest = hashlib.sha256(data).hexdigest()
                 name = f"images/{checksum}.jpg"
                 archive.writestr(name, data)
-                photos[checksum] = dict(
-                    photo_id=f"sha256:{checksum}", source_sha256=checksum, image_sha256=digest, image=name, labels=[]
-                )
+                photo.update(image_sha256=digest, image=name)
             checked.add(source)
-        photos[checksum]["labels"].append(
+        photo["labels"].append(
             {
                 "feedback_id": sample.id,
                 "report_id": hazard.id,
@@ -102,12 +115,17 @@ def _manifest(db: Session, archive: zipfile.ZipFile) -> dict:
         )
         included += 1
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "purpose": "Approved labelled examples for future training",
         "protocol": "assisted_operational_review",
         "independent_review": False,
         "included_labels": included,
         "excluded": dict(excluded),
+        "excluded_conflicting_labels": conflicting_rows,
+        "conflict_group_count": len(conflict_groups),
+        "conflicts": [
+            {"source_sha256": checksum, "category": category} for checksum, category in sorted(conflict_groups)
+        ],
         "photos": list(photos.values()),
         "split_guidance": "Keep all labels of a photo together. Group duplicate and near-duplicate photos and all reports from the same event before splitting. Report IDs do not establish that different reports refer to different events.",
     }

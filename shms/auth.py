@@ -88,8 +88,10 @@ def sign_session(user_id: int, issued: int | None = None) -> str:
 
 def read_session(cookie: str | None) -> int | None:
     """The user id in a valid, unexpired session cookie, else None."""
+    if not cookie or not cookie.isascii():
+        return None
     try:
-        uid, issued, mac = (cookie or "").split(".")
+        uid, issued, mac = cookie.split(".")
         if not hmac.compare_digest(mac, _session_mac(f"{uid}.{issued}")):
             return None
         if time.time() - int(issued) > SESSION_SECONDS:
@@ -107,8 +109,10 @@ def new_csrf_token() -> str:
     return f"{raw}.{_sign('csrf:' + raw)}"
 
 
-def csrf_valid(cookie: str | None, submitted: str | None) -> bool:
-    if not cookie or not submitted or not hmac.compare_digest(cookie, submitted):
+def csrf_valid(cookie: str | None, submitted: object) -> bool:
+    if not cookie or not cookie.isascii() or not isinstance(submitted, str) or not submitted.isascii():
+        return False
+    if not hmac.compare_digest(cookie, submitted):
         return False
     raw, _, mac = cookie.partition(".")
     return hmac.compare_digest(mac, _sign("csrf:" + raw))

@@ -46,7 +46,33 @@ def write_json(path: Path, value: dict) -> None:
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
 
 
-def build(root: Path, out: Path, count: int = 60, seed: int = 20261203) -> Path:
+def _unexposed_pool(images: Path, pool: list[str], audit_names: set[str], prior_file: Path) -> tuple[list[str], dict]:
+    """Exclude known exposures and byte-identical copies before the random draw."""
+    prior = json.loads(prior_file.read_text())
+    prior_items = prior["items"]
+    available = set(pool) | audit_names
+    if not prior_items or any(item["source_image"] not in available for item in prior_items):
+        raise ValueError("Prior study items must identify images in the held-out manifest")
+    seen = {digest(images / name) for name in audit_names}
+    for item in prior_items:
+        if digest(images / item["source_image"]) != item["source_sha256"]:
+            raise ValueError("A prior study image does not match its frozen hash")
+        seen.add(item["source_sha256"])
+    eligible = []
+    for name in pool:
+        fingerprint = digest(images / name)
+        if fingerprint not in seen:
+            eligible.append(name)
+            seen.add(fingerprint)
+    return eligible, {
+        "excluded_study_id": prior["study_id"],
+        "excluded_study_manifest_sha256": digest(prior_file),
+        "excluded_study_images": len(prior_items),
+        "excluded_author_audit_images": len(audit_names),
+    }
+
+
+def build(root: Path, out: Path, count: int = 60, seed: int = 20261203, exclude_study: Path | None = None) -> Path:
     if count < 2:
         raise ValueError("Use at least two images")
     if (out / "coordinator_manifest.json").exists():
@@ -59,8 +85,13 @@ def build(root: Path, out: Path, count: int = 60, seed: int = 20261203) -> Path:
     pool = sorted(
         r["image"] for r in read_csv(manifest) if r["image"] not in previously_seen and r.get("near_dup_train") != "1"
     )
-    selected = random.Random(seed).sample(pool, count)
     layout = find_layout(root)
+    sampling = "Uniform random without replacement; excludes previous author audit and flagged train near-duplicates"
+    exclusions = {}
+    if exclude_study is not None:
+        pool, exclusions = _unexposed_pool(layout.images, pool, previously_seen, exclude_study)
+        sampling += "; excludes prior study images and byte-identical copies before sampling"
+    selected = random.Random(seed).sample(pool, count)
     public, private = [], []
     for index, name in enumerate(selected, 1):
         path = layout.images / name
@@ -97,6 +128,8 @@ def build(root: Path, out: Path, count: int = 60, seed: int = 20261203) -> Path:
         "Image-to-source mapping is retained by the coordinator to keep this review blinded."
     )
     html = html.replace("Offline study form ·", attribution + "<br>Offline study form ·")
+    if exclude_study is not None:
+        html = html.replace(">Independent image review<", ">Proposed independent image review<")
     out.mkdir(parents=True, exist_ok=True)
     reviewer_file = out / "SHMS_Independent_Review.html"
     reviewer_file.write_text(html, encoding="utf-8")
@@ -107,7 +140,8 @@ def build(root: Path, out: Path, count: int = 60, seed: int = 20261203) -> Path:
             "seed": seed,
             "sample_size": count,
             "eligible_pool": len(pool),
-            "sampling": "Uniform random without replacement; excludes previous author audit and flagged train near-duplicates",
+            "sampling": sampling,
+            **exclusions,
             "manifest_sha256": digest(manifest),
             "predictions_sha256": digest(prediction_file),
             "review_file_sha256": digest(reviewer_file),
@@ -116,7 +150,7 @@ def build(root: Path, out: Path, count: int = 60, seed: int = 20261203) -> Path:
             "items": private,
         },
     )
-    (out / "REVIEWER_INSTRUCTIONS.txt").write_text(
+    instructions = (
         "SHMS INDEPENDENT PHOTO REVIEW\n\n"
         "1. Send ONLY SHMS_Independent_Review.html and this instruction file to reviewers.\n"
         "2. Assign Hind R1, the second reviewer R2, and the third R3. Use separate devices or browser profiles.\n"
@@ -127,9 +161,29 @@ def build(root: Path, out: Path, count: int = 60, seed: int = 20261203) -> Path:
         "7. Confirm the independence declaration, then download final CSV and send it to Hind.\n"
         "8. Keep a backup. Returning in the same browser normally restores your answers.\n\n"
         "Allow approximately 15–25 minutes. Do not open coordinator_manifest.json before reviewing.\n"
-        "There are no correct answers supplied by this form. Uncertainty is a valid answer.\n",
-        encoding="utf-8",
+        "There are no correct answers supplied by this form. Uncertainty is a valid answer.\n"
     )
+    if exclude_study is not None:
+        instructions = (
+            f"PROPOSED SUPPLEMENTARY PROTOCOL\nStudy {study_id}\n\n"
+            "Wait for Hind and the professor to agree to this protocol and confirm reviewer eligibility. "
+            "Before viewing any photos, tell the coordinator if you have seen this sample, "
+            "its source labels, model outputs or another reviewer's responses. If you recognise a photo "
+            "during review, pause and contact the coordinator before submitting.\n\n"
+            "After approval the coordinator assigns R1, R2 and R3 to three distinct eligible people. "
+            "Use a separate browser profile or blank PDF copy. Complete ONE format per person. "
+            "Each photo asks separately about a visible head without a hard hat, eyes without glasses "
+            "or a face shield, and a hand without a glove. Zoom when needed. Use Yes, No, Uncertain or "
+            "Not assessable in the HTML, or Y, N, U or X respectively in the PDF. Work alone with no AI, "
+            "prefilled answers or discussion. Answer only what is visible.\n\n"
+            "If you personally completed the review independently, confirm the declaration, then download "
+            "your CSV or save the PDF. Reopen the file to confirm your entries and return it privately "
+            "to the coordinator. Do not send a second submission from the other format.\n\n"
+            "Preparation of these blank forms supplies no ratings, agreement, accuracy or reporter acceptance results.\n"
+            "Photos: SH17, Ahmad and Rahimi (2024), CC BY-NC-SA 4.0. Copies resized and metadata removed.\n"
+            "Source and credits: https://github.com/ahmadmughees/SH17dataset\n"
+        )
+    (out / "REVIEWER_INSTRUCTIONS.txt").write_text(instructions, encoding="utf-8")
     return reviewer_file
 
 
@@ -229,13 +283,14 @@ def main() -> None:
     make.add_argument("--out", type=Path, required=True)
     make.add_argument("--count", type=int, default=60)
     make.add_argument("--seed", type=int, default=20261203)
+    make.add_argument("--exclude-study", type=Path, help="Prior coordinator manifest whose photos must be excluded")
     evaluate = sub.add_parser("score")
     evaluate.add_argument("--manifest", type=Path, required=True)
     evaluate.add_argument("--reviews", type=Path, nargs=3, required=True)
     evaluate.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "build":
-        print(build(args.root, args.out, args.count, args.seed))
+        print(build(args.root, args.out, args.count, args.seed, args.exclude_study))
     else:
         result = score(json.loads(args.manifest.read_text()), args.reviews)
         args.out.parent.mkdir(parents=True, exist_ok=True)

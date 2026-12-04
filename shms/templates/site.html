@@ -11,6 +11,7 @@
   <div><label for="map-status">Report status</label><select id="map-status" name="status" onchange="this.form.submit()">{% for key,label in statuses.items() %}<option value="{{ key }}" {% if f.status == key %}selected{% endif %}>{{ label.split(' (')[0] }}</option>{% endfor %}</select></div>
   <div><label for="cat">Hazard type</label><select id="cat" name="category" onchange="this.form.submit()"><option value="">All hazard types</option>{% for group,cats in taxonomy.grouped().items() %}<optgroup label="{{ group }}">{% for c in cats %}<option value="{{ c.code }}" {% if f.category == c.code %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
   <div><label for="w">Reported</label><select id="w" name="window" onchange="this.form.submit()">{% for d in windows %}<option value="{{ d }}" {% if f.window_days == d %}selected{% endif %}>{{ 'Any date' if d == 0 else 'Last ' ~ d ~ ' days' }}</option>{% endfor %}</select></div>
+  {% include '_analysis_scope_filters.html' %}
   <div><label for="unit">Expand an area</label><select id="unit" name="unit"><option value="">Whole site</option>{% for code,z in heat.zones.items() %}<option value="{{ code }}" {% if detail and detail.area.code == code %}selected{% endif %}>{{ z.name }}</option>{% endfor %}</select></div>
   <noscript><button class="btn secondary" type="submit">Apply filters</button></noscript>
 </form>

@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from . import equipment, risk, taxonomy
 from .models import Area, Hazard, Status, utcnow
-from .settings import get_settings
+from .reporting import confirmed_query, offset, received_at, site_date
 
 ACTIVE = {"open", "planned", "pending_verification"}
 LEVELS = ("Low", "Moderate", "High", "Extreme")
@@ -33,10 +33,6 @@ PERIODS = {
     "custom": "Custom dates",
 }
 GROUPS = {"day": "Daily", "week": "Weekly", "month": "Monthly", "quarter": "Quarterly", "halfyear": "Half-yearly"}
-
-
-def offset() -> timedelta:
-    return timedelta(hours=get_settings().site_utc_offset_h)
 
 
 def shift_month(value: date, amount: int) -> date:
@@ -61,10 +57,11 @@ class Selection:
     category: str = ""
     map_mode: str = "outstanding"
     messages: tuple[str, ...] = ()
+    level: str = ""
 
     @classmethod
     def parse(cls, params, now: datetime | None = None) -> Selection:
-        today = ((now or utcnow()) + offset()).date()
+        today = site_date(now or utcnow())
         period = params.get("period", "month")
         if period not in PERIODS:
             period = "month"
@@ -107,6 +104,7 @@ class Selection:
         area = area if area in REPORTING else ""
         category = params.get("category", "")
         category = category if category in taxonomy.categories() else ""
+        level = params.get("level", "")
         mode = params.get("map_mode", "outstanding")
         return cls(
             period,
@@ -117,6 +115,7 @@ class Selection:
             category,
             mode if mode in ("outstanding", "reported") else "outstanding",
             tuple(messages),
+            level if level in LEVELS else "",
         )
 
     @property
@@ -137,6 +136,7 @@ class Selection:
                 "area": self.area,
                 "category": self.category,
                 "map_mode": self.map_mode,
+                "level": self.level,
             }
         )
 
@@ -157,7 +157,7 @@ def state_at(hazard: Hazard, cutoff: datetime, now: datetime) -> str | None:
 
 
 def bucket(value: datetime, group: str) -> date:
-    d = (value + offset()).date()
+    d = site_date(value)
     if group == "week":
         return d - timedelta(days=d.weekday())
     if group == "month":
@@ -181,11 +181,7 @@ def snapshot_rows(hazards: list[Hazard], selection: Selection, now: datetime) ->
     rows, missing = [], 0
     cutoff = min(selection.upper, now + timedelta(microseconds=1))
     for h in hazards:
-        if (
-            h.created_at >= cutoff
-            or (selection.area and h.area.code != selection.area)
-            or (selection.category and h.category_code != selection.category)
-        ):
+        if received_at(h) >= cutoff:
             continue
         state = state_at(h, cutoff, now)
         if state is None:
@@ -204,7 +200,7 @@ def snapshot_rows(hazards: list[Hazard], selection: Selection, now: datetime) ->
                 "state": state,
                 "overdue": overdue,
                 "historical_due_unknown": later_deadline_change,
-                "new_in_period": selection.includes(h.confirmed_at or h.created_at),
+                "new_in_period": selection.includes(received_at(h)),
                 "score": h.risk_score or 0,
                 "level": h.risk_level,
                 "active": state in ACTIVE,
@@ -217,9 +213,9 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
     now = now or utcnow()
     hazards = list(
         db.scalars(
-            select(Hazard)
-            .options(selectinload(Hazard.events), selectinload(Hazard.area), selectinload(Hazard.assignee))
-            .where(Hazard.status != Status.DRAFT)
+            confirmed_query(selection.area, selection.category, selection.level).options(
+                selectinload(Hazard.events), selectinload(Hazard.area), selectinload(Hazard.assignee)
+            )
         )
     )
     areas = list(db.scalars(select(Area).order_by(Area.name)))
@@ -248,8 +244,8 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
                 None,
             )
             if plan:
-                planned_delays.append(max(0, (plan.at - (h.confirmed_at or h.created_at)).total_seconds() / 86400))
-    cycle_days = [max(0, (e.at - (h.confirmed_at or h.created_at)).total_seconds() / 86400) for h, e in first_verified]
+                planned_delays.append(max(0, (plan.at - received_at(h)).total_seconds() / 86400))
+    cycle_days = [max(0, (e.at - received_at(h)).total_seconds() / 86400) for h, e in first_verified]
     on_time_known = [
         (h, e)
         for h, e in first_verified
@@ -280,9 +276,7 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
     trend = []
     d = start_bucket
     while d <= selection.end:
-        matching_reports = [
-            r for r in cohort if bucket(r["hazard"].confirmed_at or r["hazard"].created_at, selection.group) == d
-        ]
+        matching_reports = [r for r in cohort if bucket(received_at(r["hazard"]), selection.group) == d]
         verified = {
             r["hazard"].id for r, e in event_pairs if e.kind == "verified" and bucket(e.at, selection.group) == d
         }
@@ -306,7 +300,7 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
     cutoff = min(selection.upper, now)
     aging = Counter()
     for r in outstanding:
-        age = max(0, (cutoff - (r["hazard"].confirmed_at or r["hazard"].created_at)).days)
+        age = max(0, (cutoff - received_at(r["hazard"])).days)
         aging[
             "0–7 days" if age <= 7 else "8–30 days" if age <= 30 else "31–90 days" if age <= 90 else "Over 90 days"
         ] += 1
@@ -325,7 +319,7 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
         return round(median(values), 1) if values else None
 
     recurring = Counter(r["hazard"].equipment_id for r in cohort if r["hazard"].equipment_id)
-    initial_dates = [h.confirmed_at or h.created_at for h in hazards]
+    initial_dates = [received_at(h) for h in hazards]
     catalogue = equipment.all_equipment()
     return {
         "selection": selection,

@@ -23,6 +23,7 @@ study = json.loads(
 )
 manifest = json.loads((PACK / "coordinator_manifest.json").read_text())
 assert len(study["items"]) == 60
+proposed = "excluded_study_manifest_sha256" in manifest
 
 
 class PDF:
@@ -99,7 +100,13 @@ def finish(page, commands, annotations, image=None):
 cover = p.add()
 a = []
 c = text(40, 790, "SHMS | Site Hazard Management System", 18, True)
-c += text(40, 760, "Independent photo review - 60 images", 16, True)
+c += text(
+    40,
+    760,
+    ("Proposed independent photo review" if proposed else "Independent photo review") + " - 60 images",
+    16,
+    True,
+)
 lines = [
     "Thank you for reviewing these photos independently. Allow 20-30 minutes.",
     "Hind: use R1. Safety supervisor 1: use R2. Safety supervisor 2: use R3.",
@@ -122,6 +129,12 @@ lines = [
     "Close and reopen it to confirm your answers were saved, then send to Hind.",
     "If fields are unavailable, use PDF text annotations or mark a printed copy.",
 ]
+if proposed:
+    lines[:3] = [
+        "Complete only after Hind and the professor approve the protocol and your eligibility.",
+        "Use your coordinator-assigned ID: R1, R2 or R3. Allow 20-30 minutes.",
+        "If you recognise a photo, pause and contact the coordinator before submitting.",
+    ]
 for i, line in enumerate(lines):
     c += text(40, 720 - i * 20, line)
 c += text(40, 286, "Reviewer ID (R1 / R2 / R3):", 11, True)

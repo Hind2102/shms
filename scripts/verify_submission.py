@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 import httpx
-from PIL import Image
+from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET = "HYD-PU210"
@@ -39,6 +39,44 @@ def upload(data, name="fixture_no_hard_hat.jpg"):
     return {"photo": (name, data, "image/jpeg")}
 
 
+def timed_real_report(client, manager, reporter, image):
+    """Check the proposal's two timing targets with a real upload and automated confirmation."""
+    from shms.seed import DEMO_PASSWORD
+
+    manager.get("/login").raise_for_status()
+    manager.post(
+        "/login", data={"username": "yousef", "password": DEMO_PASSWORD, "csrf_token": manager.cookies["shms_csrf"]}
+    ).raise_for_status()
+    filters = {"area": "HYD", "category": "no_hard_hat"}
+
+    def received():
+        html = manager.get("/dashboard", params=filters).raise_for_status().text
+        return int(re.search(r'class="ops-kpi reported".*?<strong>(\d+)</strong>', html, re.S)[1])
+
+    def heat():
+        png = manager.get("/site/heat.png", params=filters).raise_for_status().content
+        return Image.open(io.BytesIO(png)).convert("RGB")
+
+    before, before_heat = received(), heat()
+    start = time.perf_counter()
+    case = client.post("/api/hazards", headers=reporter, data=FORM, files=upload(image)).raise_for_status().json()
+    suggestion_seconds = time.perf_counter() - start
+    assert case["ai_model"] == "yolo:sh17_yolo9e" and case["ai_top_code"]
+    client.post(
+        f"/api/hazards/{case['id']}/confirm",
+        headers=reporter,
+        json={**OBSERVATION, "category_code": "no_hard_hat", "workflow_revision": case["workflow_revision"]},
+    ).raise_for_status()
+    assert received() == before + 1
+    dashboard_seconds = time.perf_counter() - start
+    assert f"/hazards/{case['id']}" in manager.get("/site", params={**filters, "unit": "HYD"}).raise_for_status().text
+    assert ImageChops.difference(before_heat, heat()).getbbox()
+    map_seconds = time.perf_counter() - start
+    print(
+        f"Real upload: suggestion {suggestion_seconds:.3f} s, dashboard {dashboard_seconds:.3f} s, changed heat map {map_seconds:.3f} s"
+    )
+
+
 def exercise(client, manager, env, mode):
     def token(name):
         result = subprocess.check_output(
@@ -58,6 +96,7 @@ def exercise(client, manager, env, mode):
         )
         assert not result["artificial_demo"] and not result["error"] and result["model"].startswith("yolo:")
         print(f"Real inference: {result['model']}, {result['latency_ms']} ms, {len(result['suggestions'])} suggestions")
+        timed_real_report(client, manager, reporter, sample.read_bytes())
         return
     if mode == "fallback":
         draft = (
@@ -128,8 +167,14 @@ def exercise(client, manager, env, mode):
     )
     assert draft["ai_top_code"] == "no_hard_hat"
 
+    revision = draft["workflow_revision"]
+
     def action(verb, actor, fields):
-        return client.post(f"{path}/{verb}", headers=actor, json=fields).raise_for_status().json()
+        nonlocal revision
+        payload = {**fields, "workflow_revision": revision}
+        result = client.post(f"{path}/{verb}", headers=actor, json=payload).raise_for_status().json()
+        revision = result["workflow_revision"]
+        return result
 
     confirmed = action("confirm", reporter, OBSERVATION)
     assert confirmed["ai_accepted"] is False and confirmed["immediate_action"] == OBSERVATION["immediate_action"]
@@ -176,7 +221,7 @@ def main():
             SHMS_UPLOAD_DIR=str(folder / "uploads"),
             SHMS_INSTANCE_DIR=str(folder / "instance"),
             SHMS_MAIL_OUTBOX=str(folder / "outbox"),
-            SHMS_REVIEW_MODE="1",
+            SHMS_REVIEW_MODE="0" if args.mode == "real" else "1",
             SHMS_DEMO_MODE="0",
             SHMS_DEMO_HEADER_AUTH="0",
             SHMS_EXPERIMENTAL_CONDITIONS="0",
@@ -204,17 +249,26 @@ def main():
         )
         try:
             options = dict(base_url=f"http://127.0.0.1:{port}", follow_redirects=True, timeout=90, trust_env=False)
-            with httpx.Client(**options) as client, httpx.Client(**options) as manager:
+            # Readiness has its own connection pool. Token creation can leave a
+            # pooled startup connection idle while the functional check waits.
+            with httpx.Client(**options) as readiness:
                 for _ in range(300):
                     if proc.poll() is not None:
                         raise RuntimeError("Verification server exited")
                     try:
-                        if client.get("/api/health").is_success:
+                        if readiness.get("/api/health").is_success:
                             break
-                    except httpx.ConnectError:
+                    except httpx.TransportError:
                         pass
                     time.sleep(0.2)
+                else:
+                    raise RuntimeError("SHMS did not become healthy before the readiness deadline")
+            with httpx.Client(**options) as client, httpx.Client(**options) as manager:
                 exercise(client, manager, env, args.mode)
+        except httpx.TransportError as exc:
+            raise RuntimeError(
+                f"{args.mode} HTTP failure at {exc.request.url.path}; server exit={proc.poll()}"
+            ) from exc
         finally:
             proc.terminate()
             proc.wait(timeout=30)
