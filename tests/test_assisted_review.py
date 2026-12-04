@@ -154,3 +154,16 @@ def test_duplicate_json_keys_fail():
 def test_public_evidence_reproduces_checked_in_tables():
     folder = ROOT / "evaluation/results/assisted_review_20261204"
     assert report(json.loads((folder / "evidence.json").read_text())) == (folder / "summary.md").read_text()
+
+
+def test_author_clarification_applies_only_to_cited_original_returns():
+    source = ROOT / "evaluation/results/assisted_review_20261204/evidence.json"
+    evidence = json.loads(source.read_text())
+    clarification = json.loads((ROOT / "evaluation/assisted_review_clarification_20261204.json").read_text())
+    assert clarification["statement"] in report(evidence)
+    assert "540 human-confirmed responses in total" in report(evidence)
+    different_export = deepcopy(evidence)
+    different_export["reviewers"][1]["export_sha256"] = "0" * 64
+    assert clarification["statement"] not in report(different_export)
+    other_study = dict(evidence, study_id="different-photo-set")
+    assert clarification["statement"] not in report(other_study)

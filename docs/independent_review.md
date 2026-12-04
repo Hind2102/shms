@@ -1,6 +1,6 @@
 # Independent three-reviewer study
 
-Status: **prepared; no independent returns**. Three reviewers completed an assisted workflow on the frozen photos. Shared prefills make those returns ineligible for this protocol. Its scorer and study materials remain available separately. [Assisted results](../evaluation/results/assisted_review_20261204/summary.md).
+Status: **prepared; no independent returns**. Hind Alhmoudi states that she and two safety supervisors at her company personally assessed the earlier 60-photo sample and confirmed their final judgements. Its files record 540 human-confirmed responses and the starting labels shown to each reviewer. [Author clarification](../evaluation/assisted_review_clarification_20261204.json). Shared prefills make those returns ineligible for this protocol. Its scorer and study materials remain available separately. [Assisted results](../evaluation/results/assisted_review_20261204/summary.md).
 
 ## For Hind and the reviewers
 

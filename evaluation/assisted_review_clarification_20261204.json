@@ -1,0 +1,26 @@
+{
+  "study_id": "shms-3rater-20261203-925e50121221",
+  "recorded_on": "2026-12-04",
+  "source": "Clarification provided by project author Hind Alhmoudi",
+  "reviewers": {
+    "R1": "Hind Alhmoudi",
+    "R2": "Safety Supervisor 1 at the author’s company",
+    "R3": "Safety Supervisor 2 at the author’s company"
+  },
+  "statement": "Hind Alhmoudi, the project author, states that she (R1) and two safety supervisors at her company (R2 and R3) each personally assessed the photographs, made their own manual judgements and confirmed every final response. She explains that the electronic forms were prefilled to save time.",
+  "scope": "Supplementary 60-photo PPE review only. The account of who reviewed the photos and how they exercised judgement comes from the author. The returns record the starting labels, final answers and per-photo confirmations. They contain no independent verification of reviewer identity or blinding.",
+  "original_exports": {
+    "R1": {
+      "filename": "SHMS_AI_Assisted_Backup-2.json",
+      "sha256": "ceeebea1273f4c8e565203586582f251c766a6dc8e0d97448db0352ca862f45f"
+    },
+    "R2": {
+      "filename": "SHMS_Assisted_R2_Backup.json",
+      "sha256": "db8ed5b1a0fb1a274759847500be0ce2e845a0e0a6b3199d300620a91b221ca6"
+    },
+    "R3": {
+      "filename": "SHMS_Assisted_R3_Answers.json",
+      "sha256": "2fa2627b1f59eb9c4af734e34bbc3685880e00b08c53a00ac1339617a05cceab"
+    }
+  }
+}
