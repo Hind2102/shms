@@ -1,6 +1,6 @@
 # Independent three-reviewer study
 
-Status: **prepared; awaiting human annotations**. Hind has arranged two additional reviewers. No agreement or accuracy result is claimed yet.
+Status: **prepared; no independent returns**. Three reviewers completed an assisted workflow on the frozen photos. Shared prefills make those returns ineligible for this protocol. Its scorer and study materials remain available separately. [Assisted results](../evaluation/results/assisted_review_20261204/summary.md).
 
 ## For Hind and the reviewers
 

@@ -55,6 +55,6 @@ Baseline: 616 Python tests passed and Ruff passed. New tests cover non-overlappi
 
 Live browser visual/touch verification is not claimed. The original Desktop/Cursor folder is outside this session's writable directory; the updated repository must be opened or pulled there before assessing this version. A clean-install attempt in a new virtual environment could not reach the package index (DNS/network restriction); it is not a passed clean-install check. GitHub Actions installs dependencies afresh and must pass at the submitted revision.
 
-The three human photo reviews and final report freeze remain pending. No grade is guaranteed.
+On 4 December all three assisted returns were validated and incorporated in the submission report. Independent annotation remains outstanding. [Assisted-review results](../evaluation/results/assisted_review_20261204/summary.md).
 
 Final local verification for this revision: **625 Python tests passed** in 95.39 s (22 existing deprecation warnings); Ruff lint/format passed for 169 Python files; all three Node harnesses passed, including new zoom-anchor/bounds checks. PDFKit opened the 61-page / 184-field review PDF and successfully saved/reopened a temporary test field without changing the delivered blank form.

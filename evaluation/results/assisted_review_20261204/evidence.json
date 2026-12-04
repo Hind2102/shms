@@ -1,0 +1,237 @@
+{
+  "study_id": "shms-3rater-20261203-925e50121221",
+  "manifest_sha256": "979b9c8b3ea24f1d18fae70d83f677874946aab4d6cfd00d77a48a46a6a03176",
+  "source_html_sha256": "a60fa39853493c3110e83fa82bfc5925bc53f360c21c5ec508d1209fcbf15e48",
+  "independent_review": false,
+  "r1_id_basis": "coordinator assignment",
+  "reviewers": [
+    {
+      "id": "R1",
+      "export_sha256": "ceeebea1273f4c8e565203586582f251c766a6dc8e0d97448db0352ca862f45f",
+      "confirmed_photos": 60,
+      "confirmed_answers": 180,
+      "changed_photos": 18
+    },
+    {
+      "id": "R2",
+      "export_sha256": "db8ed5b1a0fb1a274759847500be0ce2e845a0e0a6b3199d300620a91b221ca6",
+      "confirmed_photos": 60,
+      "confirmed_answers": 180,
+      "changed_photos": 4
+    },
+    {
+      "id": "R3",
+      "export_sha256": "2fa2627b1f59eb9c4af734e34bbc3685880e00b08c53a00ac1339617a05cceab",
+      "confirmed_photos": 60,
+      "confirmed_answers": 180,
+      "changed_photos": 1
+    }
+  ],
+  "patterns": [
+    {
+      "category": "no_eye_protection",
+      "ai_prefill": "blank",
+      "R1": "no",
+      "R2": "no",
+      "R3": "no",
+      "count": 1
+    },
+    {
+      "category": "no_eye_protection",
+      "ai_prefill": "blank",
+      "R1": "not_assessable",
+      "R2": "no",
+      "R3": "no",
+      "count": 1
+    },
+    {
+      "category": "no_eye_protection",
+      "ai_prefill": "blank",
+      "R1": "not_assessable",
+      "R2": "no",
+      "R3": "not_assessable",
+      "count": 1
+    },
+    {
+      "category": "no_eye_protection",
+      "ai_prefill": "blank",
+      "R1": "not_assessable",
+      "R2": "not_assessable",
+      "R3": "not_assessable",
+      "count": 1
+    },
+    {
+      "category": "no_eye_protection",
+      "ai_prefill": "blank",
+      "R1": "yes",
+      "R2": "not_assessable",
+      "R3": "yes",
+      "count": 1
+    },
+    {
+      "category": "no_eye_protection",
+      "ai_prefill": "blank",
+      "R1": "yes",
+      "R2": "yes",
+      "R3": "yes",
+      "count": 12
+    },
+    {
+      "category": "no_eye_protection",
+      "ai_prefill": "no",
+      "R1": "no",
+      "R2": "no",
+      "R3": "no",
+      "count": 2
+    },
+    {
+      "category": "no_eye_protection",
+      "ai_prefill": "not_assessable",
+      "R1": "not_assessable",
+      "R2": "not_assessable",
+      "R3": "not_assessable",
+      "count": 5
+    },
+    {
+      "category": "no_eye_protection",
+      "ai_prefill": "not_assessable",
+      "R1": "not_assessable",
+      "R2": "yes",
+      "R3": "not_assessable",
+      "count": 1
+    },
+    {
+      "category": "no_eye_protection",
+      "ai_prefill": "not_assessable",
+      "R1": "yes",
+      "R2": "yes",
+      "R3": "yes",
+      "count": 1
+    },
+    {
+      "category": "no_eye_protection",
+      "ai_prefill": "yes",
+      "R1": "yes",
+      "R2": "yes",
+      "R3": "yes",
+      "count": 34
+    },
+    {
+      "category": "no_gloves",
+      "ai_prefill": "blank",
+      "R1": "not_assessable",
+      "R2": "not_assessable",
+      "R3": "not_assessable",
+      "count": 3
+    },
+    {
+      "category": "no_gloves",
+      "ai_prefill": "blank",
+      "R1": "yes",
+      "R2": "yes",
+      "R3": "yes",
+      "count": 2
+    },
+    {
+      "category": "no_gloves",
+      "ai_prefill": "no",
+      "R1": "no",
+      "R2": "no",
+      "R3": "no",
+      "count": 5
+    },
+    {
+      "category": "no_gloves",
+      "ai_prefill": "not_assessable",
+      "R1": "not_assessable",
+      "R2": "not_assessable",
+      "R3": "not_assessable",
+      "count": 2
+    },
+    {
+      "category": "no_gloves",
+      "ai_prefill": "yes",
+      "R1": "yes",
+      "R2": "yes",
+      "R3": "yes",
+      "count": 48
+    },
+    {
+      "category": "no_hard_hat",
+      "ai_prefill": "blank",
+      "R1": "yes",
+      "R2": "yes",
+      "R3": "yes",
+      "count": 4
+    },
+    {
+      "category": "no_hard_hat",
+      "ai_prefill": "no",
+      "R1": "no",
+      "R2": "no",
+      "R3": "no",
+      "count": 2
+    },
+    {
+      "category": "no_hard_hat",
+      "ai_prefill": "not_assessable",
+      "R1": "not_assessable",
+      "R2": "not_assessable",
+      "R3": "not_assessable",
+      "count": 5
+    },
+    {
+      "category": "no_hard_hat",
+      "ai_prefill": "yes",
+      "R1": "not_assessable",
+      "R2": "no",
+      "R3": "no",
+      "count": 1
+    },
+    {
+      "category": "no_hard_hat",
+      "ai_prefill": "yes",
+      "R1": "yes",
+      "R2": "yes",
+      "R3": "yes",
+      "count": 48
+    }
+  ],
+  "disagreements": [
+    {
+      "photo": "photo_009",
+      "category": "no_hard_hat",
+      "R1": "not_assessable",
+      "R2": "no",
+      "R3": "no"
+    },
+    {
+      "photo": "photo_009",
+      "category": "no_eye_protection",
+      "R1": "not_assessable",
+      "R2": "no",
+      "R3": "no"
+    },
+    {
+      "photo": "photo_016",
+      "category": "no_eye_protection",
+      "R1": "not_assessable",
+      "R2": "no",
+      "R3": "not_assessable"
+    },
+    {
+      "photo": "photo_034",
+      "category": "no_eye_protection",
+      "R1": "not_assessable",
+      "R2": "yes",
+      "R3": "not_assessable"
+    },
+    {
+      "photo": "photo_035",
+      "category": "no_eye_protection",
+      "R1": "yes",
+      "R2": "not_assessable",
+      "R3": "yes"
+    }
+  ]
+}
