@@ -2,7 +2,10 @@
 
 Frozen study `shms-3rater-20261203-925e50121221`.
 
-R1 assessed ChatGPT visual prefills, including blanks. R2 and R3 separately assessed copies of R1’s confirmed answers. The original AI suggestions are separate from the SH17 detector predictions.
+**Project author’s clarification (2026-12-04).** Hind Alhmoudi, the project author, states that she (R1) and two safety supervisors at her company (R2 and R3) each personally assessed the photographs, made their own manual judgements and confirmed every final response. She explains that the electronic forms were prefilled to save time.
+
+The exports record ChatGPT visual prefills for R1, including blanks. R2 and R3 received copies of R1’s completed answers. ChatGPT’s starting labels were separate from the SH17 detector predictions.
+All three reviewers confirmed 60 photographs and 180 final responses each: 540 human-confirmed responses in total.
 Counts use only the recorded, confirmed human answers. Shared prefills may influence every assisted agreement below. Independent inter-annotator reliability and model accuracy cannot be estimated from these returns. Confirmation timestamps establish presence only; active review time was not measured.
 
 ## Confirmations

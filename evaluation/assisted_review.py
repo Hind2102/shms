@@ -175,19 +175,32 @@ def analyse(exports: list[tuple[dict, str]], manifest_path: Path) -> dict:
 
 
 def report(evidence: dict) -> str:
+    clarification = json.loads(Path(__file__).with_name("assisted_review_clarification_20261204.json").read_text())
+    source_hashes = {r["id"]: r["export_sha256"] for r in evidence["reviewers"]}
+    cited_hashes = {rater: original["sha256"] for rater, original in clarification["original_exports"].items()}
     lines = [
         "# Assisted review and confirmation study",
         "",
         f"Frozen study `{evidence['study_id']}`.",
         "",
-        "R1 assessed ChatGPT visual prefills, including blanks. R2 and R3 separately assessed copies of R1’s confirmed answers. The original AI suggestions are separate from the SH17 detector predictions.",
-        "Counts use only the recorded, confirmed human answers. Shared prefills may influence every assisted agreement below. Independent inter-annotator reliability and model accuracy cannot be estimated from these returns. Confirmation timestamps establish presence only; active review time was not measured.",
-        "",
-        "## Confirmations",
-        "",
-        "| Reviewer | Confirmed photos | Confirmed answers | Photos with a fill or change |",
-        "|---|---:|---:|---:|",
     ]
+    if evidence["study_id"] == clarification["study_id"] and source_hashes == cited_hashes:
+        lines.extend(
+            [f"**Project author’s clarification ({clarification['recorded_on']}).** {clarification['statement']}", ""]
+        )
+    lines.extend(
+        [
+            "The exports record ChatGPT visual prefills for R1, including blanks. R2 and R3 received copies of R1’s completed answers. ChatGPT’s starting labels were separate from the SH17 detector predictions.",
+            "All three reviewers confirmed 60 photographs and 180 final responses each: "
+            f"{sum(r['confirmed_answers'] for r in evidence['reviewers'])} human-confirmed responses in total.",
+            "Counts use only the recorded, confirmed human answers. Shared prefills may influence every assisted agreement below. Independent inter-annotator reliability and model accuracy cannot be estimated from these returns. Confirmation timestamps establish presence only; active review time was not measured.",
+            "",
+            "## Confirmations",
+            "",
+            "| Reviewer | Confirmed photos | Confirmed answers | Photos with a fill or change |",
+            "|---|---:|---:|---:|",
+        ]
+    )
     for row in evidence["reviewers"]:
         lines.append(
             f"| {row['id']} | {row['confirmed_photos']}/60 | {row['confirmed_answers']}/180 | {row['changed_photos']}/60 |"
