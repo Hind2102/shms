@@ -9,7 +9,7 @@ from xml.sax.saxutils import escape
 
 from reportlab.graphics.shapes import Drawing, Line, Polygon, Rect, String
 from reportlab.lib.colors import HexColor
-from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
@@ -40,33 +40,64 @@ def architecture() -> Drawing:
         figure.add(Line(x, y, x + 18, y, strokeColor=INK))
         figure.add(Polygon([x + 18, y, x + 13, y + 2, x + 13, y - 2], fillColor=INK, strokeColor=INK))
 
-    node(0, 46, 120, "Browser / API")
-    node(140, 46, 140, "Case workflow")
-    node(300, 46, 150, "SQLite and evidence")
-    node(0, 6, 120, "Photo check / proposal")
-    node(140, 6, 140, "Supervisor label review")
-    node(300, 6, 150, "Approved labels and photos")
-    for y in (18, 58):
-        right(120, y)
-        right(280, y)
-    figure.add(Line(205, 46, 205, 30, strokeColor=INK))
-    figure.add(Polygon([205, 30, 203, 35, 207, 35], fillColor=INK, strokeColor=INK))
+    node(0, 46, 120, "Browser and API")
+    node(140, 46, 140, "Case workflow services")
+    node(300, 46, 150, "SQLite and evidence files")
+    node(0, 6, 120, "Local photo checks")
+    node(140, 6, 140, "Risk, controls and recurrence")
+    node(300, 6, 150, "Role views and audit exports")
+    right(120, 58)
+    right(280, 58)
+    figure.add(Line(60, 29, 60, 37, strokeColor=INK))
+    figure.add(Line(60, 37, 170, 37, strokeColor=INK))
+    figure.add(Line(170, 37, 170, 45, strokeColor=INK))
+    figure.add(Polygon([170, 45, 168, 40, 172, 40], fillColor=INK, strokeColor=INK))
+    figure.add(Line(210, 29, 210, 45, strokeColor=INK))
+    figure.add(Polygon([210, 45, 208, 40, 212, 40], fillColor=INK, strokeColor=INK))
+    figure.add(Line(375, 46, 375, 30, strokeColor=INK))
+    figure.add(Polygon([375, 30, 373, 35, 377, 35], fillColor=INK, strokeColor=INK))
     return figure
 
 
-def results_table(text: str) -> Table:
+def results_table(text: str, args: argparse.Namespace) -> Table:
     rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in text.splitlines() if "---" not in line]
-    table = Table(rows, colWidths=[USABLE * size for size in (0.44, 0.19, 0.17, 0.2)])
+    objectives = rows[0][0] == "Objective"
+    fractions = (0.19, 0.21, 0.19, 0.19, 0.22) if objectives else (0.44, 0.19, 0.17, 0.2)
+    if objectives:
+        dashboard = (
+            f"Dashboard {args.dashboard_seconds:g} s"
+            if args.dashboard_seconds is not None
+            else "Dashboard count increased"
+        )
+        measurements = {
+            "Return a suggestion within 20 s": f"{args.suggestion_seconds:g} s",
+            "Show report within 5 min": f"{dashboard}. Heat map {args.map_seconds:g} s.",
+        }
+        for row in rows[1:]:
+            if row[0] in measurements:
+                row[3] = measurements[row[0]]
+    cell = ParagraphStyle("Table cell", fontName=BODY, fontSize=10.5, leading=10.5)
+    head = ParagraphStyle("Table header", parent=cell, fontName=BOLD)
+    numeric = ParagraphStyle("Table number", parent=cell, alignment=TA_RIGHT)
+    data = [
+        [
+            Paragraph(escape(value), head if not i else numeric if j and not objectives else cell)
+            for j, value in enumerate(row)
+        ]
+        for i, row in enumerate(rows)
+    ]
+    table = Table(data, colWidths=[USABLE * part for part in fractions], repeatRows=1, hAlign="LEFT", spaceAfter=6)
     table.setStyle(
         TableStyle(
             [
-                ("FONTNAME", (0, 0), (-1, -1), BODY),
-                ("FONTNAME", (0, 0), (-1, 0), BOLD),
-                ("FONTSIZE", (0, 0), (-1, -1), 10.5),
-                ("LEADING", (0, 0), (-1, -1), 10.5),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
                 ("BACKGROUND", (0, 0), (-1, 0), LIGHT),
-                ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
                 ("LINEBELOW", (0, 0), (-1, 0), 0.7, INK),
+                ("INNERGRID", (0, 1), (-1, -1), 0.25, HexColor("#d5dbdd")),
                 ("LINEBELOW", (0, -1), (-1, -1), 0.5, INK),
             ]
         )
@@ -103,14 +134,15 @@ def render(args: argparse.Namespace) -> None:
         elif block == "Hind Alhmoudi":
             story.append(Paragraph(block, author))
         elif block.startswith("## "):
-            if block.startswith(("## 3.", "## 4.")):
+            if block.startswith(("## 3.", "## 4.", "## 5.")):
                 story.append(PageBreak())
             story.append(Paragraph(escape(block[3:]), heading))
+        elif block.startswith("Figure 1."):
+            story.extend([architecture(), Paragraph(escape(block), caption)])
+        elif block.startswith(("Table 1.", "Table 2.")):
+            story.append(Paragraph(escape(block), caption))
         elif block.startswith("|"):
-            story.append(
-                Paragraph("Table 1. YOLOv9e image-level results on SH17 and the external hard-hat set.", caption)
-            )
-            story.append(results_table(block))
+            story.append(results_table(block, args))
         elif block == f"Repository: {REPO}":
             for label, url, value in (
                 ("Project repository", REPO, REPO),
@@ -120,24 +152,12 @@ def render(args: argparse.Namespace) -> None:
         else:
             text = re.sub(r"`([^`]+)`", r'<font name="Courier" size="10.5">\1</font>', escape(block))
             story.append(Paragraph(text, body))
-            if block.startswith("FastAPI serves"):
-                story.extend(
-                    [
-                        architecture(),
-                        Paragraph(
-                            "Figure 1. Case and photo evidence share a report. Supervisors review proposed labels separately.",
-                            caption,
-                        ),
-                    ]
-                )
-            if block.startswith("The Python suite"):
+            if block.startswith("Software verification covers"):
                 story.append(
                     Paragraph(
-                        f"The extracted release passed {args.tests} Python tests, Ruff lint and formatting, and four JavaScript harnesses. "
-                        f"One mock-assisted upload reached the dashboard in {args.seconds:g} s. On a separate real YOLOv9e "
-                        f"upload, the suggestion appeared in {args.suggestion_seconds:g} s (target 20 s); the confirmed case and "
-                        f"changed heat map were visible within {args.map_seconds:g} s (target 5 min). These loopback timings "
-                        "include automated confirmation where applicable. Human task time remains unmeasured.",
+                        f"The extracted release passed {args.tests} Python tests, Ruff lint and formatting, and four "
+                        f"JavaScript harnesses. In a separate mock-assisted run, upload through automated confirmation "
+                        f"and dashboard retrieval took {args.seconds:g} seconds.",
                         body,
                     )
                 )
@@ -155,12 +175,27 @@ def main() -> None:
         "--seconds", type=float, required=True, help="Upload-to-dashboard time from its workflow smoke check"
     )
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--suggestion-seconds", type=float, required=True, help="Real upload to first suggestion")
     parser.add_argument(
-        "--map-seconds", type=float, required=True, help="Real upload to confirmed dashboard and heat map"
+        "--suggestion-seconds",
+        type=float,
+        required=True,
+        help="Maximum of three warmed real uploads to first suggestion (seconds)",
+    )
+    parser.add_argument(
+        "--map-seconds",
+        type=float,
+        required=True,
+        help="Maximum of three confirmation requests to changed heat-map pixels (seconds)",
+    )
+    parser.add_argument(
+        "--dashboard-seconds",
+        type=float,
+        help="Maximum of three confirmation requests to a changed dashboard count (seconds)",
     )
     args = parser.parse_args()
     times = (args.seconds, args.suggestion_seconds, args.map_seconds)
+    if args.dashboard_seconds is not None:
+        times += (args.dashboard_seconds,)
     if (
         not re.fullmatch("[0-9a-f]{40}", args.commit)
         or args.tests <= 0

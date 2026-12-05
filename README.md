@@ -42,6 +42,18 @@ The entrance can show a local site photograph. Place a JPEG at `instance/refiner
 
 See [implementation, launch and verification limits](docs/EQUIPMENT_FIRST_REVIEW.md) and [independent PDF review instructions](docs/independent_review.md). Three completed assisted returns are reported below. The separate independent protocol has no qualifying returns. The main report is packaged separately with the source commit and verification record. Older revision descriptions below are historical where they conflict with this section.
 
+### Field reporting and reviewed recurrence
+
+1. Open **Report a hazard**. Attach a photo and confirm the area, equipment and observation time. If photography is unsafe or prohibited, record why and name the follow-up. Never approach a hazard to obtain a picture. Use the site's emergency contact procedure for immediate danger.
+2. Inspect the entire photo. Confirm the observation, choose both consequence and likelihood and explain the assessment. The configured matrix calculates the band. **Add another hazard from this photo** opens a separate case linked to the original observation. Each case has its own assessment, actions and status.
+3. Answer **Have you completed the corrective action?** For a completed action record the correction, after-photo (or explicit alternative evidence), control type and residual assessment. A different eligible user reviews the evidence. For unfinished work, describe the temporary measure, residual risk and review deadline, or explain why no immediate action could safely be taken. The Area Owner receives the case and can allocate multiple separately owned, dated actions.
+4. Open **My workspace** for current work. Supervisors record temporary-control decisions, justification and conditions. In a case, open **Occurrence review** to compare equipment and category, including earlier verified cases. A human records whether reports concern one occurrence, distinct recurrences, or unrelated events. The configurable project rule opens an investigation for three confirmed distinct occurrences in 30 days or a confirmed return after verification. It preserves the reporter’s original risk. Reading an alert does not approve a control.
+5. In **Management analysis**, **Last six months** rolls with the site-local date. On 5 December it starts on 6 June, while **This half-year** starts on 1 July. Reports use confirmation dates, the backlog uses recorded state at the end of the period, and closures use verification events. Structured actions and checks have recorded dates; historical rows without those records cannot establish their existence. Use the equipment timeline, linked counts and closure library to inspect the supporting evidence.
+
+In normal authenticated mode, managers and safety supervisors can **Download audit package** from a case or the filtered management view. The latter uses the selected map population. A ZIP contains a readable PDF, full available case history through export, JSON, sanitized evidence copies and a SHA-256 manifest. Images omit embedded metadata; notes and visible image content remain sensitive. Use the archive for authorized internal audit support. Keep it out of public repositories. The anonymous-style local walkthrough and public demonstration do not offer downloads.
+
+Run the [synthetic Pump 210 walkthrough and scheduled review process](docs/field_workflow.md). New databases require no historical backfill. For an existing database, stop the matching server, make an SQLite-consistent backup and preserve uploads before running `alembic upgrade head` with the same database URL. Migrations 0018–0020 retain existing cases, assessments and events; older narratives remain available and are never converted into inferred control decisions or occurrence confirmations. Model weights, evaluation outputs and original reviewer returns are independent of these migrations.
+
 ### Retrying reports and updating cases
 
 A submission key identifies its original photo bytes and normalized intake fields. The original request can be replayed after a reporter corrects the location. A different request or an unverifiable pre-migration key receives HTTP 409. On a legacy conflict, check the existing report before starting a new submission.
@@ -96,10 +108,10 @@ uv run --no-project --with playwright==1.55.0 python scripts/verify_photo_feedba
 uv run --no-project --with playwright==1.55.0 python tests/frontend/mobile_map_touch.py --app-python "$VIRTUAL_ENV/bin/python"
 ```
 
-To rebuild the submission PDF, install `reportlab` in a reporting environment with Times New Roman available. Supply the full frozen revision, the passing count from that archive’s pytest run and timings printed by `python scripts/verify_submission.py workflow` and `python scripts/verify_submission.py real` (real upload to suggestion and changed heat map). On systems without the macOS font paths, pass `--regular-font` and `--bold-font` with the appropriate licensed TTF files.
+To rebuild the submission PDF, install `reportlab` in a reporting environment with Times New Roman available. Supply the full frozen revision, the passing count from that archive’s pytest run and timings printed by `python scripts/verify_submission.py workflow` and `python scripts/verify_submission.py real` (maximum of three warm upload-to-suggestion, confirmation-to-dashboard and confirmation-to-map intervals). On systems without the macOS font paths, pass `--regular-font` and `--bold-font` with the appropriate licensed TTF files.
 
 ```bash
-python scripts/render_final_report.py --commit "$submitted_sha" --tests "$passed_tests" --seconds "$workflow_seconds" --suggestion-seconds "$real_suggestion_seconds" --map-seconds "$real_map_seconds" --output SHMS_Final_Report.pdf
+python scripts/render_final_report.py --commit "$submitted_sha" --tests "$passed_tests" --seconds "$workflow_seconds" --suggestion-seconds "$real_suggestion_seconds" --map-seconds "$real_map_seconds" --dashboard-seconds "$real_dashboard_seconds" --output SHMS_Final_Report.pdf
 ```
 
 For a physical label in normal mode, set `SHMS_PUBLIC_BASE_URL` to the authenticated deployment origin (scheme, hostname and optional port). No reachable phone endpoint was used for the submission checks.
@@ -352,8 +364,7 @@ Main workflow:
 1. **Report** – as *Ahmed (Operator)*: *Report hazard* → choose area → take/upload a photo (try
    `data/samples/`). Photograph the floor or access route for a physical condition, or a person and task for missing PPE.
    SHMS reads GPS latitude/longitude and the original capture timestamp from supported photo EXIF metadata before storing the resized JPEG. Review these on the confirmation page. A timestamp without an offset is shown in camera local time. Missing tags leave fields unavailable. Area and equipment are editable. A unique nearby asset is suggested only when the photo has GPS and the asset register has configured real coordinates. The supplied synthetic map deliberately has no invented GPS coordinates. The server records the submission time independently. Existing databases require the current Alembic head (see *Upgrading an existing database*).
-2. **Confirm and score** – choose the condition you observed or confirm a PPE suggestion, assess both the worst credible consequence and likelihood using exposure and controls. Add the assessment rationale; the risk level and project target date are shown. Repeated reports provide context and add hotspot intensity without automatically changing likelihood. Tick *I already fixed it
-   on the spot* to record the action taken and a closing photo.
+2. **Confirm and score** – choose the condition you observed or confirm a PPE suggestion, assess both the worst credible consequence and likelihood using exposure and controls. Add the assessment rationale; the risk level and project target date are shown. Repeated reports provide context and add hotspot intensity without automatically changing likelihood. Answer **Have you completed the corrective action?** Record the temporary response or the evidence and residual risk for independent verification.
 3. **Plan, close, verify** – the hazard goes to the Area Owner (e.g. *Khalid* for Digestion); High and Extreme
    hazards, and any hazard with consequence 4 or 5, alert the safety supervisor (*Sara*); the alert says why. The owner
    plans an action (action owner + deadline) and closes it with what was done, the type of control (elimination …
@@ -628,12 +639,12 @@ For Docker, start the optional service with `docker compose --profile vlm up -d`
 | Precision / recall per released hazard (held-out SH17) | ≥ 0.80 / ≥ 0.75 | ✅ 0.96 / 0.96–0.97 (YOLOv9e) |
 | Same check on an independent dataset (hard hat only) | ≥ 0.80 / ≥ 0.75 / spec ≥ 0.80 | ❌ precision 0.281, recall 0.977, specificity 0.445 |
 | Specificity per released hazard | ≥ 0.80 | ✅ 0.885–0.934; vest 0.582 ❌ → not released |
-| AI latency per photo, p95 | ≤ 20 s from upload to suggestion | Historical YOLOv9e detector-only p95 was 0.15 s. The submitted report gives a separate timed, real-model loopback upload. Human and field time remain unmeasured. |
+| AI latency per photo, p95 | ≤ 20 s from upload to suggestion | Historical YOLOv9e detector-only p95 was 0.15 s. The submitted report gives three warm real-model loopback uploads of the same sample on the submission host. Human and field time remain unmeasured. |
 | Robustness: F1 drop on dark / blurred / compressed / distant photos | report | ≤ 0.031 (YOLOv8s, `robustness_*.json`) |
 | Load: 8 concurrent users | no errors | ✅ 0 errors; p95 371 ms (YOLOv9e), 181 ms (YOLOv8s) (`load_test_*.json`) |
 | Train/test leakage | none | ✅ 0 file overlaps, 0 near-duplicates (pre-training overlap of YOLO/Qwen unknown) |
 | Reporter accepts AI suggestion without change (proposal) | ≥ 80 % | **Unmet as a measured human objective.** Simulation gave 97.2%; shared-prefill assisted answers cannot establish field acceptance. The app records observations for a future reporter study. |
-| New report visible on dashboard | visible on next dashboard request (proposal: within 5 min) | The submission record separately times dashboard visibility and changed heat-map pixels after automated confirmation of a fresh real-model upload |
+| New report visible on dashboard | visible on next dashboard request (proposal: within 5 min) | The submission record separately times dashboard visibility and changed heat-map pixels from the start of automated confirmation on three warm real-model uploads |
 | Derived test labels agree with expert | report accuracy and κ | 100 photos per category. Agreement and κ were 81%, 0.35 for hard hats, 61%, 0.13 for eyes/face and 86%, 0.55 for gloves. |
 | Automated tests and lint | all pass | See the commit-specific submission verification record. Historical Phase 6 suite: 305 tests. |
 
