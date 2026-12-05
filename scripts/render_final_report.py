@@ -43,7 +43,7 @@ def architecture() -> Drawing:
     node(0, 46, 120, "Browser and API")
     node(140, 46, 140, "Case workflow services")
     node(300, 46, 150, "SQLite and evidence files")
-    node(0, 6, 120, "Local photo checks")
+    node(0, 6, 120, "Photo and text models")
     node(140, 6, 140, "Risk, controls and recurrence")
     node(300, 6, 150, "Role views and audit exports")
     right(120, 58)
@@ -160,7 +160,7 @@ def render(args: argparse.Namespace) -> None:
             if block.startswith("Software verification covers"):
                 story.append(
                     Paragraph(
-                        f"The extracted release passed {args.tests} Python tests, Ruff lint and formatting, and four "
+                        f"The extracted release passed {args.tests} Python tests, Ruff lint and formatting, and five "
                         f"JavaScript harnesses. In a separate mock-assisted run, upload through automated confirmation "
                         f"and dashboard retrieval took {args.seconds:g} seconds.",
                         body,

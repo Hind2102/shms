@@ -58,6 +58,14 @@ In normal authenticated mode, managers and safety supervisors can **Download aud
 
 Run the [synthetic Pump 210 walkthrough and scheduled review process](docs/field_workflow.md). New databases require no historical backfill. For an existing database, stop the matching server, make an SQLite-consistent backup and preserve uploads before running `alembic upgrade head` with the same database URL. Migrations 0018–0020 retain existing cases, assessments and events; older narratives remain available and are never converted into inferred control decisions or occurrence confirmations. Model weights, evaluation outputs and original reviewer returns are independent of these migrations.
 
+### Report several observations from one photo
+
+After photo and location, describe what you observed. Choose **Suggest hazard categories** for optional text analysis, or **Add another hazard manually**. Each observation has a group, a searchable category and any applicable subtype. Check the quoted words, edit or dismiss the suggestion, and confirm each card. Split distinct events or combine overlapping descriptions using secondary tags. Choose consequence, likelihood and an action for each case before submitting once. A change to the description requires review of earlier suggestions. Each case can progress to verification independently.
+
+The original photo detector checks released PPE items. The separate text model reads the description without access to the photo, GPS, reviewer identities or report ID. A broad text selection does not create a positive photo label. Management counts submissions, cases and overlapping category assignments separately.
+
+The default local service is Ollama. Install Ollama, run `ollama pull qwen2.5vl:7b`, start the Ollama app or `ollama serve`, then start SHMS. Set `SHMS_DESCRIPTION_MODEL=off` for manual-only use. The loopback service requires no API key. Configure optional remote service credentials only in the server environment as described in the model instructions. For an existing database, back up the database and uploads before applying `alembic upgrade head`. Migration 0021 creates three tables and leaves historical codes unchanged. [Taxonomy and mapping](docs/taxonomy.md) · [Model configuration, exact evaluation commands and limitations](docs/description_classification.md).
+
 ### Retrying reports and updating cases
 
 A submission key identifies its original photo bytes and normalized intake fields. The original request can be replayed after a reporter corrects the location. A different request or an unverifiable pre-migration key receives HTTP 409. On a legacy conflict, check the existing report before starting a new submission.
@@ -97,12 +105,15 @@ node tests/frontend/operations.cjs
 node tests/frontend/map_workspace.cjs
 node tests/frontend/blind_review.cjs
 node tests/frontend/workspace_live.cjs
+node tests/frontend/description_observations.cjs
 python scripts/verify_submission.py workflow
 python scripts/verify_submission.py fallback
 python scripts/verify_submission.py real  # requires models/sh17_yolo9e.pt
 ```
 
-The last three commands use disposable, loopback-only servers. The workflow timer includes upload, automatic test-client confirmation and dashboard retrieval; it excludes human decision time. The submission status file records the measured run, full test count and CI state for its exact commit.
+For desktop and 390-pixel Chromium multi-hazard checks, run `uv run --no-project --with playwright==1.55.0 --with pillow python tests/frontend/description_reporting.py --app-python .venv/bin/python`. Add `--real-text` to use the installed Ollama model. The default test provides a fixture response. Both use synthetic photos and isolated records.
+
+The workflow, fallback and real commands use disposable, loopback-only servers. The workflow timer includes upload, automatic test-client confirmation and dashboard retrieval; it excludes human decision time. The submission status file records the measured run, full test count and CI state for its exact commit.
 
 To exercise photo labels with Chromium, install the browser once and run the smoke check. It uses a synthetic image, ordinary sign-in and a temporary database across two server starts. Pass `--app-python /path/to/venv/bin/python` when the application interpreter is outside `.venv`.
 
@@ -671,10 +682,10 @@ cause unknown** (details in `docs/verification.md`).
 ## Data, privacy and limitations
 
 * All people, areas and records in the app are synthesized; no refinery data is included.
-* Photos are processed locally; nothing is sent to external services.
+* Photos are processed locally. Description analysis defaults to a local model. Configuring a remote text service sends the description and taxonomy to that service.
 * Demo accounts share one documented demo password; a deployment would use the company's single sign-on and set
   `SHMS_SECRET_KEY`. Uploaded photos are checked (JPEG/HEIC/PNG/WebP, ≤ 30 MB, with bounded decoding and resizing) and re-encoded.
-* In every area, workers can manually choose floor liquid, obstructed walkway, open machine-panel cover, floor opening or missing grating, visible corrosion, or another physical condition. These use the usual risk, assignment, closure and verification workflow. An open panel does not establish energisation, and surface appearance does not identify a substance. Only area-required, released PPE checks can become the AI's top suggestion.
+* Workers can manually report unsafe acts and conditions, including floor liquid, obstructed access, missing grating and visible corrosion. These use the usual risk, assignment, closure and verification workflow. An open panel does not establish energisation, and surface appearance does not identify a substance. Only area-required, released PPE checks can become the AI's top suggestion.
 * Validation on refinery photos and independent human review of project-created labels remain future work. The model cannot certify a site as safe.
 * SH17 images come from Pexels (manufacturing settings), not refineries, so field performance may differ.
 

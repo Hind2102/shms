@@ -4,7 +4,7 @@ Hind Alhmoudi
 
 ## Abstract
 
-SHMS links a refinery hazard observation to equipment, temporary protection, an accountable owner and independent verification of the repair. Workers assess risk and review local AI suggestions. Three PPE checks reached 0.959–0.965 precision against object-derived labels on 1,620 SH17 photographs. Hard-hat precision fell to 0.281 on 5,000 external images. The application retains manual classification and distinguishes possible repeats from confirmed occurrences.
+SHMS links a refinery hazard observation to equipment, temporary protection, an accountable owner and independent verification of the repair. Workers assess risk and confirm separate suggestions from photo and text models. Three PPE checks reached 0.959–0.965 precision against object-derived labels on 1,620 SH17 photographs. Hard-hat precision fell to 0.281 on 5,000 external images. The application retains manual classification and distinguishes possible repeats from confirmed occurrences.
 
 ## 1. Motivation and objectives
 
@@ -12,7 +12,7 @@ A leaking connection can generate several reports before repair and another afte
 
 ## 2. Architecture and implementation
 
-FastAPI serves browser pages and an authenticated API. SQLAlchemy commits case revisions, decisions and audit events together in SQLite. Alembic manages schema changes. Three short steps cover photo and location, hazard and risk, then action and submission. Equipment supplies the area. One observation explains the risk. Each distinct hazard has its own case and shares the photo reference. A reporter who cannot photograph safely records the reason and follow-up. Capture metadata survives corrections, and request fingerprints distinguish retries from different submissions.
+FastAPI serves the application. SQLite stores each shared submission and its cases in one transaction. Photo intake retains original metadata and permits a documented photography exception. A local Ollama text model proposes quoted observations across nine unsafe-act and thirteen unsafe-condition categories. Operators can edit, split, combine or dismiss them. Each confirmed case gets its own assessment, action and closure. Secondary tags add search terms without creating cases. Fingerprints protect retries, and snapshots preserve the original suggestions and human decisions.
 
 Figure 1. The shared workflow maintains the audit history and supplies the management views.
 
@@ -33,7 +33,9 @@ Table 1. Proposal objectives, implementation and evidence. Timings apply to the 
 | Document closure and routing | Area Owner, controls, action evidence and separate verifier | Exercise closure, rejection, reopening and stale decisions | Case and prior evidence retained | Synthetic cases, physical repair untested |
 | Connect cases and show area history | Candidate and confirmed repeats, investigation, area map | Distinguish duplicates and distinct occurrences | Confirmed repeats linked to case history | Matching needs a human decision |
 
-Software verification covers duplicate submissions, stale decisions, permissions, migrations and audit exports. On a 390-pixel Chromium viewport, the visible risk step fell from 475 words to 132. Three scripted paths used 11, 15 and 18 interactions after revision, against 11, 16 and 18 before. Human task time was unmeasured.
+Software verification covers multi-case retries, stale decisions, permissions, migrations and audit exports. Desktop and mobile browser checks use synthetic cases. Scripted workflow timing excludes human decision time.
+
+In a separately authored, frozen set of 34 synthetic descriptions, the final text classifier matched all expected observations on 20. Category precision was 18/22 (0.818) and recall was 18/33 (0.545). None of three multi-observation examples matched fully, and one response failed validation. Operators can correct suggestions and add missed hazards. These machine-authored labels provide preliminary evidence only.
 
 The real timing check uses an Apple M5 Pro with a 15-core CPU and 24 GB unified memory. After one warm-up call, it uploads the same labelled image three times. The table reports maxima. The dashboard and map clocks start immediately before the confirmation request. The dashboard count is checked first and the heat-map pixels are compared afterward. Cold start, human decision time and refinery-network latency remain unmeasured.
 
@@ -62,7 +64,7 @@ Repository: https://github.com/Hind2102/shms
 
 The source ZIP includes the application, migrations, synthetic data, sample photographs, tests and evaluation records. Model weights and full datasets are obtained separately under the terms in the README. The verification record identifies the source revision, archive checksum and commands. The local walkthrough contains 644 synthetic cases and 130 equipment records. A fresh normal database starts with 254 demonstration cases.
 
-With Python 3.11 or newer, install the project in a virtual environment with the dev and yolo extras plus matplotlib. Use `python scripts/download_models.py --all` for the documented weights. From the project root, run `python scripts/start_review.py` and visit http://127.0.0.1:8766/welcome. The loopback walkthrough selects real YOLOv9e when available and labels mock suggestions otherwise. Back up an existing database and uploads before applying `alembic upgrade head`.
+With Python 3.11 or newer, install the project in a virtual environment with the dev and yolo extras plus matplotlib. Use `python scripts/download_models.py --all` for the documented weights. From the project root, run `python scripts/start_review.py` and visit http://127.0.0.1:8766/welcome. The loopback walkthrough selects real YOLOv9e when available and labels mock suggestions otherwise. For optional text suggestions, start Ollama with `qwen2.5vl:7b` installed. Manual entry works offline. Back up an existing database and uploads before `alembic upgrade head`.
 
 A supervisor or area owner reviews candidate matches for the same equipment and hazard type. Area-only matches carry weaker evidence. A reviewer distinguishes another observation of the same event from a distinct recurrence. The academic trigger opens an investigation after three confirmed occurrences within 30 days or a confirmed return after independent verification. First-report High or Extreme risk still alerts the supervisor immediately. Investigation records distinguish findings, corrective actions and effectiveness review.
 

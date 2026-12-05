@@ -79,6 +79,19 @@ def sign_in(page: Page, base: str, username: str) -> None:
     page.wait_for_url(base + "/")
 
 
+def select_liquid_observation(page: Page) -> None:
+    """Explicitly select and confirm the new observation on the enhanced browser form."""
+    card = page.locator(".observation-card:visible").first
+    expect(card).to_be_visible()
+    if card.locator('[data-el="edit"]').is_visible():
+        card.locator('[data-el="edit"]').click()
+    card.get_by_label("Group", exact=True).select_option("condition")
+    card.get_by_label("Search categories").fill("liquid")
+    card.get_by_label("Category", exact=True).select_option("liquid_leak")
+    card.get_by_label("Subtype", exact=True).select_option("unidentified_liquid")
+    card.get_by_role("button", name="Confirm", exact=True).click()
+
+
 def report(page: Page, base: str) -> int:
     sign_in(page, base, "ahmed")
     page.goto(base + "/report?asset=HYD-PU210")
@@ -95,9 +108,7 @@ def report(page: Page, base: str) -> int:
     page.locator("#time-unknown").check()
     page.get_by_role("button", name="Confirm location and time, then review").click()
     page.wait_for_url("**/confirm")
-    if page.locator("#change-suggestion").is_visible():
-        page.locator("#change-suggestion").click()
-    page.locator("#cat").select_option("floor_liquid")
+    select_liquid_observation(page)
     page.locator("input[name=consequence][value='2']").check()
     page.locator("#likelihood").select_option("2")
     page.locator("#assessment-note").fill("Wet flooring on an access route could lead to injury.")
@@ -107,7 +118,8 @@ def report(page: Page, base: str) -> int:
     page.get_by_role("button", name="Submit report").click()
     page.get_by_role("link", name="Propose a photo label").click()
     case_id = int(page.url.split("/hazards/")[1].split("/")[0])
-    for category, label in (("no_hard_hat", "yes"), ("walkway_obstruction", "uncertain")):
+    # A description category does not answer any visual question. Propose each label explicitly.
+    for category, label in (("floor_liquid", "yes"), ("no_hard_hat", "yes"), ("walkway_obstruction", "uncertain")):
         page.get_by_label("Category to label").select_option(category)
         page.get_by_label("Is this condition visible in the photo?").select_option(label)
         page.get_by_role("button", name="Submit proposal").click()

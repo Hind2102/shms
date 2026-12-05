@@ -15,7 +15,9 @@ flowchart LR
         Occ["recurrence.py<br/>reviewed occurrences and investigations"]
         Timer["shms.escalate<br/>scheduled due/expiry checks"]
         Audit["audit_package.py<br/>authorized evidence/PDF/JSON"]
-        Tax["taxonomy.py<br/>hazard categories"]
+        Tax["taxonomy.py and observation_taxonomy.py<br/>legacy codes and current reporting vocabulary"]
+        Text["description_model.py<br/>text-only Ollama API and quotation validation"]
+        Cards["observation_batch.py<br/>operator decisions and shared submission"]
         Det["detection/<br/>HazardDetector interface"]
         Rules["rules.py<br/>boxes → PPE hazards"]
         DB[("SQLite<br/>users · areas · hazards<br/>events · notifications")]
@@ -55,6 +57,12 @@ flowchart LR
     Svc --> Tax
     Svc --> DB
     Pages --> Files
+    Pages --> Text
+    Tax --> Text
+    Text --> Cards
+    Pages --> Cards
+    Cards --> Svc
+    Cards --> DB
     Pages --> Det
     Det --> Checks --> DB
     Svc --> Labels --> DB
@@ -106,8 +114,7 @@ Printable labels encode a registered equipment ID in a local QR image. An ordina
 3. **Detect objects, derive hazards with rules.** SH17 labels PPE *items*, not *violations*. A transparent rule
    layer (`rules.py`) turns boxes into hazards. Because the same rules derive the ground truth, the evaluation
    measures agreement with a box-derived proxy. It does not independently validate operational violations. The separate assisted-review importer validates provenance and summarises confirmed responses. Shared prefills preclude independent ground truth. The blinded protocol has no qualifying returns.
-4. **Local models only.** Photos from a refinery are confidential; YOLO and Ollama run on the user's machine,
-   so no images leave the site and no paid API is needed.
+4. **Local processing by default.** The photo detector runs locally. Text analysis defaults to private loopback Ollama and requires no paid API. A separately configured remote text service receives the description and taxonomy.
 5. **Reporting and AI eligibility are separate.** Physical conditions can be confirmed in any area. The same area-level list validates form and API submissions. PPE suggestions are filtered by area and the release gate. Optional floor-liquid and obstruction observations never preselect a category. A new manual category needs a taxonomy entry rather than a database migration.
 6. **Assess likelihood from exposure and controls.** New reports require a 1–5 likelihood. Recurrence remains visible in equipment history and the hotspot overlay but never substitutes for an assessment. Both consequence and likelihood are reassessed at closure. Legacy scores retain their original basis. Matrix bands follow the ADOSH-SF guideline; close-out dates are project choices, not permission to delay action.
 7. **Modular monolith, not microservices.** One team, one database and one deployment; modules have clear
@@ -177,3 +184,13 @@ Period snapshots and the map share site-local inclusive dates, an exclusive uppe
 Photo and location creates or replays a fingerprinted draft. Hazard and risk and Action and submit share one confirmation form, so Back preserves entered choices and after-photo evidence in the current tab. Each POST negotiates a redirect for native forms or a small JSON receipt for enhanced forms. Errors keep in-memory fields available for correction. An expired case revision returns a conflict and a link to the durable case. The server enforces the same action, independent-verification, photo and risk requirements for either submission mode.
 
 The risk step summarises the frozen execution of eligible PPE checks. A negative summary identifies only checks with an assessable negative output. A check without qualifying visual evidence, missing historical execution, an artificial result and a failed call have separate presentations. One operator-entered observation supplies the description and initial assessment rationale. An explicitly selected response determines which action evidence is recorded. Planning and independent decisions continue in the responsible person's case workspace.
+
+### Description analysis and shared submissions
+
+The reporting draft owns the original photo, metadata and PPE check. A separate text-only request sends the operator's description and the versioned reporting vocabulary to the configured Ollama service. The browser never receives service credentials. The server checks session ownership, the signed CSRF token, per-reporter and concurrent request limits, output structure, category membership and exact supporting quotations. Incomplete responses produce an explicit manual fallback. The text model neither verifies the scene nor assesses risk.
+
+Migration 0021 adds description runs, submission receipts and per-case classifications. Each validated run retains the original text, proposals, model, prompt version and vocabulary version. A receipt binds the human decisions, all confirmed cards, their workflow inputs and completion-photo digests to the reporting draft. A transaction creates one case per distinct observation, reuses its source photo and commits all risk assessments, owner routing, audit events and notifications together. An identical retry returns the original case IDs. Reusing the draft with different content conflicts. Later verification and reopening apply to the individual case. Secondary tags support filtering without creating cases. The original PPE result remains visible separately. Only explicit confirmation of the specific displayed photo check proposes its visible-condition label from this workflow.
+
+Historical codes and labels remain in place. Read views project unambiguous legacy codes into the current vocabulary and flag ambiguous records. The filter and export contract counts shared submissions, unique cases and overlapping category assignments separately. [Reporting taxonomy](taxonomy.md) · [Text model and evaluation protocol](description_classification.md).
+
+The photo monitoring rate retains the comparable single-case cohort. Description and manual decisions in multi-observation submissions do not create photo-model corrections. Explicit confirmations of the displayed photo check are reported separately. Sibling cases referencing the photo do not count as another inference run. When an older single-case client completes a draft that has stored text suggestions, its history identifies those suggestions as unreviewed.

@@ -32,6 +32,7 @@ jobs:
           node tests/frontend/workspace_live.cjs
           node tests/frontend/map_workspace.cjs
           node tests/frontend/blind_review.cjs
+          node tests/frontend/description_observations.cjs
       - name: Run tests
         run: python -m pytest -v
 
