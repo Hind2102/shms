@@ -71,7 +71,9 @@
       </table>
     </div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
-      {% if h.photo_path %}<div class="card"><h2>Reported</h2>{% set ev = [] %}{% for s in suggestions %}{% for b in s.evidence %}{% set _ = ev.append(b) %}{% endfor %}{% endfor %}{{ photo(h.photo_path, ev) }}{% include "_photo_capture.html" %}</div>{% endif %}
+      {% if h.photo_path %}<div class="card"><h2>Reported</h2>
+        {% if ppe_regions %}{% include '_ppe_regions.html' %}{% else %}{{ photo(h.photo_path, []) }}{% endif %}
+        {% include "_photo_capture.html" %}</div>{% endif %}
       {% if not h.photo_path %}<div class="card"><h2>Observation context</h2>{% include "_photo_capture.html" %}</div>{% endif %}
       {% if h.closure_photo_path %}<div class="card"><h2>After closure</h2>{{ photo(h.closure_photo_path, []) }}</div>{% endif %}
     </div>
@@ -122,6 +124,7 @@
       <textarea id="vn" name="note" required placeholder="e.g. checked on site, closing photo shows the hard hat"></textarea>
       <br><br><button class="btn primary" type="submit">Verify and close</button>
     </form>
+    {% elif work_control.actions|rejectattr('completed_at')|list %}<p class="alert info">Complete the outstanding permanent work before independent verification.</p>
     {% else %}<p class="alert info">A different reviewer must verify this repair because you owned a completed permanent action or recorded its completion.</p>{% endif %}
     <form class="card" method="post" action="/hazards/{{ h.id }}/reject">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

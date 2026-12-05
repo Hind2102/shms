@@ -19,7 +19,7 @@
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   line-height: 1;
 }
-.shms-wordmark .shms-mark { display: block; flex: none; width: 2.9em; height: 2.9em; }
+.shms-wordmark .shms-mark { color-scheme: light; display: block; flex: none; width: 2.9em; height: 2.9em; }
 .shms-wordmark .brand-type { display: grid; gap: .22em; text-align: left; }
 .shms-wordmark b { font-size: 1.75em; font-weight: 800; line-height: .9; letter-spacing: -.045em; }
 .shms-wordmark .brand-name { color: #19344a; font-size: .7em; font-weight: 500; line-height: 1.12; }

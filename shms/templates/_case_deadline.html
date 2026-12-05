@@ -1,0 +1,13 @@
+{% macro deadline(h, now) -%}
+  {%- set due = h.due_at -%}
+  {%- if h.status == Status.PENDING_VERIFICATION -%}
+    <span class="case-deadline">Awaiting verification{% if h.closed_at %} · submitted {{ (h.closed_at|localtime).strftime('%d %b %Y') }}{% endif %}</span>
+  {%- elif h.status in services.AWAITING_ACTION and due -%}
+    <span class="case-deadline"><b class="{{ 'due-late' if due < now else 'due-current' }}">{{ 'Overdue' if due < now else 'On time' }}</b> · due {{ (due|localtime).strftime('%d %b %Y, %H:%M') }} site time</span>
+  {%- elif h.status in services.AWAITING_ACTION -%}<span class="case-deadline">No due date recorded</span>
+  {%- else -%}<span class="case-deadline">{{ h.status.value|capitalize }}</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro ownership(h) -%}
+Area Owner · {{ h.area.owner.name }}{% if h.assignee and h.assignee_id != h.area.owner_id %}<br>Assigned case owner · {{ h.assignee.name }}{% endif %}
+{%- endmacro %}

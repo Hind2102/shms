@@ -1,30 +1,22 @@
-<section id="role-actions" class="role-action-panel" aria-label="Current work">
-  {% for group in action_groups %}
-  <div class="role-action-group">
-    <div class="role-panel-heading"><h2>{{ group.label }}</h2>
-      {% if loop.first %}
-        {% if home.role == 'reporter' %}<a href="/work#my-reports">My reports</a>
-        {% elif home.role in ('area_owner', 'supervisor') %}<a href="/queue">Open queue</a>
-        {% else %}<a href="/hazards">Register</a>{% endif %}
-      {% else %}<a href="/work#escalations">View all</a>{% endif %}
-    </div>
-    <ul class="role-case-list">
-      {% for row in group.cases %}{% set h = row.hazard %}
-      <li class="role-case" data-home-case="{{ h.id }}">
-        <div class="role-case-meta"><span>#{{ h.id }} · {{ h.area.code }}</span>{{ level(h.risk_level) }}</div>
-        <a class="role-case-title" href="/hazards/{{ h.id }}{{ '/confirm' if h.status.value=='draft' else '' }}">{{ h|case_label if h.category_code else 'Draft report' }}</a>
-        <div class="role-case-place">{{ h.area.name }}{% if h.equipment_id %} · {{ h.equipment_id }}{% endif %}</div>
-        {% if home.role == 'area_owner' %}<div class="role-case-place">Case owner · {{ h.area.owner.name }}{% if h.due_at %} · due {{ h.due_at|dt }} UTC{% endif %}</div>{% endif %}
-        <div class="role-case-foot">
-          <span>{% if group.label == 'Escalations' %}Escalation level {{ h.escalation_level }}{% elif h.status.value in ('open','planned') and h.due_at and h.due_at < home.now %}<strong>Overdue</strong> · {{ (h.due_at|localtime).strftime('%d %b') }}{% else %}{{ row.action }}{% endif %}</span>
-          {% if (map_scope is none or h.area.code in map_scope) and (h.equipment_id or row.x is not none) %}
-          <a class="locate-case" href="{{ '/equipment/' ~ h.equipment_id if h.equipment_id else '/site?unit=' ~ h.area.code ~ '#unit-detail' }}" data-locate-case="{{ h.id }}" data-equipment="{{ h.equipment_id or '' }}" {% if row.x is not none %}data-pin-x="{{ row.x }}" data-pin-y="{{ row.y }}"{% endif %} aria-label="Locate report {{ h.id }} on the map">Show on map</a>
-          {% elif map_scope is not none and h.area.code not in map_scope %}<a href="/site?unit={{ h.area.code }}#unit-detail">View area</a>
-          {% else %}<span>Area only</span>{% endif %}
-        </div>
-      </li>
-      {% else %}<li class="role-list-empty">{{ group.empty }}</li>{% endfor %}
-    </ul>
+{% from "_case_deadline.html" import deadline, ownership %}
+<section id="role-actions" class="role-action-panel" aria-labelledby="current-hazards-heading">
+  <div class="role-panel-heading"><h2 id="current-hazards-heading">Current unclosed hazards</h2>
+    <a href="/hazards?status=unclosed">View all ({{ home.outstanding|length }})</a>
   </div>
-  {% endfor %}
+  <p class="queue-scope">Site-wide · Highest risk first</p>
+  <ol class="role-case-list">
+    {% for row in current_cases %}{% set h = row.hazard %}
+    <li class="role-case" data-home-case="{{ h.id }}">
+      <div class="role-case-meta"><span>#{{ h.id }} · {{ h.area.code }}</span><span>{{ level(h.risk_level) }} {{ h.risk_score or '' }}</span></div>
+      <a class="role-case-title" href="/hazards/{{ h.id }}">{{ h|case_label }}</a>
+      <div class="role-case-place">{{ h.area.name }}{% if h.equipment_id %} · {{ h.equipment_id }}{% endif %}</div>
+      <div class="role-case-place">{{ ownership(h) }}</div>
+      <div class="role-case-foot">{{ deadline(h, home.now) }}
+        {% if map_scope is none or h.area.code in map_scope %}
+        <a class="locate-case" href="{{ '/equipment/' ~ h.equipment_id if h.equipment_id else '/site?unit=' ~ h.area.code ~ '#unit-detail' }}" data-locate-case="{{ h.id }}" data-area="{{ h.area.code }}" data-equipment="{{ h.equipment_id or '' }}" {% if row.x is not none %}data-pin-x="{{ row.x }}" data-pin-y="{{ row.y }}"{% endif %} aria-label="Locate report {{ h.id }} on the map">{{ 'Show on map' if h.equipment_id or row.x is not none else 'Show area' }}</a>
+        {% else %}<a href="/site?unit={{ h.area.code }}#unit-detail">View area</a>{% endif %}
+      </div>
+    </li>
+    {% else %}<li class="role-list-empty">No unclosed hazards are recorded.</li>{% endfor %}
+  </ol>
 </section>

@@ -14,7 +14,7 @@ python scripts/start_review.py --detector mock
 
 Open http://127.0.0.1:8766/welcome and choose a role. The local walkthrough opens the workspace for that role. The launcher chooses YOLOv9e if its weights exist; otherwise it explicitly uses mock predictions. To use real inference, download the documented weights and select `--detector yolo`. The existing model/evidence gate still applies.
 
-The review database is `review-instance/shms_review.db`, with separate uploads/outbox and persistent state. It is not reset on each start. Role preview is opt-in (`SHMS_REVIEW_MODE=1`), requires this isolated data location, and rejects non-loopback HTML requests. The launcher binds to 127.0.0.1 with proxy headers disabled. Ordinary application sign-in, CSRF, API-token authentication and workflow permissions remain enforced outside this mode. Use the selector to review management, employee, four area-owner personas and safety supervision. Selecting a persona does not grant extra actions to that role.
+The review database is `review-instance/shms_review.db`, with separate uploads/outbox and persistent state. It is not reset on each start. Role preview is opt-in (`SHMS_REVIEW_MODE=1`), requires this isolated data location, and rejects non-loopback HTML requests. The launcher binds to 127.0.0.1 with proxy headers disabled. Ordinary application sign-in, CSRF, API-token authentication and workflow permissions remain enforced outside this mode. Choose one of six employees or six Area Owners, Safety Supervisor Sara or Refinery Operations Director Yusuf. Selecting a persona does not grant extra actions to that role.
 
 ## Map and analysis
 
@@ -43,17 +43,17 @@ The record describes the task/control gap without naming a worker. If the underl
 
 ## Data and GPS demonstration
 
-The normal 254-row seed remains intact. Only the isolated review database gains 390 deterministic scenarios (seed 20261204), covering all 130 assets across approximately three years. Each is marked synthetic, uses the normal workflow service, and has no AI prediction attached. Its source is `shms/review_seed.py`; scenario generation is idempotent. Synthetic frequencies are invented to exercise filters and must not be used as evidence of refinery safety performance. The new history still needs the author's domain review. Nothing in `evaluation/data` or `evaluation/results` was changed.
+Fresh databases generate the original 254-case cohort with reporters assigned by plant. The isolated review database also contains the 390 equipment scenarios (seed 20261204) across approximately three years and six staff examples. Upgrading a recognized legacy seed retains the original reporters and adds one current case per employee. Each is marked synthetic, uses the normal workflow service, and has no AI prediction attached. Its source is `shms/review_seed.py`; scenario generation is idempotent. Synthetic frequencies are invented to exercise filters and must not be used as evidence of refinery safety performance. The new history still needs the author's domain review. Nothing in `evaluation/data` or `evaluation/results` was changed.
 
 Photo time/GPS is extracted before resizing and retained. The first report screen shows editable observation time, an explicit “I am observing this now” button, equipment search and nearby candidates. Current device location is requested only by pressing its button. Photo GPS takes priority; current location is never substituted for an older photo's GPS. Without metadata, no capture timestamp is invented.
 
 The supplied register has no surveyed GPS. In review mode only, the labelled test JPEG at `/report/location-sample.jpg` has EXIF time 3 December 2026 10:00 +04:00 and coordinates (0,0). These map to an in-memory three-asset test fixture, with Pump 210 nearest. Multiple candidates require manual confirmation. The actual register is never updated with these coordinates. Real GPS outside this explicit fixture remains unmapped and equipment is selected manually. This demonstrates plumbing, not real-site positioning accuracy.
 
-## Verification and remaining checks
+## Historical verification of the equipment-first release
 
 Baseline: 616 Python tests passed and Ruff passed. New tests cover non-overlapping SVG geometry, stable IDs/custom pins, local-only role preview and CSRF, unchanged API authentication, all-persona rendering, deterministic history and independent closers, honest nearby fixture handling, capture-time correction with photo-GPS precedence, and same-equipment/type recurrence. Node harnesses cover geometry bounds and existing UI events. Wording assertions were updated because the user explicitly requested protection-gap terminology; workflow/evaluation assertions were retained.
 
-Live browser visual/touch verification is not claimed. The original Desktop/Cursor folder is outside this session's writable directory; the updated repository must be opened or pulled there before assessing this version. A clean-install attempt in a new virtual environment could not reach the package index (DNS/network restriction); it is not a passed clean-install check. GitHub Actions installs dependencies afresh and must pass at the submitted revision.
+The initial equipment-first verification had no desktop browser or clean-install evidence because that session lacked filesystem and network access. See the verification record beside the submitted PDF for the checks performed on the submitted revision.
 
 On 4 December all three assisted returns were validated and incorporated in the submission report. Independent annotation remains outstanding. [Assisted-review results](../evaluation/results/assisted_review_20261204/summary.md).
 

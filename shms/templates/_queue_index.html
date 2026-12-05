@@ -1,0 +1,17 @@
+<nav id="response-queues" class="queue-index" aria-label="Response queues">
+{% set response = ('Case response', ('active','overdue','escalated','urgent','high')) %}
+{% set controls = ('Controls and investigation', ('waiting','attention','actions','investigation')) %}
+{% set review = ('Closure review', ('verification','awaiting')) %}
+{% for heading, keys in ([review, response, controls] if user.role == Role.SUPERVISOR else [response, controls, review]) %}
+  {% set available = queues|selectattr('key','in',keys)|list %}
+  {% if available %}
+  <section><h2>{{ heading }}</h2><div class="queue-options">
+    {% for queue in available %}
+      <a href="/queue?focus={{ queue.key }}#focused-heading"{% if focus == queue.key %} aria-current="page"{% endif %}>
+        <strong>{{ queue.cases|length }}</strong><span>{{ queue.title }}</span>
+      </a>
+    {% endfor %}
+  </div></section>
+  {% endif %}
+{% endfor %}
+</nav>

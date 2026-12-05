@@ -218,8 +218,17 @@ def add_action(
         f"Permanent action #{item.id}: {description}. Owner {owner.name}. Due {item.due_at:%Y-%m-%d %H:%M} UTC.",
         at=now,
     )
+    # Keep the accountable area owner informed even when a supervisor delegates a task.
+    recipients = [owner]
+    if h.area.owner_id != owner.id and (at_confirmation or h.area.owner_id != actor.id):
+        recipients.append(h.area.owner)
     notify.send_on_commit(
-        db, [owner], h, f"Assigned permanent action #{item.id} for hazard #{h.id}", description, at=now
+        db,
+        recipients,
+        h,
+        f"Permanent action #{item.id} on hazard #{h.id} assigned to {owner.name}",
+        description,
+        at=now,
     )
     return item
 
@@ -251,6 +260,15 @@ def update_action(
         item.completed_at, item.completed_by_id, item.evidence = now, actor.id, evidence
         kind, note = "action_completed", f"Completion evidence: {evidence}"
     services._event(db, h, actor, kind, f"Permanent action #{item.id}: {note}.", at=now)
+    if evidence is not None and h.area.owner_id != actor.id:
+        notify.send_on_commit(
+            db,
+            [h.area.owner],
+            h,
+            f"Completion evidence recorded for permanent action #{item.id} on case #{h.id}",
+            note,
+            at=now,
+        )
     db.flush()
     return item
 
@@ -408,7 +426,9 @@ def queues(db: Session, user: User, now: datetime | None = None) -> dict:
             )
         )
     elif user.role != Role.SUPERVISOR:
-        visible = visible.where(Hazard.id.in_(mine))
+        visible = visible.where(
+            or_(Hazard.id.in_(mine), Hazard.assignee_id == user.id, Hazard.action_owner_id == user.id)
+        )
     hazards = list(
         db.scalars(
             visible.options(

@@ -27,16 +27,16 @@ Two local AI back-ends are compared: **YOLO** detectors trained on SH17 and a **
 
 On first use, install the dependencies under [Installation](#installation). For an existing walkthrough, stop its server, back up `review-instance/shms_review.db` and its uploads, then run `SHMS_DATABASE_URL=sqlite:///review-instance/shms_review.db alembic upgrade head` in the project environment. Run **`python scripts/start_review.py`** from the project root and open **http://127.0.0.1:8766/welcome**. Choose a workspace on the photo entrance. The local walkthrough binds only to loopback, uses the persistent `review-instance/shms_review.db` and lets you switch personas. In normal mode, the entrance requires sign-in with a username and password.
 
-| Workspace | First actions on Home |
+Home shows the refinery's confirmed, unclosed hazards beside the interactive equipment map. The list puts the highest assessed risk first and shows the accountable Area Owner and deadline status. All four roles can report from any area. Choose a person in the local Employee or Area Owner selector to see that person's work.
+
+| Workspace | Where to look |
 |---|---|
-| Employee | Report a hazard against an asset and follow recent personal reports. |
-| Area owner | Find assigned work and review outstanding cases in the owner's areas. |
-| Safety supervisor | Review escalations, check completion evidence and handle independent verification. |
-| Management | Review outstanding and Extreme cases, the selected reporting cohort's closure rate and the areas with the most reports. Follow a figure to its cases or open the detailed analysis. |
+| Employee | **My reports** shows that employee's own reports, including their drafts. Home shows current refinery hazards. |
+| Area Owner | **Area actions** shows what needs action in the owner's facilities and which deadlines have passed. |
+| Safety Supervisor | **Verification queue** groups cases by the decision they need. Sara can open the case and its evidence. |
+| Manager | Yusuf, the Refinery Operations Director, can review report frequency, highest assessed risk, repeated locations and the change in reporting over time. Switch weeks or months and follow the underlying cases. |
 
-The sidebar and phone menu label the shortcuts for each workspace. Employee shortcuts are blue, Area owner teal, Safety supervisor amber and Management violet. Shared destinations use neutral styling. The same role colors appear at workspace selection.
-
-Home combines an action list with an interactive equipment map. All four roles can start a report. Home, Site map, management analysis, the control-room board and the report pin picker share the illustrated refinery. The overview shows area names such as **02 Clarification**. Selecting an area or zooming to 1.35× hides the signs so you can see the equipment beneath. Fit restores the overview. The supervisor Home uses fewer signs. All 130 equipment records are selectable in the whole-site maps. The walkthrough adds 390 synthetic cases across three years to the 254-case seed. Dates, filters and historical charts use the recorded case history. Photo capture time and GPS remain separate from the device location at upload. YOLOv9e is used when the documented weights are present, with labelled mock suggestions otherwise.
+The sidebar and phone menu use blue for Employee, teal for Area Owner, amber for Safety Supervisor and violet for Manager. Home, Site map, management analysis, the control-room board and the report pin picker share the illustrated refinery. All 130 equipment records are selectable. Selecting an area or zooming to 1.35× hides the area signs; **Fit** restores the overview. The walkthrough includes synthetic equipment history and six employee profiles. Photo capture time and GPS remain separate from device location at upload.
 
 The live Home refreshes once a minute while visible and idle. Exploring the map or opening a control pauses refresh so you keep your place. Custom dates stay fixed.
 
@@ -360,15 +360,15 @@ uvicorn shms.asgi:app --reload       # or: make run
 ```
 
 Open <http://127.0.0.1:8000>. (If port 8000 is busy, add `--port 8765` and open that port instead.) On first start the database is created and filled with a synthesized refinery
-(16 reporting areas, 130 selectable equipment items, 9 users and a generated six-month history tied to the original 36 equipment items; all cases and assessments are synthetic). Sign in with one of the **demo accounts** below. The password is the
+(16 reporting areas, 130 selectable equipment items, 14 demo users and a generated six-month history tied to the original 36 equipment items; all cases and assessments are synthetic). Sign in with one of the **demo accounts** below. The password is the
 same for all of them and is a documented demo value, **not a secret**: `shms-demo-2026`.
 
 | Username | Person (synthesized) | Role |
 |---|---|---|
-| `ahmed`, `fatima`, `ravi` | operators / contractor | reporter |
-| `khalid`, `mariam`, `omar`, `noura` | Area Owners | area owner |
+| `ahmed`, `fatima`, `ravi`, `nadia`, `bilal`, `hessa` | Ahmad, Fatima, Ravi, Nadia, Bilal, Hessa | Employee |
+| `khalid`, `mariam`, `omar`, `tariq`, `noura`, `layla` | Digestion, Clarification, Hydrate & Precipitation, Calcination, Workshops & Stores, Laboratory respectively | Area Owner |
 | `sara` | safety supervisor | supervisor |
-| `yousef` | refinery manager | manager (reports and analysis; photo-feedback inspection only) |
+| `yousef` | Yusuf, Refinery Operations Director | Manager (reporting, analysis and photo-feedback inspection) |
 
 Passwords are stored as salted scrypt hashes; sessions are signed cookies (12 h); every form carries a CSRF token.
 A database upgraded from an older version has usernames but no passwords: set one with
@@ -376,10 +376,10 @@ A database upgraded from an older version has usernames but no passwords: set on
 
 Main workflow:
 
-1. **Report** – as *Ahmed (Operator)*: *Report hazard* → take/upload a photo → select equipment or area (try
+1. **Report** – as *Ahmad* (username `ahmed`): *Report hazard* → take/upload a photo → select equipment or area (try
    `data/samples/`). Photograph the floor or access route for a physical condition, or a person and task for missing PPE.
    SHMS reads GPS latitude/longitude and the original capture timestamp from supported photo EXIF metadata before storing the resized JPEG. Review these in Photo and location, then correct them from the risk step if needed. A timestamp without an offset is shown in camera local time. Missing tags leave fields unavailable. Area and equipment are editable. A unique nearby asset is suggested only when the photo has GPS and the asset register has configured real coordinates. The supplied synthetic map deliberately has no invented GPS coordinates. The server records the submission time independently. Existing databases require the current Alembic head (see *Upgrading an existing database*).
-2. **Confirm and score** – choose the condition you observed or confirm a PPE suggestion, assess both the worst credible consequence and likelihood using exposure and controls. Describe the observation and risk basis once. The calculated risk is shown immediately. Repeated reports provide context and add hotspot intensity without automatically changing likelihood. Answer **Has the hazard been corrected?** Record the temporary response or the evidence and residual risk for independent verification.
+2. **Confirm and score** – A numbered rectangle identifies the head, face or hand associated with a recorded positive PPE check. Open **Enlarge marked photo** to inspect it. **Record a correction** opens the observation editor. The final choice and original result remain available on the case. For a mock check or a result without coordinates, SHMS shows the available text. Then choose the condition you observed or confirm a PPE suggestion, assess both the worst credible consequence and likelihood using exposure and controls. Describe the observation and risk basis once. The calculated risk is shown immediately. Repeated reports provide context and add hotspot intensity without automatically changing likelihood. Answer **Has the hazard been corrected?** Record the temporary response or the evidence and residual risk for independent verification.
 3. **Plan, close, verify** – the hazard goes to the Area Owner (e.g. *Khalid* for Digestion); High and Extreme
    hazards, and any hazard with consequence 4 or 5, alert the safety supervisor (*Sara*); the alert says why. The owner
    plans an action (action owner + deadline) and closes it with what was done, the type of control (elimination …

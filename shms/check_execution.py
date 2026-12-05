@@ -161,3 +161,33 @@ def for_category(hazard: Hazard, category: str) -> dict:
     model = _model_name(hazard.ai_model) if category in taxonomy.ai_codes() else None
     output = _suggestion_output(rows, category, model) if isinstance(rows, list) else None
     return _record("unknown", "Historical check execution was not recorded.", model, output=output)
+
+
+def ppe_regions(hazard: Hazard) -> list[dict]:
+    """Project only positive, eligible checks with recorded matching body-part coordinates."""
+    checks = (
+        ("no_hard_hat", {"head"}, "Check head protection"),
+        ("no_eye_protection", {"face"}, "Check eye protection"),
+        ("no_gloves", {"hand", "hands"}, "Check gloves"),
+    )
+    regions = []
+    for code, parts, caption in checks:
+        check = for_category(hazard, code)
+        if check.get("status") != "ran" or check.get("prediction") != "yes":
+            continue
+        output = check.get("output")
+        suggestion = output.get("suggestion") if isinstance(output, dict) else None
+        if not isinstance(suggestion, dict) or suggestion.get("code") != code:
+            continue
+        boxes = suggestion.get("evidence")
+        if not isinstance(boxes, list):
+            continue
+        for box in boxes:
+            if not isinstance(box, dict) or not isinstance(box.get("label"), str) or box["label"] not in parts:
+                continue
+            if not all(_number(box.get(k)) for k in ("x1", "x2", "y1", "y2")):
+                continue
+            if box["x2"] <= box["x1"] or box["y2"] <= box["y1"]:
+                continue
+            regions.append({**box, "part": "hand" if box["label"] == "hands" else box["label"], "caption": caption})
+    return regions

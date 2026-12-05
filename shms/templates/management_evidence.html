@@ -4,6 +4,7 @@
 {% block content %}
 <a href="/dashboard?{{ selected.query(fixed_dates=true) }}#management">← Back to the briefing</a>
 <h1>{{ title }}</h1>
+{% if comparison_interval %}<p><strong>Comparison interval</strong> · {{ comparison_interval.start.strftime('%d %b %Y') }} – {{ comparison_interval.end.strftime('%d %b %Y') }}</p>{% endif %}
 <p>{{ selected.start.strftime('%d %b %Y') }} – {{ selected.end.strftime('%d %b %Y') }} · {{ selected.area or 'Whole refinery' }} · {{ taxonomy.name(selected.category) if selected.category else 'All hazard types' }}{% if selected.level %} · {{ selected.level }} initial risk{% endif %}</p>
 <div class="card">
   <h2>{{ rows|length }} supporting {{ 'report' if rows|length == 1 else 'reports' }}</h2>
@@ -15,7 +16,7 @@
         <tr>
           <td><a href="/hazards/{{ h.id }}">#{{ h.id }}</a></td><td>{{ operations.received_at(h)|localtime|dt }}</td>
           <td>{{ h.area.name }}</td><td>{{ h.equipment_id or 'Area only' }}</td><td>{{ h|case_label }}</td>
-          <td>{{ level(row.level) if row.level else 'Unassessed' }}</td><td>{{ row.state|replace('_', ' ')|capitalize }}</td>
+          <td>{{ level(row.level) if row.level else 'Band unrecorded' }}{% if h.risk_score is not none %} · {{ h.risk_score }}/25{% endif %}</td><td>{{ row.state|replace('_', ' ')|capitalize }}</td>
         </tr>
       {% endfor %}</tbody>
     </table>

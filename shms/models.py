@@ -57,6 +57,8 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(100))
     role: Mapped[Role] = mapped_column(Enum(Role))
     email: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    employee_id: Mapped[str | None] = mapped_column(String(32), unique=True, index=True, nullable=True)
+    principal_plant: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # Sign-in name and scrypt password hash (shms/auth.py). A user without a hash cannot sign in.
     username: Mapped[str | None] = mapped_column(String(50), unique=True, nullable=True)
     password_hash: Mapped[str | None] = mapped_column(String(200), nullable=True)

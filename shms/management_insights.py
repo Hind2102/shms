@@ -1,8 +1,10 @@
 """Descriptive management views using the same selected cohort as the overview."""
 
 from collections import Counter
+from datetime import timedelta
 
 from . import classification_reporting, equipment, observation_taxonomy, taxonomy
+from .reporting import received_at, site_date
 
 EVIDENCE_TITLES = {
     "pending_controls": "Cases with a temporary control awaiting first review at period end",
@@ -24,12 +26,59 @@ EVIDENCE_TITLES = {
     "priority": "Outstanding High or Extreme cases in the leading areas",
     "types": "Most frequently reported hazard types",
     "repeats": "Most frequently repeated equipment and hazard types",
+    "area_repeats": "Leading repeated hazard types in the same reporting area",
+    "highest_risk": "Period reports with the highest recorded initial risk score",
+    "trend_early": "Period reports in the earlier comparison interval",
+    "trend_late": "Period reports in the later comparison interval",
 }
 
 
 def _leaders(rows: list[dict], key: str) -> list[dict]:
     highest = max((row[key] for row in rows), default=0)
     return [row for row in rows if highest and row[key] == highest]
+
+
+def compare_types(overview: dict, rank: str) -> list[dict]:
+    """One row per recorded hazard type, keeping unscored cases in the frequency count."""
+    peaks = {}
+    for row in overview["cohort"]:
+        hazard = row["hazard"]
+        if hazard.risk_score is not None:
+            peaks[hazard.category_code] = max(peaks.get(hazard.category_code, 0), hazard.risk_score)
+    types = [{**entry, "peak": peaks.get(entry["code"])} for entry in overview["charts"]["categories"]]
+    if rank == "risk":
+        types.sort(key=lambda entry: -(entry["peak"] or 0))
+    return types
+
+
+def _reporting_change(overview: dict) -> dict:
+    """Compare equally long blocks of completed local days inside the visible reporting history."""
+    selected = overview["selection"]
+    end = min(selected.end, site_date(overview["now"]) - timedelta(days=1))
+    start = selected.start
+    first_record = overview["site_coverage_start"]
+    if first_record and site_date(first_record) >= start:
+        start = site_date(first_record) + timedelta(days=1)
+    days = (end - start).days + 1
+    change = {"intervals": [], "direction": "Insufficient completed days"}
+    if not overview["cohort"]:
+        change["direction"] = "No reports in this period"
+    elif days >= 2:
+        length = days // 2
+        for key, lower in (("trend_early", start), ("trend_late", end - timedelta(days=length - 1))):
+            upper = lower + timedelta(days=length - 1)
+            rows = [r for r in overview["cohort"] if lower <= site_date(received_at(r["hazard"])) <= upper]
+            change["intervals"].append({"key": key, "start": lower, "end": upper, "n": len(rows), "rows": rows})
+        early, late = [interval["n"] for interval in change["intervals"]]
+        if late > early:
+            change["direction"] = "More reports"
+        elif late < early:
+            change["direction"] = "Fewer reports"
+        else:
+            change["direction"] = "Same report count" if early else "No reports in either interval"
+        change["days"] = length
+        change["omitted_middle"] = bool(days % 2)
+    return change
 
 
 def build(overview: dict) -> dict:
@@ -55,6 +104,18 @@ def build(overview: dict) -> dict:
         )
     cats = overview["charts"]["categories"][:5]
     counts = Counter((r["hazard"].area.code, r["hazard"].category_code) for r in cohort)
+    area_repeats = _leaders(
+        [
+            {"area": area, "code": code, "label": f"{area} · {taxonomy.name(code)}", "n": n}
+            for (area, code), n in sorted(counts.items(), key=lambda item: (item[0][0], item[0][1] or ""))
+            if code and n >= 2
+        ],
+        "n",
+    )
+    area_pairs = {(r["area"], r["code"]) for r in area_repeats}
+    scored = [r for r in cohort if r["hazard"].risk_score is not None]
+    peak = _leaders(scored, "score")
+    change = _reporting_change(overview)
     areas = sorted(overview["charts"]["areas"], key=lambda a: (-a["reports"], a["name"]))
     matrix = [
         {
@@ -83,6 +144,12 @@ def build(overview: dict) -> dict:
     active = overview["outstanding"]
     high = [r for r in active if r["level"] in ("High", "Extreme")]
     return {
+        "navigation": overview["selection"].period_navigation(overview["now"]),
+        "change": change,
+        "peak_labels": sorted({classification_reporting.case_label(r["hazard"]) for r in peak}),
+        "peak_levels": sorted({r["level"] or "Band unrecorded" for r in peak}),
+        "area_repeats": area_repeats,
+        "unknown_equipment": sum(not r["hazard"].equipment_id for r in cohort),
         "priority_area": priority_areas[0] if priority_areas else None,
         "reported_areas": reported_areas,
         "priority_areas": priority_areas,
@@ -92,6 +159,11 @@ def build(overview: dict) -> dict:
         "top_repeats": top_repeats,
         "evidence": {
             **overview.get("workflow_rows", {}),
+            "trend_early": [],
+            "trend_late": [],
+            **{interval["key"]: interval["rows"] for interval in change["intervals"]},
+            "highest_risk": peak,
+            "area_repeats": [r for r in cohort if (r["hazard"].area.code, r["hazard"].category_code) in area_pairs],
             "reopened": overview.get("reopened", []),
             "reported": cohort,
             "active": active,

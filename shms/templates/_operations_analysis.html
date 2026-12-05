@@ -1,5 +1,7 @@
 <details id="management" {% if dashboard %}open {% endif %}class="home-management">
 <summary>Detailed management analysis</summary>
+{% if dashboard %}{% include '_management_findings.html' %}{% endif %}
+{% include '_management_briefing.html' %}
 <section class="ops-kpis" aria-label="Period and outstanding totals">
 {% for key,label,sub in [('reported','Reports received','Distinct cases confirmed during selected period'),('active','Outstanding','At selected period end including carryover'),('high','High / Extreme','Outstanding at selected period end'),('overdue','Overdue actions','Known target dates for outstanding actions'),('verified','Verified closures','Distinct cases verified during period'),('pending','Awaiting verification','At selected period end')] %}<article class="ops-kpi {{ key }}"><span><a href="/?{{ selected.query(fixed_dates=true) }}&amp;evidence={{ key }}">{{ label }}</a></span><strong>{{ op.kpis[key] }}</strong><small>{{ sub }}</small></article>{% endfor %}
 </section>
@@ -12,7 +14,6 @@
 {% for item in scope.categories %}<tr><td>{{ item.label }}</td><td>{{ item.n }}</td></tr>{% endfor %}</tbody></table>{% endif %}
 </details>
 <details class="ops-coverage"><summary>Data coverage and limitations</summary><strong>Data coverage</strong><span>{% if op.coverage_start %}Records available from {{ (op.coverage_start|localtime).strftime('%d %b %Y') }} to {{ (op.coverage_end|localtime).strftime('%d %b %Y') }}. Older selected dates can be empty; no additional history is fabricated.{% else %}No confirmed report history is available.{% endif %}{% if op.missing_history %} {{ op.missing_history }} cases lack sufficient historical transition data and are excluded from this historical snapshot.{% endif %}</span></details>
-{% include '_management_briefing.html' %}
 <article class="ops-chart-card"><h3>Control and investigation follow-up</h3>
 <dl class="ops-performance">{% for key,label in [('pending_controls','Temporary controls awaiting first review'),('overdue_actions','Overdue assigned permanent actions'),('effectiveness','Investigations awaiting effectiveness review'),('reopened','Reopened during period'),('prior_period_returns','Period returns linked to earlier occurrences')] %}
 <div><dt><a href="/?{{ selected.query(fixed_dates=true) }}&amp;evidence={{ key }}">{{ label }}</a></dt><dd>{{ insights.evidence[key]|length }} cases</dd></div>{% endfor %}</dl>

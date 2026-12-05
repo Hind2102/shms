@@ -18,12 +18,13 @@
 {% from '_workspace_nav.html' import icon, brand, navigation, account_action %}
 {% set role = user.role.value %}
 {% set role_name = {'reporter': 'Employee', 'area_owner': 'Area owner', 'supervisor': 'Safety supervisor', 'manager': 'Management'}[role] %}
+{% set identity = "Refinery Operations Director" if role == "manager" and user.username == "yousef" and user.employee_id == "EMP-4001" else role_name %}
 {% set review = get_settings().review_mode %}
 <aside class="workspace-nav" aria-label="Workspace navigation">
   {{ brand() }}
   {{ navigation(role, role_name, request.url.path) }}
   <div class="workspace-person">
-    <div class="shell-identity">{{ icon('user') }}<span><small>{{ role_name }}</small><strong>{{ user.name }}</strong></span></div>
+    <div class="shell-identity">{{ icon('user') }}<span><small>{{ identity }}</small><strong>{{ user.name }}</strong>{% if user.employee_id %}<small>{{ user.employee_id }} · {{ user.principal_plant }}</small>{% endif %}</span></div>
     {{ account_action(review, csrf_token) }}
   </div>
 </aside>
@@ -32,7 +33,7 @@
   <details class="mobile-navigation">
     <summary>{{ icon('menu') }}Menu</summary>
     <div class="mobile-drawer">
-      <p class="mobile-identity">{{ icon('user') }}{{ user.name }} · {{ role_name }}</p>
+      <p class="mobile-identity">{{ icon('user') }}{{ user.name }} · {{ identity }}{% if user.employee_id %}<br>{{ user.employee_id }} · {{ user.principal_plant }}{% endif %}</p>
       {{ navigation(role, role_name, request.url.path, mobile=true) }}
       {{ account_action(review, csrf_token) }}
     </div>
@@ -46,7 +47,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label for="preview-role">View as</label>
       <select name="persona" id="preview-role" onchange="this.form.requestSubmit()">
-        {% for key,label in review_personas.items() %}<option value="{{ key }}" {% if user.username==key %}selected{% endif %}>{{ label if label.startswith('Area owner') else label.split(' · ')[0] }}</option>{% endfor %}
+        {% for key,label in review_personas.items() %}<option value="{{ key }}" {% if user.username==key %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
       <noscript><button type="submit">Switch</button></noscript>
     </form>

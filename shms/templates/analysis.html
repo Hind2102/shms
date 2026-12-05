@@ -2,13 +2,40 @@
 {% from '_macros.html' import level as risk_badge %}
 {% block title %}Site analysis{% endblock %}
 {% block body_class %}wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/operations.css"><link rel="stylesheet" href="/static/management.css">{% endblock %}
 {% block content %}
 {% set f = an.filters %}
 <div class="page-head">
   <h1>Site analysis</h1>
-  <p class="muted">{{ f.describe() }} · {{ an.total }} confirmed report{{ '' if an.total == 1 else 's' }} in this view.</p>
 </div>
+{% include '_management_periods.html' %}
+<details class="home-map-options dashboard-filters" id="period-controls">
+  <summary>Reporting period and filters · {{ operations.PERIODS[selected.period] }}</summary>
+  {% with map_scope=none, findings_only=true %}{% include '_operations_filters.html' %}{% endwith %}
+</details>
+<p class="management-scope">{{ selected.area or 'Whole refinery' }} · {{ taxonomy.name(selected.category) if selected.category else 'All hazard types' }}{% if selected.level %} · {{ selected.level }} initial risk{% endif %} · {{ op.kpis.reported }} period {{ 'report' if op.kpis.reported == 1 else 'reports' }} across all statuses.</p>
+{% include '_management_findings.html' %}
+{% if category_rows %}
+<details class="analysis-tables" id="category-comparison"{% if 'rank' in request.query_params %} open{% endif %}>
+<summary>Compare all {{ category_rows|length }} reported hazard {{ 'type' if category_rows|length == 1 else 'types' }}</summary>
+<nav class="period-step" aria-label="Sort hazard types">
+  {% for key,label in [('frequency','Most reports first'),('risk','Highest score first')] %}
+    <a href="/analysis?{{ selected.query() }}&amp;rank={{ key }}#category-comparison"{% if key==rank %} aria-current="true"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+<table class="data"><thead><tr><th scope="col">Recorded hazard type</th><th scope="col">Period reports</th><th scope="col">Highest initial score</th></tr></thead>
+<tbody>{% for row in category_rows %}<tr>
+  <th scope="row"><a href="/?{{ selected.query(fixed_dates=true) }}&amp;evidence=recorded_type&amp;cell_category={{ (row.code or '')|urlencode }}">{{ row.label }}</a></th>
+  <td>{{ row.n }}</td><td>{{ row.peak ~ '/25' if row.peak is not none else 'Unscored' }}</td>
+</tr>{% endfor %}</tbody></table>
+</details>
+{% endif %}
+<details class="analysis-tables" id="analysis-tables"{% if 'window' in request.query_params or 'status' in request.query_params %} open{% endif %}>
+<summary>Current-status tables and CSV</summary>
+<p class="muted">{{ f.describe() }} · {{ an.total }} confirmed report{{ '' if an.total == 1 else 's' }} in this view. The tables use the reporting window and current status selected below.</p>
 <form class="filters" method="get" action="/analysis" aria-label="Analysis filters">
+  <input type="hidden" name="period" value="{{ selected.period }}">
+  <input type="hidden" name="start" value="{{ selected.start }}"><input type="hidden" name="end" value="{{ selected.end }}">
   <div><label for="st">Status</label><select id="st" name="status" onchange="this.form.submit()">{% for k, label in statuses.items() %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
   <div><label for="w">Reported</label><select id="w" name="window" onchange="this.form.submit()">{% for d in windows %}<option value="{{ d }}" {% if f.window_days == d %}selected{% endif %}>{{ 'Any date' if d == 0 else 'Last ' ~ d ~ ' days' }}</option>{% endfor %}</select></div>
   {% include '_analysis_scope_filters.html' %}
@@ -67,4 +94,5 @@
     {% endfor %}</tbody>
   </table></div>
 </section>
+</details>
 {% endblock %}

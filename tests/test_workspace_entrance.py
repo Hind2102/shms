@@ -28,7 +28,13 @@ def test_local_welcome_offers_every_review_persona_with_csrf(app, settings, monk
         page = client.get("/")
         assert page.url.path == "/welcome"
         assert page.status_code == 200 and 'src="/site-photo"' in page.text
-        assert "Academic walkthrough · Synthetic data" in page.text
+        assert "Academic walkthrough" not in page.text and "Synthetic data" not in page.text
+        for role in ("Employee", "Area Owner", "Safety Supervisor", "Manager"):
+            assert f"<strong>{role}</strong>" in page.text
+        employees = page.text.split("Choose an employee", 1)[1].split("</select>", 1)[0]
+        assert 'name="persona"' in employees
+        assert 'value="ahmed">Ahmad · EMP-1001 · Hydrate &amp; Precipitation' in employees
+        assert 'value="fatima">Fatima · EMP-1002 · Clarification' in employees
         assert page.text.count('action="/review/role"') == 4
         token = client.cookies[auth.CSRF_COOKIE]
         assert page.text.count(f'name="csrf_token" value="{token}"') == 4

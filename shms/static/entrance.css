@@ -35,19 +35,17 @@ button, summary { cursor: pointer; }
 .entrance-mark {
   align-self: flex-start;
   max-width: 100%;
-  padding: .72em .95em;
-  background: #fff;
-  border-radius: 3px;
   font-size: clamp(1.45rem, 2.35vw, 2.5rem);
 }
+.entrance-mark .shms-wordmark, .entrance-mark .shms-wordmark .brand-name { color: white; }
+.entrance-mark .shms-wordmark .shms-mark { color-scheme: dark; }
 .entrance-mark .shms-wordmark b { font-size: 2.15em; }
 .entrance-mark .brand-name-stacked { display: none; }
 main { display: grid; align-items: center; min-width: 0; padding: clamp(32px, 5vw, 90px); }
 .access { width: 100%; max-width: 31rem; margin: 0 auto; }
 h1 { margin: 0; font-size: clamp(2rem, 2.75vw, 3rem); font-weight: 660; line-height: 1.08; letter-spacing: -.052em; }
 .intro { margin: 12px 0 32px; color: var(--muted); font-size: 1rem; line-height: 1.55; }
-.walkthrough { margin: 0 0 17px; color: var(--blue); font-size: .82rem; font-weight: 620; }
-.role-list { border-block: 1px solid var(--line); }
+.role-list { margin-top: 26px; border-block: 1px solid var(--line); }
 .role-list > * + * { border-top: 1px solid var(--line); }
 .role-choice {
   display: flex;
@@ -67,7 +65,6 @@ h1 { margin: 0; font-size: clamp(2rem, 2.75vw, 3rem); font-weight: 660; line-hei
 .role-choice:hover, .owner-choice[open] { background: #f2f7fa; }
 .role-copy { display: grid; flex: 1; gap: 4px; min-width: 0; }
 .role-copy strong { font-size: 1.0625rem; font-weight: 640; line-height: 1.25; }
-.role-copy > span { color: var(--muted); font-size: .875rem; line-height: 1.4; }
 .role-icon { display: grid; flex: 0 0 42px; height: 42px; place-items: center; background: var(--role-paper); color: var(--role-ink); border-radius: 10px; }
 .role-icon svg { width: 24px; height: 24px; }
 .chevron { flex: 0 0 17px; width: 17px; height: 17px; margin-right: 4px; color: #567183; }
@@ -108,7 +105,6 @@ input:not([type="hidden"]), select {
   .access { max-width: 35rem; }
   h1 { font-size: 2rem; }
   .intro { margin: 8px 0 22px; }
-  .walkthrough { margin-bottom: 12px; }
   .role-choice { min-height: 74px; gap: 12px; padding-inline: 2px; }
   .role-icon { flex-basis: 36px; height: 36px; border-radius: 8px; }
   .owner-form { padding: 0 8px 16px; }

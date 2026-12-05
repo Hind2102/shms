@@ -17,54 +17,24 @@ from __future__ import annotations
 import random
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from . import area_profiles, auth, notify, services, taxonomy
 from .models import Area, Hazard, Role, Status, User, utcnow
+from .roster import STAFF, ZONE_OWNER
 
 DEMO_PASSWORD = "shms-demo-2026"  # documented demo password for the synthesized users – not a secret
-
-USERS = [
-    ("Ahmed (Operator)", Role.REPORTER),
-    ("Fatima (Operator)", Role.REPORTER),
-    ("Ravi (Contractor)", Role.REPORTER),
-    ("Khalid (Area Owner - Digestion side)", Role.AREA_OWNER),
-    ("Mariam (Area Owner - Clarification side)", Role.AREA_OWNER),
-    ("Omar (Area Owner - Precipitation side)", Role.AREA_OWNER),
-    ("Noura (Area Owner - Utilities side)", Role.AREA_OWNER),
-    ("Sara (Safety Supervisor)", Role.SUPERVISOR),
-    ("Yousef (Refinery Manager)", Role.MANAGER),
-]
 
 BASE_PPE = "Hard hat, Safety glasses, Gloves, Safety boots, Flame-resistant coverall"
 REQUIRED = "no_hard_hat,no_eye_protection,no_gloves"
 LAB_CHECKS = "no_eye_protection,no_gloves"  # a laboratory does not require a hard hat
-# Reporting zones of the approved concept map (v1.5.0): code, owner index, required PPE shown at the entrance.
+# Reporting zones of the approved concept map (v1.5.0): code, owner username, required PPE shown at the entrance.
 # Names and geometry come from the map (shms/site_layout.py). PPE lists are project assumptions, not verified site
 # requirements. Coveralls are mandatory on this site, so the app has no vest requirement or vest hazard type (v1.7.1;
 # the vest check was also rejected by the release gate). AI checks are the released PPE checks only.
-# The first nine keep their v1.4 order (and ids); the six new zones follow, as migration 0009 adds them.
-ZONE_OWNER = [  # v1.4 order first (ids), then the v1.5 zones, then LAB (v1.7.0, migration 0011)
-    ("BXH", 3),
-    ("GRD", 3),
-    ("DIG", 3),
-    ("CLR", 4),
-    ("FLT", 4),
-    ("PRC", 5),
-    ("CAL", 5),
-    ("TNK", 6),
-    ("PWR", 6),
-    ("EVP", 5),
-    ("HYD", 5),
-    ("ALS", 5),
-    ("LIM", 6),
-    ("WKS", 6),
-    ("WTR", 6),
-    ("LAB", 6),
-]
 # v1.7.0: required PPE per zone from the area profiles (project assumptions, shms/config/area_profiles.json).
-ZONE_PPE = [(code, owner, ", ".join(area_profiles.get(code)["required_ppe"])) for code, owner in ZONE_OWNER]
+ZONE_PPE = [(code, owner, ", ".join(area_profiles.get(code)["required_ppe"])) for code, owner in ZONE_OWNER.items()]
 
 
 def _area_rows():
@@ -76,7 +46,7 @@ def _area_rows():
         yield code, z.name, owner, ppe, checks, z.x, z.y, z.w, z.h
 
 
-AREAS = list(_area_rows())  # code, name, owner index, required PPE, AI checks, x, y, w, h (map bounding box)
+AREAS = list(_area_rows())  # code, name, owner username, required PPE, AI checks, x, y, w, h (map bounding box)
 
 # ---------------------------------------------------------------- synthesized history (v1.4.1)
 # Expected findings per area over the 6-month history, by hazard type. Caustic areas (digestion, clarification,
@@ -395,26 +365,102 @@ def _synthetic_ai(rng: random.Random, area: Area, true_code: str, age: timedelta
     return DetectorResult("yolo:sh17_yolo9e", [Suggestion(code, rng.uniform(0.45, 0.95))], rng.uniform(250, 900))
 
 
+def _staff_user(username: str, password_hash: str | None) -> User:
+    profile = STAFF[username]
+    return User(
+        username=username,
+        name=profile.name,
+        role=profile.role,
+        employee_id=profile.employee_id,
+        principal_plant=profile.plant,
+        email=f"{username}@shms.example",
+        password_hash=password_hash,
+    )
+
+
+# The nine original, explicitly fictional identities. A database with custom users alone
+# has no synthetic roster to upgrade. Keep any customised ownership, logins and passwords.
+_LEGACY_NAMES = {
+    "ahmed": "Ahmed (Operator)",
+    "fatima": "Fatima (Operator)",
+    "ravi": "Ravi (Contractor)",
+    "khalid": "Khalid (Area Owner - Digestion side)",
+    "mariam": "Mariam (Area Owner - Clarification side)",
+    "omar": "Omar (Area Owner - Precipitation side)",
+    "noura": "Noura (Area Owner - Utilities side)",
+    "sara": "Sara (Safety Supervisor)",
+    "yousef": "Yousef (Refinery Manager)",
+}
+_OLD_ZONE_OWNERS = {
+    "CAL": "omar",
+    "ALS": "omar",
+    "LIM": "noura",
+    "TNK": "noura",
+    "WTR": "noura",
+    "PWR": "noura",
+    "LAB": "noura",
+}
+
+
+def _upgrade_demo_roster(db: Session) -> None:
+    users = {u.username: u for u in db.scalars(select(User).where(User.username.in_(STAFF)))}
+    if not all(
+        (u := users.get(key))
+        and u.name == name
+        and u.role == STAFF[key].role
+        and u.email == f"{key}@shms.example"
+        and u.employee_id is None
+        for key, name in _LEGACY_NAMES.items()
+    ):
+        return
+    # Competing application starts must not both insert the five additional accounts.
+    claimed = db.execute(
+        update(User)
+        .where(User.id == users["ahmed"].id, User.employee_id.is_(None))
+        .values(employee_id=User.employee_id)
+    )
+    if claimed.rowcount != 1:
+        db.rollback()
+        return
+    # Never adopt an unrelated account with the same sign-in or employee number.
+    new_names = STAFF.keys() - _LEGACY_NAMES.keys()
+    ids = [profile.employee_id for profile in STAFF.values()]
+    if new_names.intersection(users) or db.scalar(select(User.id).where(User.employee_id.in_(ids))):
+        db.rollback()
+        return
+    # Introduce password-enabled demo logins only when the existing demo accounts still
+    # use the documented demo credentials. Customised deployments can set passwords explicitly.
+    hashes = {u.password_hash for u in users.values()}
+    pw = auth.hash_password(DEMO_PASSWORD) if all(auth.check_password(DEMO_PASSWORD, h) for h in hashes) else None
+    for key in STAFF:
+        if key in new_names:
+            users[key] = _staff_user(key, pw)
+            db.add(users[key])
+        else:
+            profile = STAFF[key]
+            u = users[key]
+            u.name, u.employee_id, u.principal_plant = profile.name, profile.employee_id, profile.plant
+    for area in db.scalars(select(Area).where(Area.code.in_(_OLD_ZONE_OWNERS))):
+        if area.owner_id == users[_OLD_ZONE_OWNERS[area.code]].id:
+            area.owner = users[ZONE_OWNER[area.code]]
+    from .review_seed import seed_review_history
+
+    seed_review_history(db, staff_examples_only=True)
+    db.commit()
+
+
 def seed(db: Session, n_history: int = N_HISTORY, now: datetime | None = None, rng_seed: int = 42) -> None:
-    if db.scalar(select(User).limit(1)) is not None:
-        return  # already seeded
+    if db.scalar(select(User.id).limit(1)) is not None:
+        _upgrade_demo_roster(db)
+        return
     rng = random.Random(rng_seed)
     now = now or utcnow()
 
     # Demo addresses use the reserved .example domain: the test outbox can never deliver real mail.
     # Every demo user signs in with their first name and DEMO_PASSWORD (documented in the README; not a secret).
     pw = auth.hash_password(DEMO_PASSWORD)
-    users = [
-        User(
-            name=n,
-            role=r,
-            email=f"{n.split()[0].lower()}@shms.example",
-            username=n.split()[0].lower(),
-            password_hash=pw,
-        )
-        for n, r in USERS
-    ]
-    db.add_all(users)
+    users = {key: _staff_user(key, pw) for key in STAFF}
+    db.add_all(users.values())
     db.flush()
     areas = [
         Area(
@@ -433,8 +479,8 @@ def seed(db: Session, n_history: int = N_HISTORY, now: datetime | None = None, r
     db.add_all(areas)
     db.flush()
 
-    reporters = [u for u in users if u.role == Role.REPORTER]
-    supervisor = next(u for u in users if u.role == Role.SUPERVISOR)
+    reporters = {u.principal_plant: u for u in users.values() if u.role == Role.REPORTER}
+    supervisor = users["sara"]
     times = sorted(now - timedelta(days=rng.uniform(0, 180), hours=rng.uniform(0, 12)) for _ in range(n_history))
 
     with notify.no_mail():  # synthetic history: in-app notifications only, no outbox e-mails
@@ -465,7 +511,8 @@ def _history(db, rng, areas, reporters, supervisor, times, now) -> None:
     cells = [(a, cat, w) for a in areas if a.code in PROFILE for cat, w in PROFILE[a.code].items()]
     for t in times:
         area, cat, _ = rng.choices(cells, [w for *_, w in cells])[0]
-        reporter = rng.choice(reporters)
+        rng.randrange(3)  # Reserve the original three-reporter draw to preserve the frozen case mix.
+        reporter = reporters[area.owner.principal_plant]
         ai = _synthetic_ai(rng, area, cat, now - t) if cat in PPE_FINDINGS else None  # AI checks PPE only
         h = services.create_draft(db, reporter, area, None, ai, at=t)
         cons, context = _consequence(rng, area.code, cat)
@@ -516,6 +563,8 @@ def _history(db, rng, areas, reporters, supervisor, times, now) -> None:
 
 def _profile_history(db, rng, areas, reporters, supervisor, now) -> None:
     """Reports of the area-profile hazard types (steam leak, noise, …) in every zone, LAB included."""
+    lab = next(a for a in areas if a.code == "LAB")
+    lab_example_due = True
     for _ in range(N_PROFILE_HISTORY):
         area = rng.choice(areas)
         # Sample area-relevant hazards; likelihood is a separate synthetic assessment.
@@ -523,8 +572,18 @@ def _profile_history(db, rng, areas, reporters, supervisor, now) -> None:
         if not cats:
             continue
         cat = rng.choice(cats)
+        # Reserve a laboratory sampling case within the original scenario count.
+        if lab_example_due and cat == "caustic_leak":
+            area = lab
+            lab_example_due = False
         t = now - timedelta(days=rng.uniform(0, 180), hours=rng.uniform(0, 12))
-        h = services.create_draft(db, rng.choice(reporters), area, None, None, at=t)
+        rng.randrange(3)  # Preserve the historical scenario and risk draws.
+        h = services.create_draft(db, reporters[area.owner.principal_plant], area, None, None, at=t)
+        context = (
+            "Caustic drips from the sample valve into the laboratory sink."
+            if area == lab and cat == "caustic_leak"
+            else PROFILE_CONTEXT[cat]
+        )
         cons = rng.choices((1, 2, 3, 4, 5), PROFILE_CONSEQUENCE[cat])[0]
         control = rng.choice(sorted(ACTION_TEXT[cat]))
         residual = max(1, cons - CONTROL_DROP[control])
@@ -539,7 +598,7 @@ def _profile_history(db, rng, areas, reporters, supervisor, now) -> None:
                 assessment_note="Synthetic assessment for workflow demonstration",
                 closure_evidence_note="Synthetic inspection record",
                 residual_likelihood=1,
-                description=f"Synthetic report: {taxonomy.get(cat).name.lower()}. {PROFILE_CONTEXT[cat]}",
+                description=f"Synthetic report: {taxonomy.get(cat).name.lower()}. {context}",
             ),
             at=t,
         )
