@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
-from .. import auth, description_model, services
+from .. import auth, check_execution, description_model, services
 from .. import observation_batch as batch
 from .. import observation_taxonomy as taxonomy
 from ..db import get_session
@@ -53,6 +53,7 @@ def workspace(hazard_id: RecordId, user: User = Depends(page_user), db: Session 
         "catalog": taxonomy.catalog(),
         "taxonomy_version": taxonomy.VERSION,
         "ppe_projection": projection if projection["category"] else None,
+        "ppe_findings": [taxonomy.project_legacy(code) for code in check_execution.offered_ppe(draft)],
         "history": [_view(run) for run in batch.runs_for(db, draft.id)],
     }
 

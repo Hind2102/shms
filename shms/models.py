@@ -23,10 +23,13 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    and_,
     event,
     inspect,
 )
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.sql.elements import ColumnElement
 
 from .db import Base
 from .observation_models import CaseClassification
@@ -241,6 +244,27 @@ class Hazard(Base):
     photo_feedback: Mapped[list[PhotoFeedback]] = relationship(
         back_populates="hazard", order_by="PhotoFeedback.category"
     )
+
+    @hybrid_property
+    def independently_verified(self) -> bool:
+        """The current closure identifies two different people and a verification time."""
+        return (
+            self.status == Status.CLOSED
+            and self.verified_at is not None
+            and self.closed_by_id is not None
+            and self.verified_by_id is not None
+            and self.verified_by_id != self.closed_by_id
+        )
+
+    @independently_verified.expression
+    def independently_verified(cls) -> ColumnElement[bool]:
+        return and_(
+            cls.status == Status.CLOSED,
+            cls.verified_at.is_not(None),
+            cls.closed_by_id.is_not(None),
+            cls.verified_by_id.is_not(None),
+            cls.verified_by_id != cls.closed_by_id,
+        )
 
 
 @event.listens_for(Hazard, "before_update")

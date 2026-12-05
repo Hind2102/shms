@@ -20,12 +20,16 @@
   margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; background: #f4f7f8;
 }
 .photo-decision > div { min-width: 0; }
+.ppe-review-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; gap: 12px; margin-top: 12px; }
+.ppe-review-layout .photo-decision, .ppe-review-layout .ppe-evidence { margin: 0; }
+.photo-offer + .photo-offer { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.photo-offer .suggestion-controls { margin: 5px 0; }
 .photo-decision p, .photo-decision small { margin: 2px 0; }
 .category-choices { display: flex; align-items: end; flex-wrap: wrap; gap: 8px 12px; }
 .category-choices #manual-hazard { flex: 1 1 200px; min-width: 0; }
 .category-choices select { max-width: 100%; }
 .suggestion-controls, .intake-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-#confirm-suggestion[aria-pressed=true] { background: #e5f2ed; border-color: #477c63; color: #25583d; }
+[data-confirm-photo][aria-pressed=true] { background: #e5f2ed; border-color: #477c63; color: #25583d; }
 .intake-card .cons-cards, .intake-card .action-choice, .intake-card .intake-step {
   padding: 0; border: 0; margin: 16px 0 0; min-width: 0;
 }
@@ -57,6 +61,7 @@
   #confirm-form:not(:has(#unable:checked)) #unavailable-fields { display: none; }
 }
 @media (max-width: 550px) {
+  .ppe-review-layout { grid-template-columns: minmax(0, 1fr); }
   .confirm-intake .intake-card { padding: 14px; }
   .intake-card .steps { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4px; }
   .intake-card .steps li { font-size: .78rem; padding: 6px; }

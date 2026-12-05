@@ -9,7 +9,7 @@ from dataclasses import asdict
 from . import taxonomy
 from .detection import DetectorResult
 from .detection.conditions_vlm import FROZEN_PROMPT, ConditionCheck
-from .models import Hazard
+from .models import Hazard, Status
 
 CONDITION_FIELDS = {
     "floor_liquid": ("floor_liquid_visible",),
@@ -161,6 +161,30 @@ def for_category(hazard: Hazard, category: str) -> dict:
     model = _model_name(hazard.ai_model) if category in taxonomy.ai_codes() else None
     output = _suggestion_output(rows, category, model) if isinstance(rows, list) else None
     return _record("unknown", "Historical check execution was not recorded.", model, output=output)
+
+
+def offered_ppe(hazard: Hazard) -> list[str]:
+    """PPE findings available to the reporter in the original area, in display order."""
+    original = hazard.initial_suggestion or {}
+    top = original.get("code")
+    if (
+        hazard.status != Status.DRAFT
+        or not hazard.photo_path
+        or hazard.ai_error
+        or not top
+        or original.get("area") != hazard.area.code
+    ):
+        return []
+    offered = []
+    for code in hazard.area.check_codes:
+        check = for_category(hazard, code)
+        positive = check.get("status") == "ran" and check.get("prediction") == "yes"
+        output = check.get("output")
+        suggestion = output.get("suggestion") if isinstance(output, dict) else None
+        simulated = check.get("status") == "mock" and isinstance(suggestion, dict) and suggestion.get("code") == code
+        if positive or simulated:
+            offered.append(code)
+    return sorted(offered, key=lambda code: code != top)
 
 
 def ppe_regions(hazard: Hazard) -> list[dict]:

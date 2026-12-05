@@ -17,18 +17,7 @@
   <a href="/hazards?status={{ s }}" class="status-chip{% if f.status == s %} on{% endif %}"{% if f.status == s %} aria-current="true"{% endif %}>{{ label }} <span>{{ counts[s] }}</span></a>
   {% endfor %}
 </nav>
-<form class="card filters" method="get" role="search" aria-label="Search and filter hazards">
-  <div class="grow"><label for="filter-q">Search</label><input id="filter-q" type="search" name="q" value="{{ f.q }}" placeholder="#id, hazard, area, action…"></div>
-  <div><label for="filter-status">Status</label><select id="filter-status" name="status"><option value="">All</option>
-    {% for s in ('unclosed','open','planned','pending_verification','closed') %}<option value="{{ s }}" {% if f.status == s %}selected{% endif %}>{{ s | replace('_', ' ') }}</option>{% endfor %}</select></div>
-  <div><label for="filter-area">Area</label><select id="filter-area" name="area"><option value="">All</option>
-    {% for a in areas %}<option value="{{ a.code }}" {% if f.area == a.code %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>
-  <div><label for="filter-level">Risk level</label><select id="filter-level" name="level"><option value="">All</option>
-    {% for l in ('Extreme','High','Moderate','Low') %}<option {% if f.level == l %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
-  <div><label for="filter-category">Type</label><select id="filter-category" name="category"><option value="">All</option>
-    {% from '_category_options.html' import options %}{{ options(f.category) }}</select></div>
-  <div style="flex:0"><button class="btn" type="submit">Apply</button></div>
-</form>
+{% include "_register_filters.html" %}
 <div class="card">
   <p class="muted small">{{ total }} hazard{{ '' if total == 1 else 's' }}{% if f.status == 'unclosed' and total %} · highest risk first{% if page_count > 1 %} · showing {{ offset + 1 }}–{{ offset + hazards|length }}{% endif %}{% elif total > 300 %} – showing the newest 300; the CSV has all{% endif %}{% if query %} · <a href="/hazards">Clear filters</a>{% endif %}</p>
   <div class="table-scroll" tabindex="0" role="region" aria-label="Hazard register"><table class="data">

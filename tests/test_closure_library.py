@@ -150,3 +150,105 @@ def test_library_pagination_keeps_search_and_avoids_duplicate_examples(client):
     pattern = r'<h2><a href="/hazards/(\d+)">'
     first_ids, second_ids = set(re.findall(pattern, first)), set(re.findall(pattern, second))
     assert first_ids and second_ids and not first_ids.intersection(second_ids)
+
+
+@pytest.mark.parametrize("user_id", (1, 4, 8, 9))
+def test_history_is_shared_and_read_only_for_every_role(client, db, closure, user_id, monkeypatch):
+    assert client.get("/history", follow_redirects=False).status_code == 303
+    private = Hazard(
+        reporter_id=2,
+        area=closure.area,
+        status=Status.DRAFT,
+        description="Confidential draft",
+    )
+    db.add(private)
+    db.commit()
+    login(client, user_id)
+    for menu in ("Main", "Main (phone)"):
+        shell = client.get("/process").text.split(f'<nav aria-label="{menu}"')[1].split("</nav>")[0]
+        assert 'href="/history"' in shell and ">Hazard history</span>" in shell
+    # Visiting a shared history view must not invoke the opportunistic escalation writer.
+    monkeypatch.setattr(
+        "shms.web.pages._escalate_on_page_load",
+        lambda db: pytest.fail("Escalated on history read"),
+    )
+    listing = client.get("/history", params={"q": "dry flange", "status": "verified"}).text
+    content = listing.split('<main id="main"', 1)[1].split("</main>")[0]
+    assert 'method="post"' not in content and "Export" not in content and "audit.zip" not in content
+    assert "Replaced worn flange gasket" in content
+    assert f'href="/hazards/{closure.id}#case-history"' in content
+    assert 'href="/closures"' in content
+    assert "0 matching cases" in client.get("/history", params={"q": "Confidential draft"}).text
+
+
+def test_history_counts_follow_filters_and_current_closure_cycle(client, db, closure):
+    login(client, 4)
+    now = datetime.now() - timedelta(days=10)
+    cases = []
+    for state in (
+        Status.OPEN,
+        Status.PLANNED,
+        Status.PENDING_VERIFICATION,
+        Status.CLOSED,
+    ):
+        h = Hazard(
+            reporter=closure.reporter,
+            area=closure.area,
+            status=state,
+            description="Flange history sample",
+            category_code="floor_liquid",
+            due_at=now,
+            closure_action="Repair recorded" if state in (Status.PENDING_VERIFICATION, Status.CLOSED) else None,
+        )
+        cases.append(h)
+        db.add(h)
+    closure.description = "Flange history sample"
+    db.commit()
+    params = {"q": "history sample", "area": closure.area.code}
+    expected = {
+        "": cases + [closure],
+        "unclosed": cases[:3],
+        "open": cases[:1],
+        "planned": cases[1:2],
+        "pending_verification": cases[2:3],
+        "overdue": cases[:2],
+        "verified": [closure],
+        "other_closed": cases[3:],
+    }
+    page = client.get("/history", params=params).text
+    for status, rows in expected.items():
+        filtered = client.get("/history", params=params | {"status": status}).text
+        assert {int(i) for i in re.findall(r'data-history-case="(\d+)"', filtered)} == {h.id for h in rows}
+        chip = re.search(
+            r'href="([^"]*area=DIG'
+            + (f"&amp;status={status}" if status else "")
+            + r')" class="status-chip[^<]*<span>(\d+)</span>',
+            page,
+        )
+        assert chip and int(chip[2]) == len(rows)
+        assert "q=history+sample" in chip[1]
+
+    legacy = client.get(f"/hazards/{cases[3].id}").text
+    assert "Closed · independent verification unrecorded" in legacy
+    assert "Verified closed" not in legacy and "closed and verified" not in legacy
+
+    services.reopen(db, closure, closure.reporter, "Oil returned after the last repair")
+    db.commit()
+    params = {"q": "replaced worn flange gasket"}
+    # The previous repair remains in the audit trail after its mutable closure fields have been cleared.
+    assert f'data-history-case="{closure.id}"' in client.get("/history", params=params | {"status": "open"}).text
+    assert (
+        f'data-history-case="{closure.id}"' not in client.get("/history", params=params | {"status": "verified"}).text
+    )
+    detail = client.get(f"/hazards/{closure.id}").text
+    assert 'id="case-history"' in detail and "Oil returned after the last repair" in detail
+
+
+def test_history_pagination_keeps_status(client):
+    login(client, 1)
+    first = client.get("/history", params={"status": "verified"}).text
+    link = re.search(r'rel="next" href="([^"]+)"', first)
+    assert link and "status=verified" in link[1]
+    second = client.get(urljoin("/history", unescape(link[1]))).text
+    first_ids, second_ids = [set(re.findall(r'data-history-case="(\d+)"', page)) for page in (first, second)]
+    assert len(first_ids) == 20 and second_ids and first_ids.isdisjoint(second_ids)

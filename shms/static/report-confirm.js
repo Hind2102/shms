@@ -6,7 +6,6 @@
   const fields = form.elements;
   const riskStep = byId('risk-step');
   const actionStep = byId('action-step');
-  const offer = byId('suggestion-controls');
   const category = byId('cat');
   const area = byId('context-area');
   const asset = byId('context-equipment');
@@ -58,21 +57,7 @@
       changedArea.hidden = originalArea;
       byId('photo-finding').hidden = !originalArea;
     }
-    if (!offer) return;
-    const eligible = originalArea && [...category.options].some(option => option.value === offer.dataset.code && !option.disabled);
-    offer.hidden = !eligible;
-    byId('category-label').textContent = eligible ? 'Change hazard' : 'Hazard type';
-    const confirmed = eligible && category.value === offer.dataset.code;
-    byId('confirm-suggestion').textContent = confirmed ? 'Suggestion confirmed' : 'Confirm suggestion';
-    byId('confirm-suggestion').setAttribute('aria-pressed', String(confirmed));
   }
-
-  byId('confirm-suggestion')?.addEventListener('click', () => {
-    category.value = offer.dataset.code;
-    showChoices();
-    updateSummary();
-  });
-  category.addEventListener('change', showChoices);
   area.addEventListener('change', () => {
     category.value = '';
     showChoices();

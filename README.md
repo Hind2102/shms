@@ -36,6 +36,10 @@ Home shows the refinery's confirmed, unclosed hazards beside the interactive equ
 | Safety Supervisor | Each card in **Verification queue** opens cases that need that specific decision. Sara can open the case and its evidence. |
 | Manager | Yusuf, the Refinery Operations Director, can follow separate lines for reports received and closures verified, inspect their date-by-date counts, and identify the highest assessed risks and repeated locations. Use **From** and **To** to choose an inclusive site-local period and follow the underlying cases in **Management overview**. |
 
+In **Report a hazard → Hazard and risk**, each eligible photo finding has its own **Confirm suggestion** and **Record a correction** buttons. Confirm the observed finding, choose its consequence and likelihood, record why it could cause harm, then **Continue to action**. For a description-based report, review the suggested observations or add one manually. The submitted case shows the recorded decision separately from the original model evidence.
+
+All four roles can open **Site tools → Hazard history** (`/history`) to search confirmed cases by equipment, recorded action or audit note. Filter for open, planned, awaiting verification, overdue or currently verified cases, then choose **View action history**. Overdue here means an open or planned case is past its case target. The **Closure library** gives the detailed evidence for current verified closures.
+
 The sidebar and phone menu use blue for Employee, teal for Area Owner, amber for Safety Supervisor and violet for Manager. Home, Site map, management analysis, the control-room board and the report pin picker share the illustrated refinery. All 130 equipment records are selectable. Selecting an area or zooming to 1.35× hides the area signs; **Fit** restores the overview. The walkthrough includes synthetic equipment history and six employee profiles. Photo capture time and GPS remain separate from device location at upload.
 
 The live Home refreshes once a minute while visible and idle. Exploring the map or opening a control pauses refresh so you keep your place. Custom dates stay fixed.

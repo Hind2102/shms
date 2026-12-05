@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import level %}
+{% from "_case_deadline.html" import deadline %}
+{% block title %}Hazard history{% endblock %}
+{% block content %}
+<header class="workspace-hero"><div><h1>Hazard history</h1>
+  <p>Search confirmed cases across the refinery. Open an action history to see who acted, when and what they recorded.</p>
+</div></header>
+<nav class="status-chips" aria-label="Hazard history filters">
+  {% for key, label in options.items() %}<a href="{{ status_urls[key] }}" class="status-chip{% if f.status == key %} on{% endif %}"{% if f.status == key %} aria-current="true"{% endif %}>{{ label }} <span>{{ counts[key] }}</span></a>{% endfor %}
+</nav>
+{% set search_hint = 'Case, equipment, action or audit note' %}
+{% include "_register_filters.html" %}
+{% if f.status == 'overdue' %}<p>Open or planned cases past their target close time.</p>
+{% elif f.status == 'unclosed' %}<p>Open cases, planned work and repairs awaiting verification.</p>
+{% elif f.status == 'pending_verification' %}<p>The repair has been submitted for an independent check.</p>
+{% elif f.status == 'verified' %}<p>These cases are currently closed with a recorded check by someone other than the closer. <a href="/closures">Browse evidence in the Closure library</a>.</p>
+{% elif f.status == 'other_closed' %}<p>These cases are recorded as closed. The record does not establish independent verification.</p>
+{% endif %}
+<p><strong>{{ total }} matching case{{ '' if total == 1 else 's' }}</strong>{% if total %} · Most recently reported first{% endif %}{% if filtered %} · <a href="/history">Clear filters</a>{% endif %}</p>
+{% for h in hazards %}
+  <article class="panel history-case" data-history-case="{{ h.id }}">
+    <div class="page-head"><h2><a href="/hazards/{{ h.id }}">#{{ h.id }} · {{ h|case_label }}</a></h2>{{ level(h.risk_level) }}</div>
+    <p class="small muted">{{ h.area.name }}{% if h.equipment_id %} · {{ h.equipment_id }}{% endif %} · Reported {{ h.created_at|localtime|dt }} site time</p>
+    <p>{% if h.status == Status.CLOSED %}<strong>{{ 'Verified closure' if h.independently_verified else 'Closed · independent verification unrecorded' }}</strong>{% if h.independently_verified %} · {{ h.verified_at|localtime|dt }} site time{% endif %}
+    {% elif h.status == Status.PENDING_VERIFICATION %}{{ deadline(h, now) }}
+    {% else %}<strong>{{ h.status.value|capitalize }}</strong> · {{ deadline(h, now) }}{% endif %}</p>
+    {% if h.closure_action %}<p><strong>Recorded closure action</strong><br>{{ h.closure_action }}</p>
+    {% elif h.immediate_action %}<p><strong>Immediate action taken</strong><br>{{ h.immediate_action }}</p>
+    {% elif h.no_safe_action_reason %}<p><strong>Reason no immediate action was taken</strong><br>{{ h.no_safe_action_reason }}</p>{% endif %}
+    {% if h.planned_action and h.status in services.AWAITING_ACTION %}<p><strong>Planned action</strong><br>{{ h.planned_action }}</p>{% endif %}
+    <a href="/hazards/{{ h.id }}#case-history" aria-label="View action history for case {{ h.id }}">View action history</a>
+  </article>
+{% else %}<p class="panel">No confirmed cases match these filters.</p>{% endfor %}
+{% if pages > 1 %}<nav aria-label="Hazard history pages" class="quick-actions">
+  {% if page > 1 %}<a class="btn secondary" rel="prev" href="?{{ request.url.include_query_params(page=page-1).query }}">Previous page</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn secondary" rel="next" href="?{{ request.url.include_query_params(page=page+1).query }}">Next page</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}
