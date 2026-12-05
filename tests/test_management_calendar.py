@@ -42,6 +42,24 @@ def test_analysis_and_dashboard_share_the_local_confirmation_month(empty_db):
     assert list(csv.reader(io.StringIO(analysis.csv_text(report))))[2][4] == "4"
 
 
+def test_six_month_trend_includes_first_dubai_midnight_through_confirmation_instant(empty_db):
+    # July–December locally. The first four hours of July are still June in stored UTC.
+    first = datetime(2026, 6, 30, 20)
+    now = datetime(2026, 12, 5, 14, 52)
+    tick = timedelta(microseconds=1)
+    case(empty_db, first - tick)
+    case(empty_db, first)
+    delayed = case(empty_db, first + tick)
+    delayed.created_at = first - tick
+    case(empty_db, now)
+    case(empty_db, now + tick)
+    empty_db.commit()
+
+    view = analysis.compute(empty_db, heatmap.Filters(status="all"), now)
+    assert view.months == ["Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026", "Nov 2026", "Dec 2026"]
+    assert view.trend["DIG"] == [2, 0, 0, 0, 0, 1]
+
+
 def test_matrix_and_exports_retain_scope_for_filtered_receipts(client, db):
     # Earlier than every rolling seed entry, inside retained management history.
     at = utcnow() - timedelta(days=301)
