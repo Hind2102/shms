@@ -8,5 +8,6 @@
     {% else %}Not recorded — select the area and equipment{% endif %}</dd>
   {% if h.photo_latitude is not none %}<dt>Original photo GPS</dt><dd>{{ h.photo_latitude }}, {{ h.photo_longitude }}</dd>{% endif %}
   {% if h.intake_context %}<dt>Location selected at intake</dt><dd>{{ h.intake_context.area }} · {{ h.intake_context.equipment_id or 'Area only' }}</dd>
+  {% if h.intake_context.pin_source %}{% from '_macros.html' import intake_pin %}<dt>Illustrative map pin at intake</dt><dd>{{ intake_pin(h.intake_context) }}</dd>{% endif %}
   {% if h.intake_context.device %}<dt>Device location at upload</dt><dd>{{ h.intake_context.device.latitude }}, {{ h.intake_context.device.longitude }}{% if h.intake_context.device.accuracy_m is not none %} (± {{ h.intake_context.device.accuracy_m }} m){% endif %}</dd>{% endif %}{% endif %}
 </dl>

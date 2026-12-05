@@ -4,7 +4,7 @@
 {% block bottom_action %}{% if h.status.value == 'pending_verification' and can_verify %}<button class="btn primary" type="submit" form="verify-form">Verify and close</button>{% elif h.status.value in ('open', 'planned') and can_act %}<a class="btn primary" href="#close-form">Close this hazard</a>{% else %}<a class="btn primary report-fab" href="/report">Report a hazard</a>{% endif %}{% endblock %}
 {% from "_flow.html" import diagram as flow_diagram %}
 {% block content %}
-{% if created %}<div class="alert ok">Report submitted. <a href="/hazards/{{ h.id }}">Case #{{ h.id }}</a> · {{ status(h.status) }} · {{ h.area.name }}.{% if h.status.value == 'open' %} Routed to {{ h.assignee.name }}.{% else %} Area owner: {{ h.area.owner.name }}.{% endif %}{% if risk.alert_reason(h.consequence, h.risk_level) %} Safety supervisor alerted ({{ risk.alert_reason(h.consequence, h.risk_level) }}).{% endif %}</div>{% endif %}
+{% if created %}<div class="alert ok">Report submitted. <a href="/hazards/{{ h.id }}">Case #{{ h.id }}</a> · {{ status(h.status) }} · {{ h.area.name }}.{% if h.status.value == 'open' %} Routed to {{ h.assignee.name }}.{% else %} Area owner: {{ h.area.owner.name }}.{% endif %}{% if risk.alert_reason(h.consequence, h.risk_level) %} Area Owner and safety supervisor alerted{% if h.risk_level in services.HIGH_LEVELS %}, along with management{% endif %} ({{ risk.alert_reason(h.consequence, h.risk_level) }}).{% endif %}</div>{% endif %}
 {% if error %}<div class="alert err">{{ error }}</div>{% endif %}
 <h1>#{{ h.id }} · {{ h|case_label }} {{ level(h.risk_level) }} {{ status(h.status) }}</h1>
 {% if h.category_code %}{% set category_view = case_taxonomy(h) %}
@@ -60,13 +60,13 @@
         {% if h.description %}<tr><th>Description</th><td>{{ h.description }}</td></tr>{% endif %}
         {% if h.planned_action %}<tr><th>Planned action</th><td>{{ h.planned_action }}{% if h.action_owner %}<br><span class="small muted">Action owner {{ h.action_owner.name }}{% if h.action_due_at %}, due {{ h.action_due_at | dt }}{% endif %}</span>{% endif %}</td></tr>{% endif %}
         {% if h.status.value in ('pending_verification', 'closed') %}
-        <tr><th>Closed</th><td>{{ h.closed_at | dt }} by {{ h.closed_by.name }}{% if h.closed_on_spot %} (fixed on the spot){% endif %}</td></tr>
+        <tr><th>Closed</th><td>{{ h.closed_at | dt }} · {{ h.closed_by.name if h.closed_by else 'Closer not recorded' }}{% if h.closed_on_spot %} (fixed on the spot){% endif %}</td></tr>
         <tr><th>How it was closed</th><td>{{ h.closure_action }}</td></tr>
         <tr><th>Control type</th><td>{{ h.control_type | control }}{% if h.control_type %} <span class="small muted">(ADOSH-SF hierarchy of controls)</span>{% endif %}</td></tr>
         <tr><th>Risk: original → residual</th><td>{{ level(h.risk_level) }} {{ h.risk_score }} (C{{ h.consequence }} × L{{ h.likelihood }}) →
           {% if h.residual_level %}{{ level(h.residual_level) }} {{ h.residual_score }} (C{{ h.residual_consequence }} × L{{ h.residual_likelihood if h.residual_likelihood is not none else h.likelihood }}){% else %}<span class="muted">residual risk not recorded (closed before v1.4.0)</span>{% endif %}</td></tr>
         {% endif %}
-        {% if h.status.value == 'pending_verification' %}<tr><th>Verification</th><td><strong>Awaiting verification</strong> by a safety supervisor or the reporter (not the person who closed it).</td></tr>{% endif %}
+        {% if h.status.value == 'pending_verification' %}<tr><th>Verification</th><td><strong>Awaiting verification</strong> by an independent reviewer. The accountable Area Owner is {{ h.area.owner.name }}.</td></tr>{% endif %}
         {% if h.status.value == 'closed' %}<tr><th>Verified</th><td>{% if h.verified_at %}{{ h.verified_at | dt }} by {{ h.verified_by.name }}{% else %}Closed before the verification step existed (no verification recorded).{% endif %}</td></tr>{% endif %}
       </table>
     </div>
@@ -106,7 +106,7 @@
       {% include "_closure_controls.html" %}
       <label for="cp">After-photo showing the completed action</label>
       <input id="cp" type="file" name="photo" accept="image/*,.heic,.heif">
-      <p class="muted small">A safety supervisor or the reporter then verifies the closure.</p>
+      <p class="muted small">An independent Area Owner, safety supervisor or reporter reviews the repair evidence.</p>
       <button class="btn primary" type="submit">Close hazard</button>
     </form>
     {% elif h.status.value in ('open', 'planned') %}
@@ -135,7 +135,13 @@
       <br><br><button class="btn danger" type="submit">Reject – back to open</button>
     </form>
     {% elif h.status.value == 'pending_verification' %}
-    <div class="alert info small">Awaiting verification by a safety supervisor or the reporter.</div>
+    <div class="alert info small">
+      {% if user.id == h.closed_by_id %}You submitted this repair. Another independent reviewer must check it.
+      {% elif user.role == Role.AREA_OWNER and user.id == h.reporter_id %}You reported this case. Ask an independent safety supervisor to review the repair.
+      {% elif user.role == Role.AREA_OWNER and not h.closed_by_id %}The closure record does not identify who submitted the repair. Ask a safety supervisor to check the history.
+      {% elif user.role == Role.AREA_OWNER and user.id == h.area.owner_id %}You participated in this repair cycle by submitting a closure or owning, starting or completing permanent work. An independent safety supervisor or eligible reporter must review it.
+      {% else %}Awaiting an independent review by {{ h.area.owner.name }}, a safety supervisor or the eligible reporter.{% endif %}
+    </div>
     {% elif h.status.value == 'closed' and can_reopen %}
     <form class="card" method="post" action="/hazards/{{ h.id }}/reopen">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

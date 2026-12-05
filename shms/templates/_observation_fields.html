@@ -1,3 +1,7 @@
+{% if h.intake_context and h.intake_context.pin_source %}
+{% from '_macros.html' import intake_pin %}
+<p class="small">Illustrative map pin at intake · {{ intake_pin(h.intake_context) }}</p>
+{% endif %}
 <div class="field-grid">
   <div><label for="context-area">Reporting area</label>
     <select id="context-area" name="area_id" required>

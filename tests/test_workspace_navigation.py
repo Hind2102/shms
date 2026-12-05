@@ -51,7 +51,7 @@ def test_detail_return_preserves_filters_and_defaults_to_role_when_opened_direct
         (REPORTER, "reporter", "Employee", ["/work#my-reports"]),
         (OWNER_DIG, "area_owner", "Area owner", ["/queue"]),
         (SUPERVISOR, "supervisor", "Safety supervisor", ["/queue"]),
-        (MANAGER, "manager", "Management", ["/dashboard#management", "/analysis"]),
+        (MANAGER, "manager", "Management", ["/dashboard"]),
     ],
 )
 def test_role_accent_names_the_workspace_and_separates_shared_tools(client, user_id, role, caption, paths):

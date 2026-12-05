@@ -21,6 +21,15 @@
       <p>{{ ownership(h) }}{% if h.action_owner and h.action_owner_id != h.area.owner_id %}<br>Action owner · {{ h.action_owner.name }}{% endif %}</p>
       {% if focus in ('verification','awaiting') %}
         <p><strong>Closure evidence</strong> · {{ h.closure_action or 'No closure note recorded' }}</p>
+        {% if h.closure_evidence_note %}<p>{{ h.closure_evidence_note }}</p>{% endif %}
+        {% if h.closure_photo_path %}<p><a href="/photos/{{ h.closure_photo_path }}">View after-photo</a></p>{% endif %}
+        {% if h.closed_by %}<p>Submitted by {{ h.closed_by.name }}</p>{% endif %}
+        {% if focus == 'awaiting' and user.role == Role.AREA_OWNER %}
+          {% if h.closed_by_id == user.id %}<p>You submitted this repair. Another reviewer must check it.</p>
+          {% elif h.reporter_id == user.id %}<p>You reported this case. An independent safety supervisor can review it.</p>
+          {% elif row and row.actions|rejectattr('completed_at')|list %}<p>Permanent work is still open.</p>
+          {% else %}<p>Another independent reviewer must check this repair.</p>{% endif %}
+        {% endif %}
         <p>Control type · {{ h.control_type|control }} · Residual risk · {{ h.residual_level or 'Not recorded' }} {{ h.residual_score or '' }}</p>
       {% elif row and focus in ('waiting','attention') %}
         {% for c in row.controls %}<p>{{ c.measure }} · {{ c.decision.replace('_',' ') }}<br>Review {{ c.review_at|dt }} UTC · Expires {{ c.expires_at|dt }} UTC</p>{% endfor %}

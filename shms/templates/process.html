@@ -12,12 +12,12 @@
     <thead><tr><th scope="col">Role</th><th scope="col">Main workspace</th><th scope="col">Responsibility</th></tr></thead>
     <tbody>
       <tr><th scope="row">Employee</th><td>My reports</td><td>Confirm the observation and location, assess risk and record immediate controls. Follow the response and check corrective action on your reports.</td></tr>
-      <tr><th scope="row">Area owner</th><td>Area actions</td><td>Prioritise assigned areas, plan a correction with an owner and deadline, and record completion evidence for independent verification.</td></tr>
+      <tr><th scope="row">Area owner</th><td>Area actions</td><td>Plan corrective work and document completion. Open <strong>Closures to verify</strong> to inspect another person's repair in an area you own.</td></tr>
       <tr><th scope="row">Safety supervisor</th><td>Verification queue</td><td>Review urgent and overdue cases across the site. Verify another person’s closure, return it for further action or reopen an ineffective correction.</td></tr>
       <tr><th scope="row">Management</th><td>Management overview</td><td>Review risk concentrations, recurring hazards, backlog and closure performance. Follow the supporting cases to prioritise resources.</td></tr>
     </tbody>
   </table>
-  <p class="small muted">The original reporter or a safety supervisor may verify closure. The person who recorded the closure must have someone else verify it.</p>
+  <p class="small muted">The accountable Area Owner may verify or return a closure when someone else reported the hazard and the owner took no part in the repair. An eligible original reporter or safety supervisor can also review it. All permanent work needs completion evidence before verification.</p>
 </section>
 <section class="flow panel" aria-labelledby="main-path">
   <h2 id="main-path">Main path</h2>
@@ -32,10 +32,10 @@
     <h2 id="who-h">Who acts at each stage</h2>
     <table class="data"><thead><tr><th scope="col">Stage</th><th scope="col">Who acts next</th></tr></thead><tbody>
       <tr><th scope="row">Reported</th><td>The reporter confirms the location, equipment and hazard type, then assesses consequence and likelihood (the AI only suggests).</td></tr>
-      <tr><th scope="row">Confirmed &amp; risk-scored</th><td>Automatic: risk = consequence × likelihood; routed to the Area Owner. High/Extreme or consequence ≥ 4 alert the safety supervisor.</td></tr>
+      <tr><th scope="row">Confirmed &amp; risk-scored</th><td>Risk = consequence × likelihood. High and Extreme cases alert management, safety supervisors and the accountable Area Owner. A consequence of 4 or 5 also alerts supervisors and the owner at lower risk bands.</td></tr>
       <tr><th scope="row">Assigned to Area Owner</th><td>Area Owner plans the action (action owner and deadline), or closes it if already fixed.</td></tr>
       <tr><th scope="row">Action planned</th><td>The action owner carries out the action; the Area Owner records completion evidence, the control used and residual consequence and likelihood. Repeated equipment reports also require source-investigation and correction notes.</td></tr>
-      <tr><th scope="row">Closed, awaiting verification</th><td>The safety supervisor or the reporter verifies – never the person who closed it.</td></tr>
+      <tr><th scope="row">Closed, awaiting verification</th><td>An independent Area Owner, safety supervisor or eligible reporter reviews the evidence and verifies or returns the closure.</td></tr>
       <tr><th scope="row">Verified closed</th><td>No action. A supervisor or the reporter can reopen it.</td></tr>
     </tbody></table>
     <p class="small muted">Assignment is automatic: confirming a report routes it to the owner of its area; there is no separate assign step.</p>

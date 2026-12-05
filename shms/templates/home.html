@@ -55,10 +55,10 @@
     {% else %}<p class="empty">No areas are assigned to you.</p>{% endfor %}
   </div>
   <h2>Your open hazards</h2>
-  <p class="muted">Sorted by target close date. Plan an action, then close it with what was done; a supervisor or the reporter verifies it.</p>
+  <p class="muted">Plan corrective work and document completion. <a href="/queue?focus=verification#focused-heading">Closures to verify ({{ home.to_verify|length }})</a> lists repairs you can check independently.</p>
   {% if home.due_soon %}<div class="panel attention"><h2>Due within 3 days or overdue</h2>{{ hazard_rows(home.due_soon, '', ['due']) }}</div>{% endif %}
   <div class="panel">{{ hazard_rows(home.my_work, 'No hazards are waiting for your action.', ['due']) }}</div>
-  <div class="panel"><h2>Closed by you, waiting for verification</h2>{{ hazard_rows(home.waiting_verification, 'No closures of yours are waiting for verification.', []) }}</div>
+  <div class="panel"><h2>Waiting for work or another verifier</h2>{{ hazard_rows(home.waiting_verification, 'No closures are waiting.', []) }}</div>
 </section>
 
 {% elif home.role == 'supervisor' %}

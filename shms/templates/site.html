@@ -10,7 +10,11 @@
 <form class="filters plan-filters map-filter-bar" method="get" action="/site" aria-label="Heat map filters">
   <div><label for="map-status">Report status</label><select id="map-status" name="status" onchange="this.form.submit()">{% for key,label in statuses.items() %}<option value="{{ key }}" {% if f.status == key %}selected{% endif %}>{{ label.split(' (')[0] }}</option>{% endfor %}</select></div>
   <div><label for="cat">Hazard type</label><select id="cat" name="category" onchange="this.form.submit()"><option value="">All hazard types</option>{% from '_category_options.html' import options %}{{ options(f.category) }}</select></div>
-  <div><label for="w">Reported</label><select id="w" name="window" onchange="this.form.submit()">{% for d in windows %}<option value="{{ d }}" {% if f.window_days == d %}selected{% endif %}>{{ 'Any date' if d == 0 else 'Last ' ~ d ~ ' days' }}</option>{% endfor %}</select></div>
+  {% if f.period %}<div><label for="map-period">Reported</label><select id="map-period" name="window" onchange="this.form.elements.period.disabled=true;this.form.submit()"><option selected value="">Selected dates · {{ f.period.start }} – {{ f.period.end }}</option>{% for d in windows %}<option value="{{ d }}">{{ 'Any date' if d == 0 else 'Last ' ~ d ~ ' days' }}</option>{% endfor %}</select></div>
+    <input type="hidden" name="period" value="custom">
+    {% for key in ('start','end','group','map_mode','map_scope') %}<input type="hidden" name="{{ key }}" value="{{ f.period[key] }}">{% endfor %}
+  {% else %}<div><label for="w">Reported</label><select id="w" name="window" onchange="this.form.submit()">{% for d in windows %}<option value="{{ d }}" {% if f.window_days == d %}selected{% endif %}>{{ 'Any date' if d == 0 else 'Last ' ~ d ~ ' days' }}</option>{% endfor %}</select></div>
+  {% endif %}
   {% include '_analysis_scope_filters.html' %}
   <div><label for="unit">Expand an area</label><select id="unit" name="unit"><option value="">Whole site</option>{% for code,z in heat.zones.items() %}<option value="{{ code }}" {% if detail and detail.area.code == code %}selected{% endif %}>{{ z.name }}</option>{% endfor %}</select></div>
   <noscript><button class="btn secondary" type="submit">Apply filters</button></noscript>
@@ -95,7 +99,7 @@
         {% else %}<td colspan="4" class="muted">No records – not a statement about conditions</td>{% endif %}</tr>
     {% endfor %}</tbody>
   </table></div>
-  <p class="small"><a href="/analysis">Open the full analysis</a> (area × hazard type, trends, overdue, CSV).</p>
+  <p class="small"><a href="/dashboard?{{ f.query() }}#analysis-tables">Open management overview</a> (area × hazard type, trends, overdue, CSV).</p>
 </section>
 </details>
 {% include '_pin_index.html' %}

@@ -20,9 +20,10 @@
 {% set role_name = {'reporter': 'Employee', 'area_owner': 'Area owner', 'supervisor': 'Safety supervisor', 'manager': 'Management'}[role] %}
 {% set identity = "Refinery Operations Director" if role == "manager" and user.username == "yousef" and user.employee_id == "EMP-4001" else role_name %}
 {% set review = get_settings().review_mode %}
+{% set period_query = selected.query() if selected is defined and selected.query is defined and request.query_params else '' %}
 <aside class="workspace-nav" aria-label="Workspace navigation">
   {{ brand() }}
-  {{ navigation(role, role_name, request.url.path) }}
+  {{ navigation(role, role_name, request.url.path, period_query=period_query) }}
   <div class="workspace-person">
     <div class="shell-identity">{{ icon('user') }}<span><small>{{ identity }}</small><strong>{{ user.name }}</strong>{% if user.employee_id %}<small>{{ user.employee_id }} · {{ user.principal_plant }}</small>{% endif %}</span></div>
     {{ account_action(review, csrf_token) }}
@@ -34,7 +35,7 @@
     <summary>{{ icon('menu') }}Menu</summary>
     <div class="mobile-drawer">
       <p class="mobile-identity">{{ icon('user') }}{{ user.name }} · {{ identity }}{% if user.employee_id %}<br>{{ user.employee_id }} · {{ user.principal_plant }}{% endif %}</p>
-      {{ navigation(role, role_name, request.url.path, mobile=true) }}
+      {{ navigation(role, role_name, request.url.path, mobile=true, period_query=period_query) }}
       {{ account_action(review, csrf_token) }}
     </div>
   </details>

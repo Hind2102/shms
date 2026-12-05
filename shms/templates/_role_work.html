@@ -45,7 +45,9 @@
   <p class="muted">Highest risk first. Plan the correction and record the work for independent verification.</p>
   {% if home.due_soon %}<div class="panel attention"><h2>Due within 3 days or overdue</h2>{{ hazard_rows(home.due_soon, '', ['due']) }}</div>{% endif %}
   <div class="panel">{{ hazard_rows(home.my_work, 'No hazards are waiting for your action.', ['due']) }}</div>
-  <div class="panel"><h2>Closed by you, waiting for verification</h2>{{ hazard_rows(home.waiting_verification, 'No closures of yours are waiting for verification.', []) }}</div>
+  <div class="panel"><h2><a href="/queue?focus=verification#focused-heading">Closures to verify ({{ home.to_verify|length }})</a></h2>
+    <p>Inspect another person's repair in your areas. Verify the evidence or return the case with a reason.</p></div>
+  <div class="panel"><h2>Waiting for work or another verifier</h2>{{ hazard_rows(home.waiting_verification, 'No closures are waiting.', []) }}</div>
 </section>
 
 {% elif home.role == 'supervisor' %}

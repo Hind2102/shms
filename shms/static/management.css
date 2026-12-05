@@ -68,3 +68,52 @@
   .period-step { column-gap: .15rem; }
   .period-step a { padding: .3rem .35rem; }
 }
+
+.reporting-calendar {
+  padding: 1rem 1.1rem .65rem;
+  margin: .8rem 0 1.1rem;
+  border: 1px solid #d4dde6;
+  border-radius: .65rem;
+  background: white;
+}
+.calendar-heading, .calendar-links {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  flex-wrap: wrap;
+}
+.calendar-heading h2 { font-size: 1.05rem; margin: 0; }
+.calendar-heading span, .calendar-exports { font-size: .82rem; }
+.calendar-exports { display:flex; gap:.5rem 1rem; flex-wrap:wrap; }
+.calendar-heading span { color: #48596c; }
+.calendar-inputs {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr)) auto;
+  gap: .65rem;
+  align-items: end;
+  margin-top: .6rem;
+}
+.workspace .calendar-inputs label { margin: 0; font-size: .85rem; }
+.calendar-inputs input, .calendar-inputs select { display:block; width:100%; min-width:0; margin: .25rem 0 0; }
+.calendar-inputs .btn { min-height: 42px; }
+.calendar-filters { margin-top: .65rem; }
+.calendar-filters summary { width:fit-content; cursor: pointer; color:#324c68; font-size:.85rem; }
+.calendar-filters .calendar-inputs { grid-template-columns: repeat(4,minmax(0,1fr)) auto; }
+.calendar-links { margin-top: .45rem; align-items:center; }
+.calendar-links .management-periods { justify-content:flex-start; margin:0; }
+.calendar-links .period-presets { background:none; padding:0; }
+.calendar-links .period-presets a, .calendar-links .period-step a { padding:.3rem .4rem; }
+@media (max-width:700px) {
+  .reporting-calendar { padding:.8rem; }
+  .calendar-inputs, .calendar-filters .calendar-inputs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #overview-filters > .calendar-inputs > label:first-child { grid-column:1 / -1; }
+  #overview-filters > .calendar-inputs > button { grid-column:1 / -1; }
+  .calendar-links .period-presets { display:flex; width:auto; }
+}
+.workspace .incident-alerts { padding: .75rem 1rem; }
+.incident-alerts .role-panel-heading { padding: 0 0 .4rem; }
+.incident-alerts ul { margin: .3rem 0 0; padding: 0; list-style: none; }
+.incident-alerts li { margin: 0; padding: .3rem 0; }
+.incident-alerts li a { font-weight: 600; }
+.incident-alerts li span { display: block; color: #48596c; font-size: .85rem; }

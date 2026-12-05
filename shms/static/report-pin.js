@@ -11,6 +11,9 @@
   const status = document.querySelector('#pin-status');
   const clear = document.querySelector('#clear-pin');
   const picker = document.querySelector('#pin-picker');
+  const source = document.getElementById('pin-source');
+  source.name = 'pin_source';
+  const summary = document.getElementById('pin-summary');
 
   const visuals = new Map(JSON.parse(document.getElementById('report-map-assets')?.textContent || '[]').map(a => [a.id, a]));
   let polygon = [];
@@ -32,12 +35,14 @@
     marker.style.display = valid ? '' : 'none';
     if (valid) {
       const a = visuals.get(form.elements.equipment_id?.value);
-      const projected = a && a.x === x.valueAsNumber && a.y === y.valueAsNumber;
+      const projected = source.value === 'equipment' && a && a.x === x.valueAsNumber && a.y === y.valueAsNumber;
       marker.setAttribute('transform', `translate(${projected ? a.display_x : x.valueAsNumber} ${projected ? a.display_y : y.valueAsNumber})`);
     }
     clear.disabled = x.value === '' && y.value === '';
-    status.textContent = valid ? `Pin at X ${x.value}, Y ${y.value}.` :
-      `X ${x.min}–${x.max}, Y ${y.min}–${y.max} inside the outlined zone.`;
+    const label = source.value === 'equipment' ? 'Registered equipment point' : 'Manually placed';
+    summary.textContent = valid ? ` · ${label}` : ' · No pin';
+    status.textContent = valid ? `Pin at X ${x.value}, Y ${y.value}. ${label} on the illustrative map.` :
+      `Choose a point inside the outlined zone (X ${x.min}–${x.max}, Y ${y.min}–${y.max}), or leave the pin blank.`;
   }
   function updateArea() {
     const unit = area.selectedOptions[0]?.dataset;
@@ -55,6 +60,7 @@
     updatePoint();
   }
   function clearPoint() {
+    source.value = 'none';
     x.value = '';
     y.value = '';
     updatePoint();
@@ -62,7 +68,10 @@
   area.addEventListener('change', () => { clearPoint(); updateArea(); });
   clear.addEventListener('click', clearPoint);
   for (const input of [x, y]) {
-    input.addEventListener('input', updatePoint);
+    input.addEventListener('input', () => {
+      source.value = x.value || y.value ? 'manual' : 'none';
+      updatePoint();
+    });
     input.addEventListener('invalid', () => {
       picker.open = true;
       input.closest('details').open = true;
@@ -78,6 +87,7 @@
     }
     x.value = px;
     y.value = py;
+    source.value = 'manual';
     updatePoint();
   });
   map.removeAttribute('hidden');
@@ -105,9 +115,15 @@
         area.dispatchEvent(new Event('change'));
         derivedArea = false;
       }
-      x.value = asset.dataset.x;
-      y.value = asset.dataset.y;
-      areaHint.textContent = `Area from equipment · ${target.textContent.trim()}`;
+      if (visuals.get(asset.value)?.pin_available) {
+        x.value = asset.dataset.x;
+        y.value = asset.dataset.y;
+        source.value = 'equipment';
+      } else {
+        clearPoint();
+      }
+      areaHint.textContent = `Area from equipment · ${target.textContent.trim()}` +
+        (source.value === 'none' ? '. Equipment point is approximate or unavailable. Place a pin if you know the spot.' : '');
       search.value = asset.textContent.trim();
       manual.open = false;
     } else {
@@ -185,11 +201,12 @@
   manual.open = false;
   if (equipment.value) {
     // An HTML validation response can already contain a more precise pin.
-    const previousX = x.value, previousY = y.value;
+    const previousX = x.value, previousY = y.value, previousSource = source.value;
     showSelection();
-    if (previousX !== '' && previousY !== '') {
+    if (previousSource !== 'auto' || previousX !== '' || previousY !== '') {
       x.value = previousX;
       y.value = previousY;
+      source.value = previousSource;
       updatePoint();
     }
   } else if (area.value) {

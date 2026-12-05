@@ -48,7 +48,7 @@ class Status(str, enum.Enum):
     OPEN = "open"  # human-confirmed hazard, assigned to the Area Owner
     PLANNED = "planned"  # corrective action planned with an action owner and a deadline
     PENDING_VERIFICATION = "pending_verification"  # closed by the owner, waiting for an independent check
-    CLOSED = "closed"  # closure verified by a supervisor or the reporter
+    CLOSED = "closed"  # closure independently verified
 
 
 class User(Base):

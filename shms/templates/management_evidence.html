@@ -6,6 +6,7 @@
 <h1>{{ title }}</h1>
 {% if comparison_interval %}<p><strong>Comparison interval</strong> · {{ comparison_interval.start.strftime('%d %b %Y') }} – {{ comparison_interval.end.strftime('%d %b %Y') }}</p>{% endif %}
 <p>{{ selected.start.strftime('%d %b %Y') }} – {{ selected.end.strftime('%d %b %Y') }} · {{ selected.area or 'Whole refinery' }} · {{ taxonomy.name(selected.category) if selected.category else 'All hazard types' }}{% if selected.level %} · {{ selected.level }} initial risk{% endif %}</p>
+{% for message in selected.messages %}<p class="ops-notice">{{ message }}</p>{% endfor %}
 <div class="card">
   <h2>{{ rows|length }} supporting {{ 'report' if rows|length == 1 else 'reports' }}</h2>
   {% if rows %}

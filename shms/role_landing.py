@@ -1,6 +1,6 @@
 """Current role queues and area-scoped map projections for the landing page."""
 
-from . import schematic_map, services
+from . import area_profiles, schematic_map, services, site_layout
 from .models import Area, Role, Status, User
 
 
@@ -15,8 +15,35 @@ def high_outstanding(area: Area) -> int:
     return sum(h.status in services.ACTIVE and h.risk_level in services.HIGH_LEVELS for h in area.hazards)
 
 
-def assigned_codes(user: User) -> set[str]:
-    return {area.code for area in user.areas}
+def assigned_codes(user: User, areas: list[Area]) -> set[str]:
+    """Resolve the current roster, including auxiliary units under the same plant."""
+    areas = [area for area in areas if area.code in site_layout.REPORTING]
+    if user.role == Role.AREA_OWNER:
+        return {area.code for area in areas if area.owner_id == user.id}
+    plant = (user.principal_plant or "").strip().casefold()
+    if user.role != Role.REPORTER or not plant:
+        return set()
+    matching = {
+        area.code for area in areas if area.owner and (area.owner.principal_plant or "").strip().casefold() == plant
+    }
+    return matching or {area.code for area in areas if plant in (area.code.casefold(), area.name.casefold())}
+
+
+def area_briefing(overview: dict, home: dict, scope: set[str] | None, plant: str | None) -> list[dict]:
+    """Keep today's case list and configured entry requirements separate from the period layer."""
+    areas = [area for area in overview["areas"] if scope and area.code in scope]
+    if plant:
+        # Show the plant's namesake process before its auxiliary facilities.
+        name = plant.split("&", 1)[0].strip().casefold()
+        areas.sort(key=lambda area: not area.name.casefold().startswith(name))
+    return [
+        {
+            "area": area,
+            "open": [h for h in home["outstanding"] if h.area_id == area.id],
+            "ppe": area_profiles.entry_ppe(area.code, area.ppe_list),
+        }
+        for area in areas
+    ]
 
 
 def map_payload(overview: dict, scope: set[str] | None) -> dict:
@@ -43,7 +70,7 @@ def queue_dashboard(home: dict, controls: dict, user: User, verifiable: set[int]
         active = home["assigned_work"]
     review = [h for h in all_current if h.id in verifiable]
     groups = [
-        ("verification", "Awaiting verification", review),
+        ("verification", "Closures to verify" if user.role == Role.AREA_OWNER else "Awaiting verification", review),
         ("active", "All hazards awaiting action" if user.role == Role.SUPERVISOR else "My assigned work", active),
         (
             "overdue",
@@ -71,8 +98,8 @@ def queue_dashboard(home: dict, controls: dict, user: User, verifiable: set[int]
         groups.append(
             (
                 "awaiting",
-                "My closures awaiting verification",
-                [h for h in all_current if h.status == Status.PENDING_VERIFICATION and h.closed_by_id == user.id],
+                "Waiting for work or another verifier",
+                home["waiting_verification"],
             )
         )
     if user.role in (Role.AREA_OWNER, Role.SUPERVISOR) or controls["rows"]:

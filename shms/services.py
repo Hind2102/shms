@@ -17,9 +17,10 @@ from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from statistics import median
+from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from . import check_execution, classification_reporting, equipment, risk, taxonomy
 from .detection import DetectorResult
@@ -27,6 +28,10 @@ from .detection.conditions_vlm import ConditionCheck
 from .models import Area, Hazard, HazardEvent, Notification, Role, Status, User, utcnow
 from .photo_metadata import PhotoCapture
 from .site_layout import REPORTING
+
+if TYPE_CHECKING:
+    from .operations import Selection
+
 
 # The safety workflow as a state machine. Every status change goes through _move(), which checks this table and
 # writes an audit event with the from/to status.
@@ -217,12 +222,14 @@ def validate_pin(area: Area, x: int | None, y: int | None) -> None:
         raise WorkflowError(f"Choose a point inside {area.name} or clear the pin.")
 
 
-def report_pin(area: Area, equipment_id: str | None, x: int | None, y: int | None) -> tuple[int | None, int | None]:
+def report_pin(
+    area: Area, equipment_id: str | None, x: int | None, y: int | None, *, use_equipment_point: bool = True
+) -> tuple[int | None, int | None]:
     if equipment_id:
         asset = equipment.all_equipment().get(equipment_id)
         if asset is None or asset.area_code != area.code:
             raise WorkflowError("Choose equipment registered in the selected area")
-        if x is None and y is None:
+        if use_equipment_point and x is None and y is None:
             x, y = asset.x, asset.y
     validate_pin(area, x, y)
     return x, y
@@ -277,6 +284,7 @@ def intake_fingerprint(
     time_unknown: bool = False,
     photo_exception_reason: str = "",
     photo_follow_up: str = "",
+    pin_source: str | None = None,
 ) -> str:
     """Versioned request identity before EXIF removal or case correction. Exclude server-generated values."""
     payload = {
@@ -290,6 +298,8 @@ def intake_fingerprint(
     }
     if time_unknown:
         payload["time_unknown"] = True
+    if pin_source:
+        payload["pin_source"] = pin_source
     if photo_exception_reason or photo_follow_up:
         payload["photo_exception"] = [photo_exception_reason, photo_follow_up]
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -339,8 +349,9 @@ def create_draft(
     intake_context: dict | None = None,
     photo_exception_reason: str | None = None,
     photo_follow_up: str | None = None,
+    use_equipment_point: bool = True,
 ) -> Hazard:
-    x, y = report_pin(area, equipment_id, x, y)
+    x, y = report_pin(area, equipment_id, x, y, use_equipment_point=use_equipment_point)
     lat, lon, accuracy, source = report_location(capture, device)
     h = Hazard(
         area=area,
@@ -572,9 +583,12 @@ def confirm(
     # Assignment is a personal inbox task at every risk level. Combine a photography
     # follow-up with that task so a retry or a second responsibility does not duplicate it.
     assignment = ""
+    reason = risk.alert_reason(r.consequence, r.level)
     owner_has_action_notice = bool(c.follow_up_action.strip())
     if h.status == Status.OPEN and (field_submission or h.intake_context is not None) and not owner_has_action_notice:
         assignment = f"Plan permanent corrective action for case #{h.id} in {h.area.name}."
+    elif h.status == Status.PENDING_VERIFICATION and not reason:
+        assignment = _owner_review_task(db, h)
     if h.photo_exception_reason and h.photo_follow_up:
         follow_up = f"Photography follow-up for case #{h.id}: {h.photo_follow_up}"
         assignment = f"{assignment} {follow_up}".strip()
@@ -588,9 +602,8 @@ def confirm(
 
     if compare_photo:
         capture_confirmation(db, h, actor)
-    reason = risk.alert_reason(r.consequence, r.level)
     if reason:
-        _alert(db, h, actor, now, reason, defer_outbox=defer_outbox)
+        _alert(db, h, actor, now, reason, defer_outbox=defer_outbox or field_submission)
     db.flush()
     return h
 
@@ -598,16 +611,29 @@ def confirm(
 def _alert(db: Session, h: Hazard, actor: User, now: datetime, reason: str, *, defer_outbox: bool) -> None:
     from . import notify
 
-    recipients = list(db.scalars(select(User).where(User.role == Role.SUPERVISOR)))
+    roles = [Role.SUPERVISOR, Role.MANAGER] if h.risk_level in HIGH_LEVELS else [Role.SUPERVISOR]
+    recipients = list(db.scalars(select(User).where(User.role.in_(roles))))
     if h.area.owner not in recipients:
         recipients.append(h.area.owner)
     msg = (
         f"{h.risk_level} risk: {taxonomy.get(h.category_code).name} in {h.area.name} "
-        f"(score {h.risk_score}, status {h.status.value}). Alerted because: {reason}"
+        f"(score {h.risk_score}). Alerted because: {reason}. "
+        f"Area Owner · {h.area.owner.name}. "
+        + (
+            "Review the closure evidence."
+            if h.status == Status.PENDING_VERIFICATION
+            else "Review the corrective action."
+        )
     )
     send_alert = notify.send_on_commit if defer_outbox else notify.send
     send_alert(db, recipients, h, msg, f"Hazard #{h.id}: {msg}. Target close {h.due_at:%Y-%m-%d}.", at=now)
     _event(db, h, actor, "alerted", f"Notified {', '.join(u.name for u in recipients)} – {reason}", at=now)
+
+
+def _owner_review_task(db: Session, h: Hazard) -> str:
+    if h.id in verifiable_case_ids(db, h.area.owner, (h,)):
+        return f"Review closure evidence for case #{h.id} in {h.area.name}."
+    return ""
 
 
 # ---------------------------------------------------------------- stage 2: close and document
@@ -697,6 +723,9 @@ def close(
         f"{h.closure_action}{suffix}. Basis: {h.residual_assessment_note}. Evidence: {photo_path or h.closure_evidence_note}",
         at=now,
     )
+    review_task = _owner_review_task(db, h)
+    if review_task:
+        db.add(Notification(user_id=h.area.owner_id, hazard=h, message=review_task, created_at=now))
     db.flush()
     return h
 
@@ -713,9 +742,16 @@ def _closure_evidence(
     h.closure_evidence_note = evidence_note.strip() or None
 
 
-def can_verify(user: User, h: Hazard) -> bool:
-    """Roles allowed to review a case or reopen it after independent verification."""
+def can_reopen(user: User, h: Hazard) -> bool:
+    """The original reporter or a supervisor may reopen a verified closure."""
     return user.role == Role.SUPERVISOR or user.id == h.reporter_id
+
+
+def can_verify(user: User, h: Hazard) -> bool:
+    """Role and area scope for a pending decision, before checking repair participation."""
+    if user.role == Role.AREA_OWNER:
+        return h.area.owner_id == user.id and user.id != h.reporter_id and h.closed_by_id is not None
+    return can_reopen(user, h)
 
 
 def _independent_case_ids(db: Session, user: User, cases: Iterable[Hazard]) -> set[int]:
@@ -729,6 +765,40 @@ def _independent_case_ids(db: Session, user: User, cases: Iterable[Hazard]) -> s
     }
     if not eligible:
         return set()
+    # A rejected submission stays in the same repair cycle. A different person
+    # resubmitting the evidence cannot make the original closer independent.
+    if user.role == Role.AREA_OWNER:
+        reopened = aliased(HazardEvent)
+        later_reopening = (
+            select(reopened.id)
+            .where(
+                reopened.hazard_id == HazardEvent.hazard_id,
+                reopened.kind == "reopened",
+                reopened.id > HazardEvent.id,
+            )
+            .exists()
+        )
+        prior_repair = (
+            select(HazardEvent.id)
+            .where(
+                HazardEvent.hazard_id == Hazard.id,
+                HazardEvent.kind.in_(("closed", "action_started", "action_completed")),
+                HazardEvent.actor_id == user.id,
+                ~later_reopening,
+            )
+            .exists()
+        )
+        eligible = set(
+            db.scalars(
+                select(Hazard.id)
+                .join(Area)
+                .where(
+                    Hazard.id.in_(eligible),
+                    Area.owner_id == user.id,
+                    ~prior_repair,
+                )
+            )
+        )
     # Every action must be completed before a cycle is verified. Rejection requests another
     # submission in that same cycle. Only a reopening starts a new scope of accountable work.
     later_reopening = (
@@ -742,11 +812,18 @@ def _independent_case_ids(db: Session, user: User, cases: Iterable[Hazard]) -> s
     )
     contributed = select(PermanentAction.hazard_id).where(
         PermanentAction.hazard_id.in_(eligible),
-        PermanentAction.completed_at.is_not(None),
         (PermanentAction.owner_id == user.id) | (PermanentAction.completed_by_id == user.id),
         ~later_reopening,
     )
+    if user.role != Role.AREA_OWNER:
+        contributed = contributed.where(PermanentAction.completed_at.is_not(None))
     return eligible.difference(db.scalars(contributed))
+
+
+def can_reject(db: Session, user: User, h: Hazard) -> bool:
+    if user.role == Role.AREA_OWNER:
+        return h.id in _independent_case_ids(db, user, (h,))
+    return h.status == Status.PENDING_VERIFICATION and can_verify(user, h) and h.closed_by_id != user.id
 
 
 def verifiable_case_ids(db: Session, user: User, cases: Iterable[Hazard]) -> set[int]:
@@ -766,8 +843,8 @@ def verify(db: Session, h: Hazard, actor: User, note: str = "", at: datetime | N
     """PENDING_VERIFICATION -> CLOSED."""
     _require_state(h, {Status.PENDING_VERIFICATION}, "verify")
     if not can_verify(actor, h) or actor.id == h.closed_by_id:
-        raise PermissionDenied("A supervisor or the reporter, not the person who closed it, must verify the closure")
-    if h.risk_basis == "human_assessed" and not note.strip():
+        raise PermissionDenied("An eligible independent Area Owner, safety supervisor or reporter must verify closure.")
+    if (actor.role == Role.AREA_OWNER or h.risk_basis == "human_assessed") and not note.strip():
         raise WorkflowError("Describe what you checked before verifying the closure")
     now = at or utcnow()
     _claim_transition(db, h)
@@ -775,7 +852,7 @@ def verify(db: Session, h: Hazard, actor: User, note: str = "", at: datetime | N
 
     if h.id not in _independent_case_ids(db, actor, (h,)):
         raise PermissionDenied(
-            "Independent verification requires a reviewer who did not own or complete permanent work in this repair cycle."
+            "Independent verification requires a reviewer who did not own, complete or submit the repair in this cycle."
         )
     require_completed_actions(db, h)
     _move(db, h, actor, Status.CLOSED, "verified", note.strip() or "Closure verified", at=now)
@@ -787,7 +864,7 @@ def verify(db: Session, h: Hazard, actor: User, note: str = "", at: datetime | N
 def _notify_returned_case(db: Session, h: Hazard, actor: User, change: str, reason: str, at: datetime) -> None:
     from . import notify
 
-    ids = {h.area.owner_id, h.assignee_id, h.action_owner_id} - {None, actor.id}
+    ids = {h.area.owner_id, h.assignee_id, h.action_owner_id, h.closed_by_id} - {None, actor.id}
     users = list(db.scalars(select(User).where(User.id.in_(ids))))
     notify.send_on_commit(
         db, users, h, f"Case #{h.id} in {h.area.name} {change}: review corrective action", reason, at=at
@@ -797,11 +874,11 @@ def _notify_returned_case(db: Session, h: Hazard, actor: User, change: str, reas
 def reject(db: Session, h: Hazard, actor: User, reason: str, at: datetime | None = None) -> Hazard:
     """PENDING_VERIFICATION -> OPEN: the closure was not good enough. A reason is mandatory."""
     _require_state(h, {Status.PENDING_VERIFICATION}, "reject the closure of")
-    if not can_verify(actor, h) or actor.id == h.closed_by_id:
-        raise PermissionDenied("A supervisor or the reporter, not the person who closed it, must review the closure")
+    _claim_transition(db, h)
+    if not can_reject(db, actor, h):
+        raise PermissionDenied("An eligible independent Area Owner, safety supervisor or reporter must review closure.")
     if not reason.strip():
         raise WorkflowError("Give a reason for rejecting the closure")
-    _claim_transition(db, h)
     now = at or utcnow()
     _move(db, h, actor, Status.OPEN, "rejected", reason.strip(), at=now)
     _notify_returned_case(db, h, actor, "returned after verification review", reason, now)
@@ -813,7 +890,7 @@ def reject(db: Session, h: Hazard, actor: User, reason: str, at: datetime | None
 def reopen(db: Session, h: Hazard, actor: User, reason: str, at: datetime | None = None) -> Hazard:
     """CLOSED -> OPEN, e.g. when the hazard recurs. A reason is mandatory; the earlier closure stays in the audit trail."""
     _require_state(h, {Status.CLOSED}, "reopen")
-    if not can_verify(actor, h):
+    if not can_reopen(actor, h):
         raise PermissionDenied("Only a supervisor or the reporter can reopen a hazard")
     if not reason.strip():
         raise WorkflowError("Give a reason for reopening the hazard")
@@ -944,7 +1021,7 @@ def _pct(values: list[float], q: float) -> float | None:
     return s[lo] + (s[hi] - s[lo]) * (k - lo)
 
 
-def _reviewed_misses(db: Session, since: datetime) -> int:
+def _reviewed_misses(db: Session, since: datetime, until: datetime) -> int:
     """Only approved, assessable positives following a comparable negative from a real check."""
     from .models import PhotoFeedback, PhotoFeedbackDecision
 
@@ -954,6 +1031,7 @@ def _reviewed_misses(db: Session, since: datetime) -> int:
         .join(PhotoFeedbackDecision, PhotoFeedbackDecision.feedback_id == PhotoFeedback.id)
         .where(
             Hazard.created_at >= since,
+            Hazard.created_at < until,
             PhotoFeedback.status == "approved",
             PhotoFeedback.revision == PhotoFeedbackDecision.revision,
             PhotoFeedbackDecision.label == "yes",
@@ -968,14 +1046,44 @@ def _reviewed_misses(db: Session, since: datetime) -> int:
     return misses
 
 
-def ai_monitoring(db: Session, now: datetime | None = None) -> dict:
+def _monitoring_trend(judged: Iterable[Hazard], since: datetime, until: datetime, group: str) -> list[dict]:
+    from .operations import bucket, next_bucket
+
+    if since >= until:
+        return []
+    total, accepted = Counter(), Counter()
+    for hazard in judged:
+        key = bucket(hazard.created_at, group)
+        total[key] += 1
+        accepted[key] += int(hazard.ai_accepted)
+
+    points = []
+    current = bucket(since, group)
+    last = bucket(until - timedelta(microseconds=1), group)
+    while current <= last:
+        count = total[current]
+        points.append(
+            {
+                "label": current.strftime("%d %b" if group in ("day", "week") else "%b %y"),
+                "n": count,
+                "acceptance": accepted[current] / count if count else None,
+            }
+        )
+        current = next_bucket(current, group)
+    return points
+
+
+def ai_monitoring(db: Session, now: datetime | None = None, *, period: Selection | None = None) -> dict:
     """Production signals for the AI: latency, errors, how often reporters accept or correct it, and which
     corrections they make. A falling acceptance rate is an early warning of drift (new cameras, lighting,
     PPE models) and a reason to re-evaluate the model before trusting it further."""
     now = now or utcnow()
     slo = slo_config()
-    since = now - timedelta(days=slo["window_days"])
-    rows = list(db.scalars(select(Hazard).where(Hazard.ai_model.is_not(None), Hazard.created_at >= since)))
+    since = period.lower if period else now - timedelta(days=slo["window_days"])
+    through_now = now + timedelta(microseconds=1)
+    until = min(period.upper, through_now) if period else through_now
+    query = select(Hazard).where(Hazard.ai_model.is_not(None), Hazard.created_at >= since, Hazard.created_at < until)
+    rows = list(db.scalars(query))
     # A shared intake runs the photo model once. Multi-case users may opt into confirming
     # a photo finding, so those positive-only choices cannot estimate photo acceptance.
     explicit_photo_confirmations = sum(h.ai_accepted is True and h.classification is not None for h in rows)
@@ -1008,29 +1116,32 @@ def ai_monitoring(db: Session, now: datetime | None = None) -> dict:
         for k, v in sorted(by_model.items())
     ]
 
-    weeks = []
-    start = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
-    for i in range(7, -1, -1):
-        ws, we = start - timedelta(weeks=i), start - timedelta(weeks=i - 1)
-        wk = [
-            h
-            for h in db.scalars(
-                select(Hazard).where(
-                    Hazard.ai_accepted.is_not(None),
-                    ~Hazard.classification.has(),
-                    Hazard.source_case_id.is_(None),
-                    Hazard.created_at >= ws,
-                    Hazard.created_at < we,
-                )
-            )
-        ]
-        weeks.append(
-            {
-                "label": ws.strftime("%d %b"),
-                "n": len(wk),
-                "acceptance": (sum(h.ai_accepted for h in wk) / len(wk)) if wk else None,
-            }
+    if period:
+        span = (until - since).days
+        group = next(
+            g
+            for limit, g in ((7, "day"), (48, "week"), (186, "month"), (540, "quarter"), (float("inf"), "halfyear"))
+            if span < limit
         )
+        weeks = _monitoring_trend(judged, since, until, group)
+    else:
+        # The existing API also supplies an eight-week trend, independently of its rolling SLO window.
+        from .reporting import offset, site_date
+
+        today = site_date(now)
+        monday = today - timedelta(days=today.weekday(), weeks=7)
+        first = datetime.combine(monday, datetime.min.time()) - offset()
+        recent = db.scalars(
+            select(Hazard).where(
+                Hazard.ai_accepted.is_not(None),
+                ~Hazard.classification.has(),
+                Hazard.source_case_id.is_(None),
+                Hazard.created_at >= first,
+                Hazard.created_at < until,
+            )
+        )
+        group = "week"
+        weeks = _monitoring_trend(recent, first, until, group)
 
     p95 = _pct(latencies, 95)
     err_rate = errors / len(rows) if rows else 0.0
@@ -1056,14 +1167,15 @@ def ai_monitoring(db: Session, now: datetime | None = None) -> dict:
         },
     ]
     return {
-        "window_days": slo["window_days"],
+        "window_days": (period.end - period.start).days + 1 if period else slo["window_days"],
+        "trend_group": group,
         "reports": len(rows),
         "confirmed": len(confirmed),
         "errors": errors,
         "acceptance": acceptance,
         "without_suggestion": without_suggestion,
         "explicit_photo_confirmations": explicit_photo_confirmations,
-        "missed": _reviewed_misses(db, since),
+        "missed": _reviewed_misses(db, since, until),
         "latency": {"p50_ms": _pct(latencies, 50), "p95_ms": p95, "n": len(latencies)},
         "checks": checks,
         "models": models,
@@ -1141,10 +1253,10 @@ def action_cards(
                 "danger",
             ),
             card(
-                sum(h.closed_by_id == user.id for h in pending),
-                "Awaiting verification",
-                "Closed by you; a supervisor or the reporter verifies.",
-                "/queue?focus=awaiting",
+                len(verifiable_case_ids(db, user, pending)),
+                "Closures to verify",
+                "Inspect repairs in your areas.",
+                "/queue?focus=verification",
             ),
         ]
     if user.role == Role.SUPERVISOR:
@@ -1184,7 +1296,7 @@ def role_home(db: Session, user: User, now: datetime | None = None) -> dict:
         "assigned_work": mine_work,
         "actions": action_cards(db, user, now, active=active, owner_work=mine_work),
     }
-    verifiable = verifiable_case_ids(db, user, active) if user.role in (Role.REPORTER, Role.SUPERVISOR) else set()
+    verifiable = verifiable_case_ids(db, user, active) if user.role != Role.MANAGER else set()
     if user.role == Role.REPORTER:
         mine = db.scalars(
             select(Hazard).where(Hazard.reporter_id == user.id).order_by(Hazard.created_at.desc(), Hazard.id.desc())
@@ -1194,9 +1306,14 @@ def role_home(db: Session, user: User, now: datetime | None = None) -> dict:
     elif user.role == Role.AREA_OWNER:
         out["today"] = my_areas_today(db, user, now)
         out["my_work"] = mine_work
+        out["to_verify"] = [h for h in by_risk if h.id in verifiable]
         out["due_soon"] = [h for h in out["my_work"] if h.due_at and h.due_at <= now + timedelta(days=3)]
         out["waiting_verification"] = [
-            h for h in active if h.status == Status.PENDING_VERIFICATION and h.closed_by_id == user.id
+            h
+            for h in by_risk
+            if h.status == Status.PENDING_VERIFICATION
+            and h.id not in verifiable
+            and (h.area.owner_id == user.id or h.closed_by_id == user.id)
         ]
     elif user.role == Role.SUPERVISOR:
         out["shift"] = shift_summary(db, user, now)
@@ -1209,6 +1326,26 @@ def role_home(db: Session, user: User, now: datetime | None = None) -> dict:
             (h for h in active if (h.escalation_level or 0) > 0), key=lambda h: -(h.escalation_level or 0)
         )
     else:  # manager
+        # The confirmation transaction timestamps its alerts with confirmed_at.
+        # Subsequent overdue reminders should never displace a newly reported incident.
+        unread_at_confirmation = (
+            select(Notification.id)
+            .where(
+                Notification.hazard_id == Hazard.id,
+                Notification.created_at == Hazard.confirmed_at,
+                Notification.user_id == user.id,
+                Notification.read.is_(False),
+            )
+            .exists()
+        )
+        out["incident_alerts"] = list(
+            db.scalars(
+                select(Hazard)
+                .where(Hazard.risk_level.in_(HIGH_LEVELS), unread_at_confirmation)
+                .order_by(Hazard.confirmed_at.desc(), Hazard.id.desc())
+                .limit(3)
+            )
+        )
         out["priorities"] = by_risk[:8]
         out["overdue"] = [h for h in by_risk if h.status in AWAITING_ACTION and h.due_at and h.due_at < now]
         out["closure"] = closure_performance(db, now)

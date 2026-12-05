@@ -2,9 +2,10 @@
 {% block title %}Alerts{% endblock %}
 {% block content %}
 <h1>Alerts</h1>
+<p>Opening this inbox marks the displayed alerts as read. Open a case to review its evidence and record a decision.</p>
 <div class="card">
   <table>
-    {% for n in items %}<tr {% if not n.read %}style="font-weight:600"{% endif %}><td>{{ n.created_at | dt }}</td><td><a href="/hazards/{{ n.hazard_id }}">#{{ n.hazard_id }}</a></td><td>{{ n.message }}</td></tr>
+    {% for n in items %}<tr {% if not n.read %}style="font-weight:600"{% endif %}><td>{{ n.created_at | dt }}</td><td><a href="/hazards/{{ n.hazard_id }}">Open case #{{ n.hazard_id }}</a></td><td>{{ n.message }}</td></tr>
     {% else %}<tr><td class="muted">No alerts.</td></tr>{% endfor %}
   </table>
 </div>

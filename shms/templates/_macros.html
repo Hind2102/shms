@@ -57,3 +57,6 @@
 {%- else -%}None
 {%- endif -%}
 {%- endmacro %}
+{% macro intake_pin(context) -%}
+{{ {'equipment':'Registered equipment point','manual':'Manually placed','none':'No pin selected'}.get(context.pin_source, 'Source unknown') }}{% if context.pin_source != 'none' %} · X {{ context.pin[0] }}, Y {{ context.pin[1] }}{% endif %}
+{%- endmacro %}

@@ -17,7 +17,7 @@
   <header class="board-top">
     <h1>{% include '_brand_mark.html' %}Site hazards – control room</h1>
     <p class="board-meta">Updated {{ (now | localtime).strftime('%H:%M') }} local time · refreshes every {{ refresh_s }} s · read-only ·
-      <a href="/board?theme={{ 'light' if dark else 'dark' }}">{{ 'Light' if dark else 'Dark' }} background</a> · <a href="/">Back to SHMS</a>
+      <a href="/board?theme={{ 'light' if dark else 'dark' }}">{{ 'Light' if dark else 'Dark' }} background</a> · <a href="/">Back to SHMS</a> · <a href="/#calendar-heading">Explore a date range</a>
       <button type="button" id="refresh-toggle" class="btn secondary" aria-pressed="false" data-seconds="{{ refresh_s }}">Pause auto-refresh</button></p>
   </header>
   <section class="board-kpis" aria-label="Totals">

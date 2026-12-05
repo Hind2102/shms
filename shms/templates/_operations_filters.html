@@ -1,11 +1,39 @@
-<form id="overview-filters" class="ops-filters" method="get" action="{{ request.url.path }}" aria-label="Map and dashboard filters">
-  <label>Reporting period<select name="period" id="ops-period">{% for key,name in operations.PERIODS.items() %}<option value="{{ key }}" {% if selected.period==key %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-  <label>From<input type="date" id="ops-start" name="start" value="{{ selected.start }}"{% if findings_only %} onchange="this.form.elements.period.value='custom'"{% endif %}></label><label>Through<input type="date" id="ops-end" name="end" value="{{ selected.end }}"{% if findings_only %} onchange="this.form.elements.period.value='custom'"{% endif %}></label>
-  {% if not findings_only %}<label>Group trend by<select name="group">{% for key,name in operations.GROUPS.items() %}<option value="{{ key }}" {% if selected.group==key %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>{% endif %}
-  <label>Area<select name="area" id="ops-area"><option value="">{{ 'All assigned areas' if map_scope is not none else 'Whole refinery' }}</option>{% for a in op.areas if map_scope is none or a.code in map_scope or a.code == selected.area %}<option value="{{ a.code }}" {% if selected.area==a.code %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></label>
-  <label>Hazard type<select name="category"><option value="">All hazard types</option>{% from '_category_options.html' import options %}{{ options(selected.category) }}</select></label>
-  <label>Initial risk<select name="level"><option value="">All risk bands</option>{% for band in operations.LEVELS %}<option value="{{ band }}" {% if selected.level==band %}selected{% endif %}>{{ band }}</option>{% endfor %}</select></label>
-  <input type="hidden" name="map_mode" id="ops-map-mode-value" value="{{ selected.map_mode }}"><button class="btn primary" type="submit">Apply period</button>
-</form>
-{% for message in selected.messages %}<p class="ops-notice" role="status">{{ message }}</p>{% endfor %}
-<div class="ops-period-note"><span>{{ selected.start.strftime('%d %b %Y') }} – {{ selected.end.strftime('%d %b %Y') }} · site-local dates (UTC{{ '%+g' % get_settings().site_utc_offset_h }})</span><a href="/overview.csv?{{ selected.query() }}">Export {{ 'site ' if map_scope is not none else '' }}period data</a></div>
+<section class="reporting-calendar" aria-labelledby="calendar-heading">
+  <div class="calendar-heading">
+    <h2 id="calendar-heading">Reporting period</h2>
+    <span>Both dates included · site time (UTC{{ '%+g' % get_settings().site_utc_offset_h }})</span>
+  </div>
+  {% set today = operations.site_date(op.now) %}
+  {% set earliest = operations.shift_month(today, -36) %}
+  <form id="overview-filters" method="get" action="{{ request.url.path }}" aria-label="Map and dashboard filters">
+    <div class="calendar-inputs">
+      <label>Period<select name="period" id="ops-period">{% for key,name in operations.PERIODS.items() %}<option value="{{ key }}"{% if selected.period == key %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <label>From<input type="date" id="ops-start" name="start" value="{{ selected.start }}" min="{{ earliest }}" max="{{ today }}" required></label>
+      <label>To<input type="date" id="ops-end" name="end" value="{{ selected.end }}" min="{{ earliest }}" required></label>
+      <button class="btn primary" type="submit">Apply dates</button>
+    </div>
+    <noscript><p>Choose Custom dates when entering a From and To date.</p></noscript>
+    <details class="calendar-filters">
+      <summary>Area, hazard type and trend filters{% if selected.area or selected.category or selected.level %} · {{ [selected.area,taxonomy.name(selected.category) if selected.category else '',selected.level]|select|join(' · ') }}{% endif %}</summary>
+      <div class="calendar-inputs">
+        <label>Area<select name="area" id="ops-area"><option value="">Whole refinery</option>{% for a in op.areas %}<option value="{{ a.code }}"{% if selected.area == a.code %} selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></label>
+        <label>Hazard type<select name="category"><option value="">All hazard types</option>{% from '_category_options.html' import options %}{{ options(selected.category) }}</select></label>
+        <label>Initial risk<select name="level"><option value="">All risk bands</option>{% for band in operations.LEVELS %}<option value="{{ band }}"{% if selected.level == band %} selected{% endif %}>{{ band }}</option>{% endfor %}</select></label>
+        <label>Group trend by<select name="group">{% for key,name in operations.GROUPS.items() %}<option value="{{ key }}"{% if selected.group == key %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+        <button class="btn secondary" type="submit">Apply filters</button>
+      </div>
+    </details>
+    <input type="hidden" name="map_mode" id="ops-map-mode-value" value="{{ selected.map_mode }}">
+    <input type="hidden" name="map_scope" value="{{ selected.map_scope }}">
+    {% if dashboard and 'status' in request.query_params %}<input type="hidden" name="status" value="{{ an.filters.status }}">{% endif %}
+    {% if dashboard and 'rank' in request.query_params %}<input type="hidden" name="rank" value="{{ rank }}">{% endif %}
+  </form>
+  {% for message in selected.messages %}<p class="ops-notice" role="status">{{ message }}</p>{% endfor %}
+  <div class="calendar-links">
+    {% include '_management_periods.html' %}
+    <div class="calendar-exports">
+      {% if dashboard %}{% if category_rows %}<a href="#rank-order">Compare hazard types</a>{% endif %}<a href="#table-scope">Tables and CSV</a>{% endif %}
+      <a href="/overview.csv?{{ selected.query(fixed_dates=true) }}">Export period data</a>
+    </div>
+  </div>
+</section>

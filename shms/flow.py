@@ -91,10 +91,9 @@ def next_step(h: Hazard) -> tuple[str, str | None]:
         due = f" by {h.action_due_at:%d %b %Y}" if h.action_due_at else ""
         return f"Action owner carries out the action and closes it{due}.", owner.name if owner else None
     if h.status == Status.PENDING_VERIFICATION:
-        closer = h.closed_by.name if h.closed_by else "the closer"
         return (
-            f"Safety supervisor or the reporter verifies the closure (not {closer}).",
-            "Safety supervisor or reporter",
+            "An independent reviewer inspects the evidence and verifies the closure or returns it for more work.",
+            "Eligible Area Owner, safety supervisor or reporter",
         )
     return "None – closed and verified. A supervisor or the reporter can reopen it.", None
 
