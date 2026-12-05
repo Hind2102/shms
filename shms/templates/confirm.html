@@ -42,6 +42,7 @@
         </div>
         {% if h.photo_path %}<p id="changed-area-review" hidden>The original photo check used {{ h.area.name }}. Choose the hazard you observed in the corrected area.</p>{% endif %}
       </div>
+      {% if h.photo_path %}<p class="small">AI checks specified PPE only. A PPE result cannot establish scene safety. Inspect the whole photo.</p>{% endif %}
       <div class="category-choices">
       {% if top %}<div class="suggestion-controls" id="suggestion-controls" data-code="{{ top.code }}" hidden>
         <button class="btn secondary" id="confirm-suggestion" type="button" aria-pressed="false">Confirm suggestion</button>

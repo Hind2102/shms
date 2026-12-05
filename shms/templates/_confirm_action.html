@@ -8,8 +8,8 @@
 <fieldset id="action-step" class="intake-step">
   <legend class="sr-only">Action and submit</legend>
   <h2 id="action-heading" tabindex="-1">Action and submit <small>Step 3 of 3</small></h2>
-  <fieldset class="action-choice"><legend>What action did you take?</legend>
-    {% for value,id,label in [('corrected','fixed','Corrected on the spot'),('temporary','unfixed','Temporary control in place'),('none','unable','Could not take immediate action')] %}
+  <fieldset class="action-choice"><legend>Has the hazard been corrected?</legend>
+    {% for value,id,label in [('corrected','fixed','Yes, corrected on the spot'),('temporary','unfixed','No, temporary control in place'),('none','unable','No safe immediate action possible')] %}
       <label class="action-option" for="{{ id }}"><input id="{{ id }}" type="radio" name="action_path" value="{{ value }}" required {% if action_path == value %}checked{% endif %}> <span>{{ label }}</span></label>
     {% endfor %}
   </fieldset>

@@ -33,7 +33,7 @@ Table 1. Proposal objectives, implementation and evidence. Timings apply to the 
 | Document closure and routing | Area Owner, controls, action evidence and separate verifier | Exercise closure, rejection, reopening and stale decisions | Case and prior evidence retained | Synthetic cases, physical repair untested |
 | Connect cases and show area history | Candidate and confirmed repeats, investigation, area map | Distinguish duplicates and distinct occurrences | Confirmed repeats linked to case history | Matching needs a human decision |
 
-Software verification covers duplicate submissions, stale decisions, permissions, migrations and audit exports. On a 390-pixel Chromium viewport, the visible risk step fell from 475 words to 116. Three scripted paths used 11, 15 and 18 interactions after revision, against 11, 16 and 18 before. Human task time was unmeasured.
+Software verification covers duplicate submissions, stale decisions, permissions, migrations and audit exports. On a 390-pixel Chromium viewport, the visible risk step fell from 475 words to 132. Three scripted paths used 11, 15 and 18 interactions after revision, against 11, 16 and 18 before. Human task time was unmeasured.
 
 The real timing check uses an Apple M5 Pro with a 15-core CPU and 24 GB unified memory. After one warm-up call, it uploads the same labelled image three times. The table reports maxima. The dashboard and map clocks start immediately before the confirmation request. The dashboard count is checked first and the heat-map pixels are compared afterward. Cold start, human decision time and refinery-network latency remain unmeasured.
 

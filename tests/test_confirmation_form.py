@@ -15,6 +15,7 @@ def test_manual_hazard_and_both_axes_start_unselected_even_with_an_offer(client)
     assert case["ai_top_code"] == "no_hard_hat"
     login(client, REPORTER)
     page = client.get(f"/hazards/{case['id']}/confirm").text
+    assert "Has the hazard been corrected?" in page and "cannot establish scene safety" in page
     assert 'id="confirm-suggestion"' in page
     select = page.split('id="cat"', 1)[1].split("</select>", 1)[0]
     assert not re.search(r'<option value="[^"]+"[^>]* selected', select)
