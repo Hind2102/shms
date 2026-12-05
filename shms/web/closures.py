@@ -1,18 +1,30 @@
-"""Read-only examples from currently verified cases."""
+"""Shared confirmed-case history and independently verified closure examples."""
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy import select
-from sqlalchemy.orm import Session, contains_eager, joinedload
+from sqlalchemy.orm import Session, contains_eager, joinedload, selectinload
 
-from .. import classification_reporting, equipment, operations, policy, recurrence, risk, taxonomy
+from .. import (
+    classification_reporting,
+    equipment,
+    heatmap,
+    operations,
+    policy,
+    recurrence,
+    risk,
+    services,
+    taxonomy,
+)
 from ..db import get_session
-from ..models import Area, Hazard, HazardEvent, Status, User
-from .pages import page_user, render
+from ..models import Area, Hazard, HazardEvent, Status, User, utcnow
+from .pages import _register_query, _search, page_user, render
 
 router = APIRouter(include_in_schema=False)
 PAGE_SIZE = 12
@@ -51,6 +63,84 @@ def _date_filter(value: str) -> date | None:
         raise HTTPException(422, "Choose a valid verification date.") from exc
 
 
+HISTORY_FILTERS = {
+    "": "All cases",
+    "unclosed": "Unclosed",
+    "open": "Open",
+    "planned": "Planned",
+    "pending_verification": "Awaiting verification",
+    "overdue": "Overdue",
+    "verified": "Verified closures",
+    "other_closed": "Other closed cases",
+}
+
+
+@router.get("/history")
+def hazard_history(
+    request: Request,
+    status: str = "",
+    area: str = "",
+    level: str = "",
+    category: str = "",
+    q: str = "",
+    page: int = Query(1, ge=1),
+    user: User = Depends(page_user),
+    db: Session = Depends(get_session),
+) -> HTMLResponse:
+    if status not in HISTORY_FILTERS:
+        raise HTTPException(422, "Unknown hazard history filter.")
+    now = utcnow()
+    query = _register_query("", area, level, category).order_by(Hazard.id.desc())
+    if q.strip():
+        query = query.options(
+            joinedload(Hazard.area),
+            selectinload(Hazard.events).load_only(HazardEvent.note),
+        )
+    cases = _search(list(db.scalars(query)), q, include_history=True)
+    counts = Counter()
+    matches = []
+    for h in cases:
+        state = h.status.value
+        if h.status == Status.CLOSED:
+            state = "verified" if h.independently_verified else "other_closed"
+        groups = ["", state]
+        if h.status in services.ACTIVE:
+            groups.append("unclosed")
+        if heatmap.is_overdue(h, now):
+            groups.append("overdue")
+        counts.update(groups)
+        if status in groups:
+            matches.append(h)
+    per_page = 20
+    pages = max(1, (len(matches) + per_page - 1) // per_page)
+    page = min(page, pages)
+    filters = dict(q=q, area=area, level=level, category=category)
+    applied = {k: v for k, v in filters.items() if v}
+    options = {k: label for k, label in HISTORY_FILTERS.items() if k != "other_closed" or counts[k] or k == status}
+    status_urls = {}
+    for key in options:
+        params = applied | ({"status": key} if key else {})
+        status_urls[key] = "/history?" + urlencode(params) if params else "/history"
+    return render(
+        request,
+        "history.html",
+        user,
+        db,
+        run_escalation=False,
+        now=now,
+        hazards=matches[(page - 1) * per_page : page * per_page],
+        counts=counts,
+        total=len(matches),
+        page=page,
+        pages=pages,
+        areas=db.scalars(select(Area).order_by(Area.name)),
+        f=filters | {"status": status},
+        options=options,
+        filtered=bool(applied or status),
+        status_urls=status_urls,
+    )
+
+
 @router.get("/closures")
 def closure_library(
     request: Request,
@@ -87,11 +177,7 @@ def closure_library(
         select(Hazard, verification_note)
         .join(Hazard.area)
         .options(contains_eager(Hazard.area), joinedload(Hazard.closed_by), joinedload(Hazard.verified_by))
-        .where(
-            Hazard.status == Status.CLOSED,
-            Hazard.verified_at.is_not(None),
-            Hazard.verified_by_id != Hazard.closed_by_id,
-        )
+        .where(Hazard.independently_verified)
         .order_by(Hazard.verified_at.desc(), Hazard.id.desc())
     )
     for column, value in (

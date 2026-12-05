@@ -363,3 +363,62 @@ def test_text_choices_do_not_count_as_photo_runs_or_corrected_photo_predictions(
     assert after["acceptance"] == before["acceptance"]
     assert after["corrections"] == before["corrections"]
     assert after["explicit_photo_confirmations"] == before["explicit_photo_confirmations"] + 1
+
+
+def test_each_original_positive_ppe_finding_can_be_reviewed_without_reclassifying_the_top(client, db, monkeypatch):
+    from shms import services
+    from shms.detection import DetectorResult, Suggestion
+    from shms.models import PhotoFeedback
+    from shms.web import pages
+
+    result = DetectorResult(
+        "yolo:fixture",
+        [Suggestion("no_hard_hat", 0.9), Suggestion("no_gloves", 0.8)],
+        5,
+        visible_parts={"no_hard_hat": [], "no_gloves": []},
+    )
+    monkeypatch.setattr(pages, "run_detector", lambda _path: result)
+    before = services.ai_monitoring(db)
+    path = draft(client, db)
+    root = db.get(Hazard, int(path.split("/")[2]))
+    original = root.initial_suggestion
+    evidence = root.feedback_execution
+    assert original == {"area": "DIG", "code": "no_hard_hat"}
+    assert [item["original_code"] for item in client.get(path).json()["ppe_findings"]] == ["no_hard_hat", "no_gloves"]
+    draft_html = client.get(f"/hazards/{root.id}/confirm").text
+    assert 'data-confirm-photo="no_gloves"' in draft_html and 'data-correct-photo="no_gloves"' in draft_html
+
+    glove = {**observation("ppe", "Bare hand", 3, "gloves"), "group": "act", "photo_confirmation": "no_gloves"}
+    hat = {**observation("ppe", "Unprotected head", 2, "hard_hat"), "group": "act", "photo_confirmation": "no_hard_hat"}
+    # One original finding can bind to only one distinct case in this submission.
+    repeated = submission(root.workflow_revision, glove, {**glove, "title": "Same finding again"})
+    assert client.post(path + "/confirm", data=repeated, headers=JSON).status_code == 422
+    # Even a matching code cannot carry original-area evidence to another reporting area.
+    elsewhere = db.scalar(select(Area).where(Area.code != "DIG"))
+    wrong_area = {**submission(root.workflow_revision, glove), "area_id": elsewhere.id}
+    assert client.post(path + "/confirm", data=wrong_area, headers=JSON).status_code == 422
+    fields = submission(root.workflow_revision, glove, hat)
+    res = client.post(path + "/confirm", data=fields, headers=JSON)
+    assert res.status_code == 200, res.text
+    db.expire_all()
+    sibling = db.get(Hazard, res.json()["case_ids"][1])
+    assert root.category_code == "no_gloves" and root.ai_accepted is None
+    assert sibling.category_code == "no_hard_hat" and sibling.ai_accepted is True
+    for case in [root, sibling]:
+        assert (case.initial_suggestion, case.feedback_execution) == (original, evidence)
+        assert sum(event.kind == "photo_check_confirmed" for event in case.events) == 1
+        assert db.scalar(select(PhotoFeedback.category).where(PhotoFeedback.hazard_id == case.id)) == case.category_code
+        submitted = client.get(f"/hazards/{case.id}/confirm")
+        assert submitted.url.path == f"/hazards/{case.id}"
+        assert "Photo finding confirmed by reporter" in submitted.text
+        assert "Original PPE check · unverified" not in submitted.text and "data-confirm-photo" not in submitted.text
+    assert client.post(path + "/confirm", data=fields, headers=JSON).json() == res.json()
+    after = services.ai_monitoring(db)
+    assert after["reports"] == before["reports"] + 1
+    assert after["explicit_photo_confirmations"] == before["explicit_photo_confirmations"] + 2
+    assert (after["acceptance"], after["corrections"]) == (before["acceptance"], before["corrections"])
+    assert client.get(path).json()["ppe_findings"] == []
+    # A classified historical record with only its original top-choice agreement still counts.
+    db.delete(next(event for event in sibling.events if event.kind == "photo_check_confirmed"))
+    db.flush()
+    assert services.ai_monitoring(db)["explicit_photo_confirmations"] == after["explicit_photo_confirmations"]

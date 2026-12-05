@@ -1086,7 +1086,13 @@ def ai_monitoring(db: Session, now: datetime | None = None, *, period: Selection
     rows = list(db.scalars(query))
     # A shared intake runs the photo model once. Multi-case users may opt into confirming
     # a photo finding, so those positive-only choices cannot estimate photo acceptance.
-    explicit_photo_confirmations = sum(h.ai_accepted is True and h.classification is not None for h in rows)
+    explicit_photo_confirmations = db.scalar(
+        query.with_only_columns(func.count(Hazard.id)).where(
+            Hazard.classification.has(),
+            # Historical top-choice agreements and explicit findings of any rank each count once per case.
+            Hazard.ai_accepted.is_(True) | Hazard.events.any(HazardEvent.kind == "photo_check_confirmed"),
+        )
+    )
     rows = [h for h in rows if h.source_case_id is None]
     confirmed = [h for h in rows if h.status != Status.DRAFT]
     latencies = [h.ai_latency_ms for h in rows if h.ai_latency_ms is not None and not h.ai_error]

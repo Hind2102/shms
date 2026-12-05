@@ -7,8 +7,7 @@
 {% block content %}
 {% set s = submitted|default({}) %}
 {% set req = suggestions|selectattr('required')|list %}
-{% set matches = req|selectattr('code','equalto',h.ai_top_code)|list %}
-{% set top = matches[0] if matches and photo_review.state in ['suggestion','mock'] else none %}
+{% set short_names = {'no_gloves':'Missing gloves','no_hard_hat':'Missing hard hat','no_eye_protection':'Missing eye protection'} %}
 {% set action_path = s.get('action_path', 'corrected' if s.get('fixed_on_spot') == 'true' else ('temporary' if s.get('immediate_action') else ('none' if s.get('no_safe_action_reason') else ''))) %}
 {% set asset = equipment.all_equipment().get(h.equipment_id) %}
 <div class="card intake-card">
@@ -26,12 +25,19 @@
         <span id="time-summary">{{ h.observed_at or 'Observation time unknown' }}</span>
       </div>
       <details id="correct-context"><summary>Correct location or observation time</summary>{% include '_observation_fields.html' %}</details>
+      {% if photo_offers %}<div class="ppe-review-layout">{{ photo(h.photo_path, ppe_regions) }}{% endif %}
       <div class="photo-decision">
         <div id="photo-finding">
-          {% if top %}<p class="small muted">{{ 'Demo AI suggestion · simulated' if photo_review.state == 'mock' else 'AI suggestion · unverified' }}</p>
-            <strong>{{ top.code|cat }}</strong>
+          {% if photo_offers %}<p class="small muted">{{ 'Simulated AI suggestions' if photo_review.state == 'mock' else 'AI suggestions from the photo' }}</p>
+            {% for code in photo_offers %}<div class="photo-offer" role="group" aria-label="{{ short_names[code] }}" data-photo-code="{{ code }}">
+              <strong>{{ code|cat }}</strong>
+              <div class="suggestion-controls" hidden>
+                <button class="btn secondary" {% if loop.first %}id="confirm-suggestion"{% endif %} data-confirm-photo="{{ code }}" type="button" aria-pressed="false">Confirm suggestion · {{ short_names[code] }}</button>
+                <button class="btn secondary" data-correct-photo="{{ code }}" type="button">Record a correction</button>
+              </div>
+              {% if taxonomy.release_note(code) %}<small>{{ taxonomy.release_note(code) }}</small>{% endif %}
+            </div>{% endfor %}
             {% if not ppe_regions %}<small>No marked region was recorded for this photo.</small>{% endif %}
-            {% if taxonomy.release_note(top.code) %}<small>{{ taxonomy.release_note(top.code) }}</small>{% endif %}
           {% elif photo_review.state == 'mock' %}<strong>Demo check · classify manually</strong><p>The simulated result reads “The AI found none of the checked items missing.” This is not a confirmation that the scene is in order. This demo did not analyse the photo.</p>
           {% elif photo_review.state == 'failed' %}<strong>The AI could not analyse this photo.</strong><p>Choose the hazard you observed.</p>
           {% elif photo_review.state == 'no_photo' %}<strong>Photography exception</strong><p>{{ h.photo_exception_reason or 'No photo attached.' }}{% if h.photo_follow_up %} Follow-up: {{ h.photo_follow_up }}{% endif %}</p>
@@ -43,20 +49,19 @@
         </div>
         {% if h.photo_path %}<p id="changed-area-review" hidden>The original photo check used {{ h.area.name }}. Choose the hazard you observed in the corrected area.</p>{% endif %}
       </div>
-      {% if h.photo_path %}{{ photo(h.photo_path, ppe_regions) }}{% endif %}
+      {% if photo_offers %}</div>{% elif h.photo_path %}{{ photo(h.photo_path, ppe_regions) }}{% endif %}
       {% if h.photo_path %}<p class="small">AI checks specified PPE only. A PPE result cannot establish scene safety. Inspect the whole photo.</p>{% endif %}
-      <label for="assessment-note">What did you observe, and why could it cause harm?</label>
+      <div id="observation-description"><label for="assessment-note">What did you observe, and why could it cause harm?</label>
       <p class="small muted" id="basis-help">Include the likely harm, exposure and controls behind your assessment.</p>
       <textarea id="assessment-note" name="assessment_note" required maxlength="4000" rows="3" aria-describedby="basis-help">{{ s.get('assessment_note','') }}</textarea>
       {% if s.get('description') and s.description != s.get('assessment_note') %}<details><summary>Previously entered observation</summary><p>{{ s.description }}</p><input type="hidden" name="description" value="{{ s.description }}"></details>{% endif %}
+      </div>
+      {% if photo_offers %}<details id="optional-observations" open hidden><summary>Review observations or add another hazard</summary>{% endif %}
       {% include '_observation_review.html' %}
+      {% if photo_offers %}</details>{% endif %}
       <div class="category-choices">
-      {% if top %}<div class="suggestion-controls" id="suggestion-controls" data-code="{{ top.code }}" hidden>
-        <button class="btn secondary" id="confirm-suggestion" type="button" aria-pressed="false">Confirm suggestion</button>
-        <button class="btn secondary" id="correct-photo-suggestion" type="button" hidden>Record a correction</button>
-      </div>{% endif %}
       <div id="manual-hazard">
-        <label id="category-label" for="cat">{{ "Change hazard" if top else "Hazard type" }}</label>
+        <label id="category-label" for="cat">{{ "Change hazard" if photo_offers else "Hazard type" }}</label>
         <select id="cat" name="category_code" required>
           <option value="" disabled {% if not s.get('category_code') %}selected{% endif %}>Choose the observed hazard</option>
           {% for group,cats in taxonomy.grouped().items() %}<optgroup label="{{ group }}">{% for c in cats %}

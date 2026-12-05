@@ -101,6 +101,32 @@ def _check_recovery(browser: Browser, base: str, db_path: Path) -> None:
         page.close()
 
 
+def _check_glove_confirmation(browser: Browser, base: str) -> None:
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    try:
+        url = _open_draft(page, base, "fixture_no_gloves.jpg")
+        accept = page.locator('[data-confirm-photo="no_gloves"]')
+        accept.click()
+        expect(accept).to_have_text("Confirmed · Missing gloves")
+        expect(page.locator('input[name="consequence"]').first).to_be_focused()
+        expect(page.locator('input[name="consequence"]:checked')).to_have_count(0)
+        expect(page.locator("#likelihood")).to_have_value("")
+        page.locator('input[name="consequence"][value="3"]').check()
+        page.locator("#likelihood").select_option("2")
+        page.locator("#assessment-note").fill("Handling material with bare hands could cause a cut.")
+        page.locator("#continue-action").click()
+        expect(page.locator("#action-heading")).to_be_focused()
+        page.locator("#unable").check()
+        page.locator("#no-safe-action").fill("Only the task lead can stop work here.")
+        page.get_by_role("button", name="Submit report", exact=True).click()
+        page.wait_for_url(re.compile(r"/hazards/\d+\?created=1$"))
+        page.goto(url)
+        expect(page.get_by_text("Photo finding confirmed by reporter", exact=True)).to_be_visible()
+        expect(page.locator("[data-confirm-photo]")).to_have_count(0)
+    finally:
+        page.close()
+
+
 def _check_native(browser: Browser, base: str) -> None:
     context = browser.new_context(java_script_enabled=False)
     try:
@@ -165,5 +191,6 @@ def _check_photo_fit(browser: Browser, base: str) -> None:
 
 def verify_confirmation(browser: Browser, base: str, db_path: Path) -> None:
     _check_recovery(browser, base, db_path)
+    _check_glove_confirmation(browser, base)
     _check_native(browser, base)
     _check_photo_fit(browser, base)

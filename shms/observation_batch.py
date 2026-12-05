@@ -12,8 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import check_execution, photo_feedback, report_context, services
 from . import observation_taxonomy as taxonomy
-from . import report_context, services
 from .models import Hazard, Status, User, utcnow
 from .observation_models import CaseClassification, DescriptionRun, ObservationSubmission
 
@@ -246,17 +246,12 @@ def confirm_batch(
     report_context.update_draft(db, draft, actor, **context)
     photo_choices = [item for item in batch.observations if item.photo_confirmation]
     offer = draft.initial_suggestion or {}
+    available = set(check_execution.offered_ppe(draft))
     for item in photo_choices:
         code = taxonomy.storage_code(item.group, item.category, item.subtype)
-        if (
-            len(photo_choices) != 1
-            or not draft.photo_path
-            or draft.ai_top_code != code
-            or item.photo_confirmation != code
-            or offer.get("code") != code
-            or offer.get("area") != draft.area.code
-        ):
+        if item.photo_confirmation != code or code not in available:
             raise services.WorkflowError("The original photo suggestion does not match this choice or current area.")
+        available.remove(code)
     receipt = ObservationSubmission(
         draft_id=draft.id,
         actor_id=actor.id,
@@ -297,9 +292,12 @@ def confirm_batch(
             actor,
             item.fields.confirmation(code, batch.description, photos.get(item.evidence_field)),
             field_submission=True,
-            compare_photo=bool(item.photo_confirmation),
+            compare_photo=bool(item.photo_confirmation and item.photo_confirmation == offer.get("code")),
             defer_outbox=True,
         )
+        if item.photo_confirmation and item.photo_confirmation != offer.get("code"):
+            # A second-ranked finding has its own label and leaves top-suggestion acceptance unknown.
+            photo_feedback.capture_confirmation(db, case, actor)
         case.classification = CaseClassification(
             submission_id=draft.id,
             taxonomy_version=taxonomy.VERSION,

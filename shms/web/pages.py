@@ -114,10 +114,20 @@ def page_user(user: User | None = Depends(current_user_optional)) -> User:
     return user
 
 
-def render(request: Request, name: str, user: User | None, db: Session, status_code: int = 200, **ctx) -> HTMLResponse:
+def render(
+    request: Request,
+    name: str,
+    user: User | None,
+    db: Session,
+    status_code: int = 200,
+    *,
+    run_escalation: bool = True,
+    **ctx,
+) -> HTMLResponse:
     unread = 0
     if user is not None:
-        _escalate_on_page_load(db)
+        if run_escalation:
+            _escalate_on_page_load(db)
         unread = db.query(Notification).filter_by(user_id=user.id, read=False).count()
     token = request.cookies.get(auth.CSRF_COOKIE)
     if not auth.csrf_valid(token, token):
@@ -1011,6 +1021,7 @@ def _confirm_page(request: Request, user: User, db: Session, h: Hazard, **contex
         suggestions=services.stored_suggestions(h),
         ppe_regions=check_execution.ppe_regions(h),
         photo_review=_photo_review(h),
+        photo_offers=check_execution.offered_ppe(h),
         consequences=risk.consequence_levels(),
         areas=list(db.scalars(select(Area).order_by(Area.name))),
         related=equipment.other_equipment_events(db, h),
@@ -1175,7 +1186,7 @@ async def confirm_submit(
 # ------------------------------------------------------------------ stage 2: close and document
 
 
-def _register_query(status: str, area: str, level: str, category: str, q: str):
+def _register_query(status: str, area: str, level: str, category: str):
     stmt = select(Hazard).where(Hazard.status != Status.DRAFT).order_by(Hazard.created_at.desc())
     if status == "unclosed":
         stmt = (
@@ -1198,7 +1209,7 @@ def _register_query(status: str, area: str, level: str, category: str, q: str):
     return stmt
 
 
-def _search(hazards: list[Hazard], q: str) -> list[Hazard]:
+def _search(hazards: list[Hazard], q: str, *, include_history: bool = False) -> list[Hazard]:
     """Free-text search over id, hazard type, area, description, planned and closure action."""
     words = q.lower().split()
     if not words:
@@ -1206,20 +1217,34 @@ def _search(hazards: list[Hazard], q: str) -> list[Hazard]:
 
     def text(h: Hazard) -> str:
         cat = classification_reporting.case_label(h) if h.category_code else ""
-        return " ".join(
-            [
-                f"#{h.id}",
-                str(h.id),
-                cat,
-                h.area.name,
-                h.area.code,
-                h.description or "",
-                h.planned_action or "",
-                h.closure_action or "",
-            ]
-        ).lower()
+        fields = [
+            f"#{h.id}",
+            cat,
+            h.area.name,
+            h.area.code,
+            h.description,
+            h.planned_action,
+            h.closure_action,
+        ]
+        if include_history:
+            fields.extend(
+                (
+                    h.equipment_id,
+                    h.immediate_action,
+                    h.no_safe_action_reason,
+                    h.source_action,
+                    h.closure_evidence_note,
+                )
+            )
+            fields.extend(event.note for event in h.events)
+        return " ".join(value for value in fields if value).lower()
 
-    return [h for h in hazards if all(w in text(h) for w in words)]
+    matches = []
+    for h in hazards:
+        searchable = text(h)
+        if all(word in searchable for word in words):
+            matches.append(h)
+    return matches
 
 
 @router.get("/hazards")
@@ -1234,7 +1259,7 @@ def hazard_list(
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
 ):
-    hazards = _search(list(db.scalars(_register_query(status, area, level, category, q))), q)
+    hazards = _search(list(db.scalars(_register_query(status, area, level, category))), q)
     counts = {s.value: 0 for s in Status if s != Status.DRAFT}
     for st, n in db.execute(
         select(Hazard.status, func.count()).where(Hazard.status != Status.DRAFT).group_by(Hazard.status)
@@ -1277,7 +1302,7 @@ def hazard_csv(
     db: Session = Depends(get_session),
 ):
     """The hazard register with the same filters as the page (all matching rows, no 300-row limit)."""
-    hazards = _search(list(db.scalars(_register_query(status, area, level, category, q))), q)
+    hazards = _search(list(db.scalars(_register_query(status, area, level, category))), q)
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(

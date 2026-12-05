@@ -1,5 +1,49 @@
 # SHMS – Site Hazard Management System
 
+## Submission and quick start
+
+**Hind Alhmoudi, sole team member.** Hind defined the refinery requirements, made design and release decisions, reviewed the implementation and took part in the photo study. AI coding assistants supported implementation, testing and documentation.
+
+[Download the final report (PDF)](https://github.com/Hind2102/shms/releases/download/submission-0988d5d/SHMS_Final_Report.pdf) · [Submitted source `0988d5d32f86c7a27b0a263ceba5a2acd9deff4b`](https://github.com/Hind2102/shms/tree/0988d5d32f86c7a27b0a263ceba5a2acd9deff4b) · [Release and source ZIP](https://github.com/Hind2102/shms/releases/tag/submission-0988d5d). The release attachments and Section 4 of the PDF identify the tested source. The later README packaging change gives graders these links.
+
+**Install and run.** Tested on macOS 26.6.2, Apple M5 Pro, 24 GB RAM, Python 3.12.14. A CPU is enough for reporting and YOLO. Allow about 2 GB for the Python and vision dependencies. Use Node.js 22 for the frontend tests. In a macOS or Linux terminal:
+
+```sh
+git clone https://github.com/Hind2102/shms.git
+cd shms
+git switch --detach 0988d5d32f86c7a27b0a263ceba5a2acd9deff4b
+python3.12 -m venv .venv
+source .venv/bin/activate
+# On macOS arm64 with Python 3.12, install the recorded package versions:
+python -m pip install -c constraints-macos-py312.txt -e ".[dev,yolo]" matplotlib
+# On Linux use: python -m pip install -e ".[dev,yolo]" matplotlib
+python scripts/download_models.py --all
+python scripts/start_review.py --detector yolo
+```
+
+After starting the server, open **http://127.0.0.1:8766/welcome** on that computer. First launch initializes the SQLite schema and seeds the role accounts, equipment and synthetic history in `review-instance/`. No private site photograph, database, configuration file or paid service is required. To upgrade an existing walkthrough, first stop it and back up its database and uploads, then run `SHMS_DATABASE_URL=sqlite:///review-instance/shms_review.db alembic upgrade head`. [Configuration template](.env.example) · [Architecture](docs/architecture.md)
+
+**Follow one case.** Choose a role and person, then enter the displayed local-demo password **123**. In **Employee**, report a hazard using a [sample photo](data/samples/). Check the equipment and capture details. Confirm or correct an eligible PPE finding, or enter the hazard manually. Choose consequence and likelihood and record the immediate action. For an unresolved case, note its case number and assigned Area Owner. Switch to that **Area Owner** to assign the repair and supply completion evidence. As an eligible **Safety Supervisor**, open **Verification queue**, inspect the evidence and verify or return the repair. In **Manager**, use **Management overview** to inspect reports by period. All four roles can read **Hazard history**. The walkthrough password applies only to the loopback demonstration.
+
+**AI and manual operation.** YOLOv9e checks for visibly missing hard hats, eye protection and gloves. Its SHA-256 and the fallback YOLOv8s checksum are pinned in the [release-v1 downloader](scripts/download_models.py). The [reporting taxonomy](docs/taxonomy.md) provides 9 Unsafe Act and 13 Unsafe Condition categories. The optional text-only classifier can suggest several observations from one description. Install [Ollama](https://ollama.com/download), start its local service and run `ollama pull qwen2.5vl:7b`. The [text model instructions](docs/description_classification.md) give the evaluated digest, resource requirements and optional server-side credential settings. No paid API or token is needed for local use. The experimental floor-liquid/obstruction photo check is off by default. The vest check is excluded.
+
+For a **manual-only walkthrough**, install `python -m pip install -e ".[dev]" matplotlib` in the activated environment, skip the weight download, then run `SHMS_DESCRIPTION_MODEL=off python scripts/start_review.py --detector yolo`. Without weights, the photo analysis shows that it is unavailable and manual entry continues. For explicitly artificial suggestions use `--detector mock` instead.
+
+**Verify from the project root.** In a second terminal, activate the same environment. The workflow checks create temporary databases. The two evaluation commands below use saved predictions or metrics.
+
+```sh
+python -m pytest
+ruff check . && ruff format --check .
+for h in operations workspace_live map_workspace blind_review description_observations; do node "tests/frontend/$h.cjs"; done
+python scripts/verify_submission.py workflow
+python scripts/verify_submission.py fallback
+python scripts/verify_submission.py real   # needs the downloaded YOLOv9e weights
+python -m evaluation.release_gate --run yolo_sh17_yolo9e --dry-run
+python -m evaluation.description_benchmark --rescore evaluation/results/description_cases_v2_ollama.json
+```
+
+The workflow smoke uses mock predictions. The real check uploads a bundled photo to the running YOLO backend. For a new benchmark, follow the [dataset access and evaluation commands](#evaluation). The [SH17 dataset, version 1](https://www.kaggle.com/datasets/mugheesahmad/sh17-dataset-for-ppe-detection/versions/1) and [committed test manifest](evaluation/data/sh17_test_manifest.csv) identify the reference data. See [data and model licences](#licences-of-data-and-models) before downloading or reusing external material. [Photo-review results](evaluation/results/assisted_review_20261204/summary.md) document human confirmation with shared prefills. These results do not measure field reporter acceptance.
+
 AI-assisted web platform for reporting unsafe physical conditions and missing PPE from a photo, scoring it on a 5 × 5 consequence ×
 likelihood risk matrix, routing it to the accountable Area Owner, documenting **how** each case was closed, and
 showing site-wide risk on a live dashboard and heat map of a (synthesized) alumina refinery.
@@ -36,13 +80,17 @@ Home shows the refinery's confirmed, unclosed hazards beside the interactive equ
 | Safety Supervisor | Each card in **Verification queue** opens cases that need that specific decision. Sara can open the case and its evidence. |
 | Manager | Yusuf, the Refinery Operations Director, can follow separate lines for reports received and closures verified, inspect their date-by-date counts, and identify the highest assessed risks and repeated locations. Use **From** and **To** to choose an inclusive site-local period and follow the underlying cases in **Management overview**. |
 
+In **Report a hazard → Hazard and risk**, each eligible photo finding has its own **Confirm suggestion** and **Record a correction** buttons. Confirm the observed finding, choose its consequence and likelihood, record why it could cause harm, then **Continue to action**. For a description-based report, review the suggested observations or add one manually. The submitted case shows the recorded decision separately from the original model evidence.
+
+All four roles can open **Site tools → Hazard history** (`/history`) to search confirmed cases by equipment, recorded action or audit note. Filter for open, planned, awaiting verification, overdue or currently verified cases, then choose **View action history**. Overdue here means an open or planned case is past its case target. The **Closure library** gives the detailed evidence for current verified closures.
+
 The sidebar and phone menu use blue for Employee, teal for Area Owner, amber for Safety Supervisor and violet for Manager. Home, Site map, management analysis, the control-room board and the report pin picker share the illustrated refinery. All 130 equipment records are selectable. Selecting an area or zooming to 1.35× hides the area signs; **Fit** restores the overview. The walkthrough includes synthetic equipment history and six employee profiles. Photo capture time and GPS remain separate from device location at upload.
 
 The live Home refreshes once a minute while visible and idle. Exploring the map or opening a control pauses refresh so you keep your place. Custom dates stay fixed.
 
 The entrance can show a local site photograph. Place a JPEG at `instance/refinery-aerial.jpg` or set `SHMS_SITE_PHOTO` to its path before startup. The image is visible before sign-in. The source archive includes an offline site illustration as the default when the photograph is absent.
 
-See [implementation, launch and verification limits](docs/EQUIPMENT_FIRST_REVIEW.md) and [independent PDF review instructions](docs/independent_review.md). Three completed assisted returns are reported below. The separate independent protocol has no qualifying returns. The main report is packaged separately with the source commit and verification record. Older revision descriptions below are historical where they conflict with this section.
+See [implementation, launch and verification limits](docs/EQUIPMENT_FIRST_REVIEW.md) and [independent PDF review instructions](docs/independent_review.md). Three completed assisted returns are reported below. The separate independent protocol has no qualifying returns. The final report and exact source archive are available in the [submission release](https://github.com/Hind2102/shms/releases/tag/submission-0988d5d). Older revision descriptions below are historical where they conflict with this section.
 
 See the [field changes and release verification procedure](docs/reporting-verification.md).
 
@@ -123,7 +171,7 @@ uv run --no-project --with playwright==1.55.0 python scripts/verify_photo_feedba
 uv run --no-project --with playwright==1.55.0 python tests/frontend/mobile_map_touch.py --app-python "$VIRTUAL_ENV/bin/python"
 ```
 
-To rebuild the submission PDF, install `reportlab` in a reporting environment with Times New Roman available. Supply the full frozen revision, the passing count from that archive’s pytest run and timings printed by `python scripts/verify_submission.py workflow` and `python scripts/verify_submission.py real` (maximum of three warm upload-to-suggestion, confirmation-to-dashboard and confirmation-to-map intervals). On systems without the macOS font paths, pass `--regular-font` and `--bold-font` with the appropriate licensed TTF files.
+To generate the earlier, automatically typeset report layout, install `reportlab` in a reporting environment with Times New Roman available. Supply the full frozen revision, the passing count from that archive’s pytest run and timings printed by `python scripts/verify_submission.py workflow` and `python scripts/verify_submission.py real` (maximum of three warm upload-to-suggestion, confirmation-to-dashboard and confirmation-to-map intervals). On systems without the macOS font paths, pass `--regular-font` and `--bold-font` with the appropriate licensed TTF files.
 
 ```bash
 python scripts/render_final_report.py --commit "$submitted_sha" --tests "$passed_tests" --seconds "$workflow_seconds" --suggestion-seconds "$real_suggestion_seconds" --map-seconds "$real_map_seconds" --dashboard-seconds "$real_dashboard_seconds" --output SHMS_Final_Report.pdf
@@ -706,6 +754,20 @@ cause unknown** (details in `docs/verification.md`).
 | Warehouse Safety Hazard Detection (J. S. Sohal), Hugging Face `Jsohal174/warehouse-safety-hazard-dataset` | experimental unsafe-conditions test | CC BY 4.0; synthetic images (Blender + Google Gemini). Not redistributed here |
 | Patil & Bhutad, Mendeley v4, DOI 10.17632/y6zyrnxbfm.4 | external positive-only indoor water challenge | CC BY 4.0; original photos downloaded separately |
 | This project's code | – | GNU AGPL-3.0 (`LICENSE`), chosen because the app depends on Ultralytics (AGPL-3.0) |
+
+### Reproducing the external evaluations
+
+The source ZIP includes the derived SH17 reference manifest and evaluation outputs. The full SH17 download requires a free Kaggle account. The recorded SHA-256 values for the original split lists are `b8c7936d6842e8db04423aeb10426240dddb00c28efb90a084c3eae3d0ce6121` for `val_files.txt` and `6599473388c5b2ca68e909a9ab557a36bd829ab562f4852486caacc7ed3aaad9` for `train_files.txt`. Archive repackaging can change a ZIP checksum even when the lists are identical.
+
+For the two Hugging Face datasets, run the following from a disposable evaluation checkout with [uv](https://docs.astral.sh/uv/) installed. The commands pin the revisions recorded by the original downloads. Use your extracted SH17 directory for `SH17`.
+
+```sh
+uvx --from huggingface_hub hf download Voxel51/hard-hat-detection --repo-type dataset --revision d11e7d6b69ba1a22422db3230c0415d39a699d7c --include "data/*" samples.json --local-dir ../hardhat_workers
+uvx --from huggingface_hub hf download Jsohal174/warehouse-safety-hazard-dataset --repo-type dataset --revision b23808ec287ad4aa377f661f9cbda840e76865e1 --local-dir ../warehouse_hazards
+python -m evaluation.external_hardhat --root ../hardhat_workers --sh17 "$SH17" --device cpu
+```
+
+The hard-hat reference file `samples.json` has SHA-256 `da9777e7dfede3906cd51a81b6520bc284e05335c39d5e2e82f7223f3be624e3`. Existing prediction files are reused by the external evaluation. To collect new predictions, preserve the released results and use a disposable checkout with a fresh output directory for that run. The [external floor-liquid challenge](evaluation/external_floor_liquid.py) pins the Mendeley v4 DOI and checks its archive hash. The [description-model evaluation](docs/description_classification.md) gives the model digest, frozen inputs and commands for a fresh run or cached rescoring.
 
 ## Acknowledgements
 

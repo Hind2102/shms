@@ -45,6 +45,7 @@
   {% set tools = [('/closures', 'Closure library', 'library'), ('/process', 'Workflow & roles', 'workflow')] %}
   {% if role in ('supervisor', 'manager') %}{% set tools = [('/monitoring', 'AI monitoring', 'monitor')] + tools %}{% endif %}
   {% if role != 'reporter' %}{% set tools = [('/hazards', 'Hazard register', 'register')] + tools %}{% endif %}
+  {% set tools = [('/history', 'Hazard history', 'reports')] + tools %}
   {% set prefix = 'phone' if mobile else 'rail' %}
   <nav aria-label="{{ 'Main (phone)' if mobile else 'Main' }}" class="shell-navigation" data-workspace-role="{{ role }}">
     <div class="workspace-links" role="group" aria-labelledby="{{ prefix }}-common">

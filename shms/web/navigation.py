@@ -12,6 +12,7 @@ _LIST_PAGES = {
     "/site": "Site map",
     "/work": "My workspace",
     "/hazards": "Hazard register",
+    "/history": "Hazard history",
     "/closures": "Closure library",
     "/analysis": "Management overview",
     "/notifications": "Alerts",

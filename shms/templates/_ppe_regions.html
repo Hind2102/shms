@@ -15,7 +15,7 @@
     <span class="ppe-enlarge">{{ action }}</span>
   </a>
   {% if regions %}<figcaption>
-    <strong>Original PPE check · unverified</strong>
+    <strong>Original photo markings</strong>
     <ol>{% for region in regions %}<li>{{ region.part|capitalize }} · {{ region.caption }}</li>{% endfor %}</ol>
   </figcaption>{% endif %}
 </figure>

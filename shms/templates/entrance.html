@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} · Site Hazard Management System</title>
-  <link rel="icon" type="image/svg+xml" href="/static/shms-mark.svg">
-  <link rel="stylesheet" href="/static/entrance.css">
+  {% include '_site_icons.html' %}
+  <link rel="stylesheet" href="/static/entrance.css?v=clear-2">
   <link rel="stylesheet" href="/static/identity.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
   {% if get_settings().demo_mode %}<div class="public-demo" role="note">Public demo – do not upload confidential, personal or site photos; data resets on restart.</div>{% endif %}
   <div class="entrance">
-    <header class="refinery">
+    <div class="refinery" aria-hidden="true">
       <img class="refinery-photo" src="/site-photo" alt="" fetchpriority="high">
-      <div class="entrance-mark">{% with wide_wordmark=true, mark_src='/static/shms-mark-white.svg' %}{% include '_wordmark.html' %}{% endwith %}</div>
-    </header>
+    </div>
     <main id="main" tabindex="-1">
       <div class="access">
+        <div class="entrance-mark">{% with wide_wordmark=true %}{% include '_wordmark.html' %}{% endwith %}</div>
         {% block access %}{% endblock %}
       </div>
     </main>

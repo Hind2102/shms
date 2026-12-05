@@ -33,7 +33,10 @@
   const pristineAction = byId('first-disposition').cloneNode(true);
   let request = null;
   let firstId = null;
-  let associatePhoto = false;
+  const photoFindings = new Map((setup.ppe_findings || []).map(item => [item.original_code, item]));
+  const photoButtons = [...form.querySelectorAll('[data-confirm-photo]')];
+  const optionalObservations = byId('optional-observations');
+  let associatePhoto = null;
 
   const option = (name, value) => new Option(name, value);
   function titleOf(card) {
@@ -255,8 +258,8 @@
     v.photo.hidden =
       !associatePhoto ||
       !active(card) ||
-      setup.ppe_projection?.category !== card.category ||
-      setup.ppe_projection?.subtype !== card.subtype ||
+      associatePhoto?.category !== card.category ||
+      associatePhoto?.subtype !== card.subtype ||
       byId('context-area').value !== form.dataset.areaId;
     v.organize.hidden = card.dismissed;
     v.editor.hidden = card.dismissed || !card.editing;
@@ -289,11 +292,31 @@
     control?.focus();
   }
 
-  function attachPhoto(card) {
-    for (const other of review.cards) other.photoCode = null;
+  function attachPhoto(card, finding) {
+    for (const other of review.cards) {
+      if (other.photoCode === finding.original_code) {
+        other.photoCode = null;
+        other.fromPhoto = false;
+      }
+    }
+    card.photoCode = finding.original_code;
     card.fromPhoto = true;
-    card.photoCode = setup.ppe_projection.original_code;
-    associatePhoto = false;
+    associatePhoto = null;
+    if (!card.title.trim() || card.tags.length > 8 || (card.sources.length && !review.isReviewed(card, note.value))) {
+      optionalObservations.open = true;
+      draw();
+      focusCard(card, 'confirm');
+      return;
+    }
+    review.confirm(card, note.value);
+    card.editing = false;
+    draw();
+    if (optionalObservations && review.active().every(item => item.photoCode && !item.sources.length)) {
+      optionalObservations.open = false;
+      byId('observation-description').before(byId('risk-assessments'));
+    }
+    const riskPanel = panels.get(card.id).risk;
+    (riskPanel.querySelector('input[type="radio"]:checked') || riskPanel.querySelector('input[type="radio"]')).focus();
   }
 
   function bindCard(card) {
@@ -363,9 +386,7 @@
       focusCard(card, 'group');
     });
     v.photo.addEventListener('click', () => {
-      attachPhoto(card);
-      draw();
-      focusCard(card);
+      if (associatePhoto) attachPhoto(card, associatePhoto);
     });
     v.dismiss.addEventListener('click', () => {
       review.dismiss(card, note.value);
@@ -449,6 +470,12 @@
         v.target.add(option(titleOf(other), other.id));
       v.combine.disabled = v.target.disabled = v.target.options.length <= 1;
       paintState(card);
+    }
+    for (const button of photoButtons) {
+      const confirmed = review.active().some(card => card.photoCode === button.dataset.confirmPhoto && review.isReviewed(card, note.value));
+      button.setAttribute('aria-pressed', String(confirmed));
+      const label = button.textContent.split(' · ').at(-1);
+      button.textContent = (confirmed ? 'Confirmed' : 'Confirm suggestion') + ' · ' + label;
     }
     updateSummary();
   }
@@ -537,18 +564,50 @@
     draw();
     focusCard(card, 'group');
   });
-  const correctPhoto = byId('correct-photo-suggestion');
-  if (correctPhoto) {
-    correctPhoto.hidden = false;
-    correctPhoto.addEventListener('click', () => {
-      const cards = review.active();
-      const card = cards.find(item => item.photoCode) ||
-        (cards.length === 1 ? cards[0] : cards.find(item => !item.category && !item.sources.length));
-      if (!card) {
-        status.textContent = 'Edit the observation that needs correcting, or add another hazard.';
-        return byId('add-observation').focus();
+  const emptyCard = () => review.active().find(card => !card.group && !card.title && !card.sources.length);
+  function spareCard() {
+    const blank = emptyCard();
+    if (blank) return blank;
+    if (review.active().length >= 12) {
+      error('A submission holds up to 12 distinct hazards.');
+      return null;
+    }
+    return review.addManual();
+  }
+
+  for (const button of photoButtons) {
+    const finding = photoFindings.get(button.dataset.confirmPhoto);
+    if (!finding) continue;
+    const row = button.closest('[data-photo-code]');
+    button.parentElement.hidden = false;
+    button.addEventListener('click', () => {
+      if (byId('context-area').value !== form.dataset.areaId) return;
+      const matches = review.active().filter(card => card.category === finding.category && card.subtype === finding.subtype);
+      const attached = matches.find(card => card.photoCode === finding.original_code);
+      if (!attached && matches.length > 1) {
+        associatePhoto = finding;
+        optionalObservations.open = true;
+        status.textContent = 'Choose which matching observation this photo finding refers to.';
+        draw();
+        return focusCard(matches[0], 'photo');
       }
+      const card = attached || matches[0] || spareCard();
+      if (!card) return;
+      if (!card.category) review.change(card, {...finding, title: row.querySelector('strong').textContent});
+      attachPhoto(card, finding);
+    });
+    row.querySelector('[data-correct-photo]').addEventListener('click', () => {
+      const card = review.active().find(item => item.photoCode === finding.original_code) || spareCard();
+      if (!card) return;
+      associatePhoto = null;
+      if (card.fromPhoto && !card.sources.length && card.title === row.querySelector('strong').textContent) {
+        card.title = '';
+      }
+      card.photoCode = null;
+      card.fromPhoto = false;
+      card.checked = false;
       card.editing = true;
+      optionalObservations.open = true;
       draw();
       focusCard(card, 'group');
     });
@@ -559,39 +618,13 @@
   byId('context-equipment').addEventListener('change', () => {
     for (const [id, pair] of panels) if (id !== firstId) refreshExtra(pair);
   });
-  byId('confirm-suggestion')?.addEventListener('click', () => {
-    if (!setup.ppe_projection) return;
-    const values = setup.ppe_projection;
-    if (byId('context-area').value !== form.dataset.areaId) return;
-    const matches = review
-      .active()
-      .filter((c) => c.category === values.category && c.subtype === values.subtype);
-    if (matches.length > 1) {
-      associatePhoto = true;
-      status.textContent =
-        'More than one observation matches. Choose which one the photo suggestion refers to.';
-      draw();
-      return focusCard(matches[0], 'photo');
-    }
-    if (matches.length === 1) {
-      attachPhoto(matches[0]);
-      draw();
-      return focusCard(matches[0]);
-    }
-    const blank =
-      review.active().find((c) => !c.group && !c.title && !c.sources.length) || review.addManual();
-    const title = byId('photo-finding').querySelector('strong').textContent;
-    review.change(blank, { ...values, title });
-    attachPhoto(blank);
-    blank.editing = false;
-    review.confirm(blank, note.value);
-    draw();
-    focusCard(blank);
-  });
-
   byId('context-area').addEventListener('change', () => {
-    associatePhoto = false;
+    associatePhoto = null;
     for (const card of review.cards) {
+      if (card.photoCode && active(card)) {
+        card.checked = false;
+        optionalObservations.open = true;
+      }
       card.photoCode = null;
       card.fromPhoto = false;
     }
@@ -657,8 +690,8 @@
         fields,
         ...(evidence ? { evidence_field: evidence } : {}),
         ...(card.photoCode &&
-        card.category === setup.ppe_projection?.category &&
-        card.subtype === setup.ppe_projection?.subtype &&
+        card.category === photoFindings.get(card.photoCode)?.category &&
+        card.subtype === photoFindings.get(card.photoCode)?.subtype &&
         byId('context-area').value === form.dataset.areaId
           ? { photo_confirmation: card.photoCode }
           : {}),
@@ -683,6 +716,7 @@
   }
   window.observationEditor = { endpoint, submission, readyForAction, updateSummary, syncMissingRuns };
   section.hidden = false;
+  if (optionalObservations) optionalObservations.hidden = false;
   byId('manual-hazard').hidden = true;
   byId('cat').disabled = true;
 })();

@@ -35,6 +35,20 @@ STAGES: tuple[StageDef, ...] = (
     ),
     StageDef("verified", "Verified closed", "Someone other than the closer checked it.", "verified"),
 )
+UNVERIFIED_CLOSURE = StageDef(
+    "closed",
+    "Closed · independent verification unrecorded",
+    "The recorded closure has no independent sign-off.",
+    "closed",
+)
+
+
+def _case_stages(h: Hazard) -> tuple[StageDef, ...]:
+    if h.status == Status.CLOSED and not h.independently_verified:
+        return (*STAGES[:-1], UNVERIFIED_CLOSURE)
+    return STAGES
+
+
 CURRENT: dict[Status, str] = {
     Status.DRAFT: "reported",
     Status.OPEN: "assigned",
@@ -95,6 +109,8 @@ def next_step(h: Hazard) -> tuple[str, str | None]:
             "An independent reviewer inspects the evidence and verifies the closure or returns it for more work.",
             "Eligible Area Owner, safety supervisor or reporter",
         )
+    if not h.independently_verified:
+        return "The case is recorded as closed. Independent verification is unrecorded.", None
     return "None – closed and verified. A supervisor or the reporter can reopen it.", None
 
 
@@ -104,7 +120,7 @@ def build(h: Hazard, now: datetime | None = None) -> Flow:
     current_key = CURRENT[h.status]
     cur_i = next(i for i, s in enumerate(STAGES) if s.key == current_key)
     stages = []
-    for i, d in enumerate(STAGES):
+    for i, d in enumerate(_case_stages(h)):
         ev = _last(events, d.event)
         if i < cur_i:
             state = "done" if ev else "skipped"
@@ -149,4 +165,5 @@ def chip(h: Hazard, now: datetime | None = None) -> dict:
         flags.append("escalated")
     if h.closed_on_spot:
         flags.append("fixed on the spot")
-    return {"n": i + 1, "total": len(STAGES), "label": STAGES[i].label, "key": STAGES[i].key, "flags": flags}
+    stage = _case_stages(h)[i]
+    return {"n": i + 1, "total": len(STAGES), "label": stage.label, "key": stage.key, "flags": flags}

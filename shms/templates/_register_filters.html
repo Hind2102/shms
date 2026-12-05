@@ -1,0 +1,12 @@
+<form class="card filters" method="get" role="search" aria-label="Search and filter hazards">
+  <div class="grow"><label for="filter-q">Search</label><input id="filter-q" type="search" name="q" value="{{ f.q }}" placeholder="{{ search_hint|default('#id, hazard, area, action…') }}"></div>
+  <div><label for="filter-status">Status</label><select id="filter-status" name="status"><option value="">All</option>
+    {% for s, label in (options|default({'unclosed':'unclosed','open':'open','planned':'planned','pending_verification':'pending verification','closed':'closed'})).items() if s %}<option value="{{ s }}" {% if f.status == s %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div><label for="filter-area">Area</label><select id="filter-area" name="area"><option value="">All</option>
+    {% for a in areas %}<option value="{{ a.code }}" {% if f.area == a.code %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>
+  <div><label for="filter-level">Risk level</label><select id="filter-level" name="level"><option value="">All</option>
+    {% for l in ('Extreme','High','Moderate','Low') %}<option {% if f.level == l %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label for="filter-category">Type</label><select id="filter-category" name="category"><option value="">All</option>
+    {% from '_category_options.html' import options %}{{ options(f.category) }}</select></div>
+  <div style="flex:0"><button class="btn" type="submit">Apply</button></div>
+</form>
