@@ -23,29 +23,41 @@
 {%- endmacro %}
 
 {% macro brand() -%}
-  <a class="workspace-brand" href="/" aria-label="SHMS home">{% include '_brand_mark.html' %}<span class="brand-type"><b>SHMS</b><small>Site Hazard<br>Management System</small></span></a>
+  <a class="workspace-brand" href="/" aria-label="SHMS home">{% include '_wordmark.html' %}</a>
 {%- endmacro %}
 
 {% macro links(items, current_path) -%}
-  <div class="workspace-links">
-    {% for href, label, glyph in items %}
-      <a href="{{ href }}"{% if current_path == href.split('#')[0] %} aria-current="page"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span></a>
-    {% endfor %}
-  </div>
+  {% for href, label, glyph in items %}
+    {% set path = href.split('#')[0] %}
+    <a href="{{ href }}"{% if current_path == path %} aria-current="page"{% elif path in ('/monitoring', '/hazards') and current_path.startswith(path ~ '/') %} aria-current="location"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span></a>
+  {% endfor %}
 {%- endmacro %}
 
-{% macro navigation(role, current_path, mobile=false) -%}
-  {% set shared = [('/', 'Home', 'home'), ('/report', 'Report a hazard', 'report'), ('/site', 'Site map', 'map')] %}
-  {% set role_links = {
+{% macro navigation(role, role_name, current_path, mobile=false) -%}
+  {% set core = [('/', 'Home', 'home'), ('/report', 'Report a hazard', 'report'), ('/site', 'Site map', 'map')] %}
+  {% set focus = {
     'reporter': [('/work#my-reports', 'My reports', 'reports')],
-    'area_owner': [('/queue', 'Area actions', 'actions'), ('/hazards', 'Hazard register', 'register')],
-    'supervisor': [('/queue', 'Verification queue', 'verify'), ('/hazards', 'Hazard register', 'register'), ('/monitoring', 'AI monitoring', 'monitor')],
-    'manager': [('/dashboard#management', 'Management overview', 'chart'), ('/hazards', 'Hazard register', 'register'), ('/analysis', 'Analysis', 'reports'), ('/monitoring', 'AI monitoring', 'monitor')]
+    'area_owner': [('/queue', 'Area actions', 'actions')],
+    'supervisor': [('/queue', 'Verification queue', 'verify')],
+    'manager': [('/dashboard#management', 'Management overview', 'chart'), ('/analysis', 'Analysis', 'reports')]
   } %}
-  <nav aria-label="{{ 'Main (phone)' if mobile else 'Main' }}" class="shell-navigation">
-    {{ links(shared, current_path) }}
-    {{ links(role_links[role], current_path) }}
-    {{ links([('/closures', 'Closure library', 'library'), ('/process', 'Workflow & roles', 'workflow')], current_path) }}
+  {% set tools = [('/closures', 'Closure library', 'library'), ('/process', 'Workflow & roles', 'workflow')] %}
+  {% if role in ('supervisor', 'manager') %}{% set tools = [('/monitoring', 'AI monitoring', 'monitor')] + tools %}{% endif %}
+  {% if role != 'reporter' %}{% set tools = [('/hazards', 'Hazard register', 'register')] + tools %}{% endif %}
+  {% set prefix = 'phone' if mobile else 'rail' %}
+  <nav aria-label="{{ 'Main (phone)' if mobile else 'Main' }}" class="shell-navigation" data-workspace-role="{{ role }}">
+    <div class="workspace-links" role="group" aria-labelledby="{{ prefix }}-common">
+      <p class="nav-heading" id="{{ prefix }}-common">All workspaces</p>
+      {{ links(core, current_path) }}
+    </div>
+    <div class="workspace-links workspace-focus" role="group" aria-labelledby="{{ prefix }}-focus">
+      <p class="nav-heading" id="{{ prefix }}-focus">{{ role_name }} workspace</p>
+      {{ links(focus[role], current_path) }}
+    </div>
+    <div class="workspace-links" role="group" aria-labelledby="{{ prefix }}-tools">
+      <p class="nav-heading" id="{{ prefix }}-tools">Site tools</p>
+      {{ links(tools, current_path) }}
+    </div>
   </nav>
 {%- endmacro %}
 

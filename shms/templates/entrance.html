@@ -6,6 +6,7 @@
   <title>{% block title %}{% endblock %} · Site Hazard Management System</title>
   <link rel="icon" type="image/svg+xml" href="/static/shms-mark.svg">
   <link rel="stylesheet" href="/static/entrance.css">
+  <link rel="stylesheet" href="/static/identity.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -13,8 +14,7 @@
   <div class="entrance">
     <header class="refinery">
       <img class="refinery-photo" src="/site-photo" alt="" fetchpriority="high">
-      <span class="wordmark">{% include '_brand_mark.html' %}SHMS</span>
-      <p class="system-name">Site Hazard<br>Management System</p>
+      <div class="entrance-mark">{% with wide_wordmark=true %}{% include '_wordmark.html' %}{% endwith %}</div>
     </header>
     <main id="main" tabindex="-1">
       <div class="access">

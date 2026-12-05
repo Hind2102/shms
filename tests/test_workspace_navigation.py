@@ -43,3 +43,39 @@ def test_detail_return_preserves_filters_and_defaults_to_role_when_opened_direct
     for referrer in ("https://elsewhere.example/hazards", "https://[", str(client.base_url) + "/logout", ""):
         response = client.get(case, headers={"Referer": referrer})
         assert '<a class="context-return" href="/work#my-reports">' in response.text
+
+
+@pytest.mark.parametrize(
+    ("user_id", "role", "caption", "paths"),
+    [
+        (REPORTER, "reporter", "Employee", ["/work#my-reports"]),
+        (OWNER_DIG, "area_owner", "Area owner", ["/queue"]),
+        (SUPERVISOR, "supervisor", "Safety supervisor", ["/queue"]),
+        (MANAGER, "manager", "Management", ["/dashboard#management", "/analysis"]),
+    ],
+)
+def test_role_accent_names_the_workspace_and_separates_shared_tools(client, user_id, role, caption, paths):
+    login(client, user_id)
+    page = client.get(paths[0].split("#")[0]).text
+    for name, prefix in (("Main", "rail"), ("Main (phone)", "phone")):
+        menu = page.split(f'<nav aria-label="{name}"', 1)[1].split("</nav>", 1)[0]
+        assert f'data-workspace-role="{role}"' in menu
+        group = menu.split(f'aria-labelledby="{prefix}-focus">', 1)[1].split("</div>", 1)[0]
+        assert f'id="{prefix}-focus">{caption} workspace</p>' in group
+        assert re.findall(r'<a href="([^"]+)"', group) == paths
+        assert group.count('aria-current="page"') == 1
+        common = menu.split(f'aria-labelledby="{prefix}-common">', 1)[1].split("</div>", 1)[0]
+        assert re.findall(r'<a href="([^"]+)"', common) == ["/", "/report", "/site"]
+        site_tools = menu.split(f'aria-labelledby="{prefix}-tools">', 1)[1].split("</div>", 1)[0]
+        assert 'href="/closures"' in site_tools
+        assert ('href="/monitoring"' in site_tools) == (user_id in (SUPERVISOR, MANAGER))
+
+
+def test_feedback_page_identifies_monitoring_as_the_parent_destination(client):
+    login(client, MANAGER)
+    page = client.get("/monitoring/photo-feedback")
+    assert page.status_code == 200
+    for name in ("Main", "Main (phone)"):
+        menu = page.text.split(f'<nav aria-label="{name}"', 1)[1].split("</nav>", 1)[0]
+        assert '<a href="/monitoring" aria-current="location">' in menu
+        assert menu.count("aria-current=") == 1

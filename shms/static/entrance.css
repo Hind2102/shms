@@ -21,7 +21,7 @@ button, summary { cursor: pointer; }
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: clamp(28px, 4.5vw, 84px);
   background: #28485f;
   color: #fff;
@@ -32,16 +32,16 @@ button, summary { cursor: pointer; }
   content: "";
   background: linear-gradient(180deg, rgb(9 30 46 / 44%), transparent 27%, transparent 47%, rgb(8 27 41 / 84%));
 }
-.wordmark { display: inline-flex; align-items: center; gap: 9px; font-size: 1.5rem; font-weight: 760; letter-spacing: -.045em; }
-.wordmark .shms-mark { width: 1.65em; height: 1.65em; }
-.system-name {
-  margin: 0;
-  font-size: clamp(2.8rem, 4.15vw, 5rem);
-  line-height: 1.02;
-  font-weight: 620;
-  letter-spacing: -.054em;
-  text-wrap: balance;
+.entrance-mark {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: .72em .95em;
+  background: #fff;
+  border-radius: 3px;
+  font-size: clamp(1.45rem, 2.35vw, 2.5rem);
 }
+.entrance-mark .shms-wordmark b { font-size: 2.15em; }
+.entrance-mark .brand-name-stacked { display: none; }
 main { display: grid; align-items: center; min-width: 0; padding: clamp(32px, 5vw, 90px); }
 .access { width: 100%; max-width: 31rem; margin: 0 auto; }
 h1 { margin: 0; font-size: clamp(2rem, 2.75vw, 3rem); font-weight: 660; line-height: 1.08; letter-spacing: -.052em; }
@@ -68,7 +68,7 @@ h1 { margin: 0; font-size: clamp(2rem, 2.75vw, 3rem); font-weight: 660; line-hei
 .role-copy { display: grid; flex: 1; gap: 4px; min-width: 0; }
 .role-copy strong { font-size: 1.0625rem; font-weight: 640; line-height: 1.25; }
 .role-copy > span { color: var(--muted); font-size: .875rem; line-height: 1.4; }
-.role-icon { display: grid; flex: 0 0 42px; height: 42px; place-items: center; background: #eaf2f6; color: #285973; border-radius: 10px; }
+.role-icon { display: grid; flex: 0 0 42px; height: 42px; place-items: center; background: var(--role-paper); color: var(--role-ink); border-radius: 10px; }
 .role-icon svg { width: 24px; height: 24px; }
 .chevron { flex: 0 0 17px; width: 17px; height: 17px; margin-right: 4px; color: #567183; }
 .owner-choice[open] .chevron { transform: rotate(90deg); }
@@ -103,8 +103,7 @@ input:not([type="hidden"]), select {
   .refinery { min-height: clamp(150px, 24svh, 200px); padding: 18px 24px; }
   .refinery-photo { object-position: center 48%; }
   .refinery::after { background: linear-gradient(90deg, rgb(7 27 42 / 74%), rgb(7 27 42 / 3%) 83%); }
-  .wordmark { font-size: 1.125rem; }
-  .system-name { font-size: 1.85rem; }
+  .entrance-mark { font-size: clamp(1rem, 4.4vw, 1.35rem); }
   main { padding: 28px 24px; }
   .access { max-width: 35rem; }
   h1 { font-size: 2rem; }
@@ -115,5 +114,7 @@ input:not([type="hidden"]), select {
   .owner-form { padding: 0 8px 16px; }
 }
 @media (max-width: 360px) {
+  .entrance-mark .brand-name-wide { display: none; }
+  .entrance-mark .brand-name-stacked { display: block; }
   main, .refinery { padding-inline: 16px; }
 }

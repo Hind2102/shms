@@ -34,6 +34,8 @@ On first use, install the dependencies under [Installation](#installation). For 
 | Safety supervisor | Review escalations, check completion evidence and handle independent verification. |
 | Management | Review outstanding and Extreme cases, the selected reporting cohort's closure rate and the areas with the most reports. Follow a figure to its cases or open the detailed analysis. |
 
+The sidebar and phone menu label the shortcuts for each workspace. Employee shortcuts are blue, Area owner teal, Safety supervisor amber and Management violet. Shared destinations use neutral styling. The same role colors appear at workspace selection.
+
 Home combines an action list with an interactive equipment map. All four roles can start a report. Home, Site map, management analysis, the control-room board and the report pin picker share the illustrated refinery. The overview shows area names such as **02 Clarification**. Selecting an area or zooming to 1.35× hides the signs so you can see the equipment beneath. Fit restores the overview. The supervisor Home uses fewer signs. All 130 equipment records are selectable in the whole-site maps. The walkthrough adds 390 synthetic cases across three years to the 254-case seed. Dates, filters and historical charts use the recorded case history. Photo capture time and GPS remain separate from the device location at upload. YOLOv9e is used when the documented weights are present, with labelled mock suggestions otherwise.
 
 The live Home refreshes once a minute while visible and idle. Exploring the map or opening a control pauses refresh so you keep your place. Custom dates stay fixed.

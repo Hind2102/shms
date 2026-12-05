@@ -1,0 +1,25 @@
+/* One identification mark, with an independent accent for each workspace. */
+[data-workspace-role="reporter"] {
+  --role-ink: #175777; --role-paper: #e4f3fc; --role-light: #98d5fa; --role-panel: #203c4b;
+}
+[data-workspace-role="area_owner"] {
+  --role-ink: #166557; --role-paper: #e3f5ee; --role-light: #8adcc7; --role-panel: #213e39;
+}
+[data-workspace-role="supervisor"] {
+  --role-ink: #734b0b; --role-paper: #fff1d4; --role-light: #ffd183; --role-panel: #403828;
+}
+[data-workspace-role="manager"] {
+  --role-ink: #654285; --role-paper: #f1ebfa; --role-light: #d5baf3; --role-panel: #383348;
+}
+.shms-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: .6em;
+  color: #102b43;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1;
+}
+.shms-wordmark .shms-mark { display: block; flex: none; width: 2.9em; height: 2.9em; }
+.shms-wordmark .brand-type { display: grid; gap: .22em; text-align: left; }
+.shms-wordmark b { font-size: 1.75em; font-weight: 800; line-height: .9; letter-spacing: -.045em; }
+.shms-wordmark .brand-name { color: #19344a; font-size: .7em; font-weight: 500; line-height: 1.12; }
