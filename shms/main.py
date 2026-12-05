@@ -91,6 +91,14 @@ def create_app(database_url: str | None = None, seed_demo: bool = True) -> FastA
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     app.mount("/static", StaticFiles(directory=str(PACKAGE_DIR / "static")), name="static")
 
+    @app.api_route("/favicon.ico", methods=["GET", "HEAD"], include_in_schema=False)
+    def browser_icon() -> FileResponse:
+        return FileResponse(PACKAGE_DIR / "static/shms-bracket.ico", media_type="image/vnd.microsoft.icon")
+
+    @app.api_route("/apple-touch-icon.png", methods=["GET", "HEAD"], include_in_schema=False)
+    def touch_icon() -> FileResponse:
+        return FileResponse(PACKAGE_DIR / "static/shms-bracket-180.png", media_type="image/png")
+
     @app.get("/site-photo", include_in_schema=False)
     def entrance_image() -> FileResponse:
         if settings.site_photo.is_file():
