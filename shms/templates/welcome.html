@@ -20,8 +20,9 @@
 {% endmacro %}
 
 {% macro role_button(username, role, title) %}
-  <form method="post" action="/review/role">
+  <form method="post" action="/review/select">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="return_to" value="{{ return_to }}">
     <button class="role-choice" type="submit" name="persona" value="{{ username }}">{{ role_content(role, title) }}</button>
   </form>
 {% endmacro %}
@@ -29,8 +30,9 @@
 {% macro choose_person(role, title, people, label, field_id) %}
   <details class="owner-choice" name="workspace-person">
     <summary class="role-choice">{{ role_content(role, title) }}</summary>
-    <form class="owner-form" method="post" action="/review/role">
+    <form class="owner-form" method="post" action="/review/select">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="return_to" value="{{ return_to }}">
       <label for="{{ field_id }}">{{ label }}</label>
       <select id="{{ field_id }}" name="persona" required>
         <option value="" disabled selected>Select a person</option>
@@ -38,7 +40,7 @@
           <option value="{{ person.username }}">{{ person.name }}{% if person.employee_id %} · {{ person.employee_id }}{% endif %}{% if person.principal_plant %} · {{ person.principal_plant }}{% endif %}</option>
         {% endfor %}
       </select>
-      <button class="action" type="submit">Open workspace</button>
+      <button class="action" type="submit">Continue</button>
     </form>
   </details>
 {% endmacro %}

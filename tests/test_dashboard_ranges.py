@@ -13,14 +13,18 @@ from tests.test_operations import case
 
 
 @pytest.mark.parametrize("user_id", [1, 4, 8, 9])
-def test_role_home_exposes_calendar_before_data_and_keeps_live_cases(client, user_id):
+def test_role_home_leads_with_current_cases_and_map_before_period_controls(client, user_id):
     login(client, user_id)
     live = client.get("/").text
     date = (utcnow().date() - timedelta(days=100)).isoformat()
     history = client.get("/", params={"period": "custom", "start": date, "end": date}).text
     for page in (live, history):
         form, first_case = page.index('id="overview-filters"'), page.index('id="role-actions"')
-        assert form < page.index('id="ops-start"') < page.index('id="ops-end"') < first_case
+        assert page.index("</h1>") < first_case < page.index('id="ops-plan"') < form
+        assert form < page.index('id="ops-start"') < page.index('id="ops-end"')
+        for secondary in ('id="management-alerts"', 'aria-label="Period findings"', 'class="role-summary'):
+            if secondary in page:
+                assert page.index('id="ops-plan"') < page.index(secondary)
         assert "<details" not in page[page.rfind("<section", 0, form) : form]
     assert re.findall(r'data-home-case="(\d+)"', live) == re.findall(r'data-home-case="(\d+)"', history)
 

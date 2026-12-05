@@ -1,4 +1,5 @@
 {% if control_queues and (user.role in (Role.AREA_OWNER,Role.SUPERVISOR) or control_queues.rows) %}
+{% if not queues %}
 <section class="panel" id="response-queues">
   <h2>Response queues</h2>
   {% for key,label in [('urgent','New High and Extreme hazards'),('waiting','Temporary controls awaiting review'),('attention','Rejected, expired or overdue temporary controls'),('investigation','Confirmed recurrence requiring investigation'),('verification','Permanent repairs awaiting verification'),('actions','Assigned permanent action items')] %}
@@ -8,6 +9,7 @@
     </details>
   {% endfor %}
 </section>
+{% endif %}
 <section class="ops-response-board" id="accountable-work">
   <h2>Immediate controls and permanent action</h2>
   {% for row in control_queues.rows %}{% set h=row.h %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import photo %}
+{% from "_ppe_regions.html" import photo, photo_viewer %}
 {% block title %}Report a hazard · #{{ h.id }}{% endblock %}
 {% block body_class %}confirm-intake{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/report-confirm.css">{% endblock %}
@@ -27,7 +27,6 @@
       </div>
       <details id="correct-context"><summary>Correct location or observation time</summary>{% include '_observation_fields.html' %}</details>
       <div class="photo-decision">
-        {% if h.photo_path and not ppe_regions %}<a href="/photos/{{ h.photo_path }}" target="_blank" rel="noopener" class="intake-thumb" aria-label="Open the full observation photo in a new tab"><img src="/photos/{{ h.photo_path }}" alt="Observation photo"></a>{% endif %}
         <div id="photo-finding">
           {% if top %}<p class="small muted">{{ 'Demo AI suggestion · simulated' if photo_review.state == 'mock' else 'AI suggestion · unverified' }}</p>
             <strong>{{ top.code|cat }}</strong>
@@ -40,10 +39,11 @@
           {% elif photo_review.state == 'unassessable' %}<strong>No assessable PPE evidence</strong><p>Choose the hazard you observed.</p>
           {% elif photo_review.state == 'disabled' %}<strong>No eligible AI check</strong><p>Choose the hazard you observed.</p>
           {% else %}<strong>AI result unknown</strong><p>Choose the hazard you observed.</p>{% endif %}
+          {% if photo_review.glove_note %}<p>{{ photo_review.glove_note }} If gloves were required and you saw a bare hand, report it manually under <b>Required PPE not worn correctly · Gloves</b>.</p>{% endif %}
         </div>
         {% if h.photo_path %}<p id="changed-area-review" hidden>The original photo check used {{ h.area.name }}. Choose the hazard you observed in the corrected area.</p>{% endif %}
       </div>
-      {% if h.photo_path and ppe_regions %}{% include '_ppe_regions.html' %}{% endif %}
+      {% if h.photo_path %}{{ photo(h.photo_path, ppe_regions) }}{% endif %}
       {% if h.photo_path %}<p class="small">AI checks specified PPE only. A PPE result cannot establish scene safety. Inspect the whole photo.</p>{% endif %}
       <label for="assessment-note">What did you observe, and why could it cause harm?</label>
       <p class="small muted" id="basis-help">Include the likely harm, exposure and controls behind your assessment.</p>
@@ -67,7 +67,6 @@
       </div>
       {% if h.photo_path %}
       <details id="photo-check-details"><summary>Photo, checks and limitations</summary>
-        {% if not ppe_regions %}{{ photo(h.photo_path, []) }}{% endif %}
         <p>Review the whole photo, including the equipment, floor, access routes, activity and PPE. Each distinct hazard can be reported separately using this photo.</p>
         {% if h.ai_model and 'mock' in h.ai_model %}<p>Demo mode uses artificial predictions for testing the workflow.</p>{% endif %}
         {% if h.ai_error %}<p>Photo check error: {{ h.ai_error }}</p>{% endif %}
@@ -109,6 +108,7 @@
   </form>
   <p id="submit-status" class="small" role="status" hidden></p>
 </div>
+{% if h.photo_path %}{{ photo_viewer() }}{% endif %}
 <script type="application/json" id="confirm-bands">{{ risk.matrix_config()['bands']|tojson }}</script>
 <script src="/static/observation.js" defer></script>
 <script src="/static/observation-review.js" defer></script>

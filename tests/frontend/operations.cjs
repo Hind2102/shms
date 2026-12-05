@@ -11,6 +11,19 @@ assert.match(barMarkup([{label:'Pump 210',id:'HYD-PU210',n:2}]), /href="\/equipm
 for(const rows of [[],[{label:'Dec 2026',reported:0,verified:0}],[{label:'Dec',reported:5,verified:2},{label:'Jan',reported:0,verified:3}]]) {
  const svg=trendMarkup(rows);assert(!/NaN|Infinity/.test(svg));
 }
+const intervals = Array.from({length: 30}, (_, i) => ({
+  label: `Day ${i + 1}`, reported: i % 4, verified: i % 3, has_history: i > 2,
+}));
+const narrow = trendMarkup(intervals, 280);
+assert.match(narrow, /viewBox="0 0 280 181"/);
+assert.equal((narrow.match(/<polyline/g) || []).length, 2);
+assert.equal((narrow.match(/<circle /g) || []).length, 27);
+assert.match(narrow, /Earlier intervals have no recorded site history/);
+assert(!/<text[^>]*>\d+\.\d+<\/text>/.test(narrow));
+const tickCount = svg => (svg.match(/>Day \d+<\/text>/g) || []).length;
+assert(tickCount(narrow) >= 2 && tickCount(narrow) < tickCount(trendMarkup(intervals, 780)));
+assert.match(trendMarkup(intervals.slice(0, 3)), /No recorded site history/);
+assert.match(trendMarkup([{label:'5 Dec',reported:0,verified:0}]), /No reports or verifications recorded/);
 console.log('PASS: chart values/scales, empty and single-interval trends, filter links and HTML escaping.');
 
 // Event harness for the map workspace. This is not browser/layout verification.

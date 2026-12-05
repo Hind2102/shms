@@ -1,6 +1,6 @@
 # Map-first SHMS operations overview
 
-Each role’s Home shows its calendar, current work and interactive refinery map. Management overview at `/dashboard` adds rankings, detailed tables, supporting cases and CSV downloads. Existing `/analysis` bookmarks open the consolidated view. `/work` provides the current role workspace. All authenticated roles can report a hazard.
+Every role’s Home begins with current unclosed cases by risk and the equipment map. Employees and Area Owners see their assigned cases immediately below. The map can be explored independently. The period calendar and role work follow. Management overview at `/dashboard` adds rankings, detailed tables, supporting cases and CSV downloads. Existing `/analysis` bookmarks open the consolidated view. `/work` provides the current role workspace. All authenticated roles can report a hazard.
 
 ## Equipment and location preservation
 
@@ -10,7 +10,7 @@ Display positions align existing default equipment pins with the approved drawin
 
 ## One period definition for map and analysis
 
-`operations.Selection` uses the configured site UTC offset (default +4). The default period is the current month. Choose **From** and **To** on any role’s Home or on Management overview to include both local calendar dates. The maximum lookback is three years. For a period of 15 November through 15 December viewed on 5 December, the calendar retains 15 December and the results cover records available through 5 December. A period that has yet to start has no period results. The trend supports daily, weekly, monthly, quarterly and half-yearly grouping. Daily ranges longer than 120 days use monthly groups with an explanation.
+`operations.Selection` uses the configured site UTC offset (default +4). The default period is the current month. Choose **From** and **To** on any role’s Home or on Management overview to include both local calendar dates. The maximum lookback is three years. For a period of 15 November through 15 December viewed on 5 December, the calendar retains 15 December and the results cover records available through 5 December. A period that has yet to start has no period results. The trend plots reports received and closures verified and provides the underlying interval counts in a table. It defaults to daily for up to 14 days, weekly for up to 91 days and monthly for longer periods. Users can also choose quarterly or half-yearly grouping. Dates preceding the first recorded site history appear as gaps. Daily ranges longer than 120 days use monthly groups with an explanation.
 
 The map defaults to **outstanding at period end**, including older unresolved carryover. **Reported during period** instead maps cases confirmed in that period, with their state at period end. Area and hazard-type filters apply to both map and analysis. The heat PNG and CSV use the same selection parser. Historical states come from audit transitions, not today's status. Cases without sufficient historical transitions are excluded and counted explicitly. A later reopen can replace a target date; such a case is not classified historically overdue using the replacement deadline.
 

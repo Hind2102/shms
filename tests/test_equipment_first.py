@@ -68,14 +68,16 @@ def review_app(settings, tmp_path):
         override_settings(review_mode=False)
 
 
-def test_review_personas_no_password_and_csrf_still_required(review_app):
+def test_every_review_persona_requires_the_walkthrough_password_and_csrf(review_app):
     with TestClient(review_app) as client:
         r = client.get("/")
         assert r.status_code == 200 and 'id="preview-role"' in r.text and "Sign out" not in r.text
         assert "Site Hazard<br>Management System" in r.text
         assert client.post("/review/role", data={"persona": "sara"}).status_code == 403
         for persona in PERSONAS:
-            r = client.post("/review/role", data={"persona": persona, "csrf_token": client.cookies[auth.CSRF_COOKIE]})
+            form = {"persona": persona, "csrf_token": client.cookies[auth.CSRF_COOKIE]}
+            assert client.post("/review/role", data=form).status_code == 422
+            r = client.post("/review/role", data={**form, "password": "123"})
             assert r.status_code == 200
             assert f'value="{persona}" selected' in r.text
             assert client.get("/work").status_code == 200
@@ -141,6 +143,7 @@ def test_review_photo_flow_preserves_exif_and_allows_time_correction(review_app)
     with TestClient(review_app) as client:
         client.get("/report?asset=HYD-PU210")
         csrf = client.cookies[auth.CSRF_COOKIE]
+        client.post("/review/role", data={"persona": "ahmed", "password": "123", "csrf_token": csrf}).raise_for_status()
         picture = (PACKAGE_DIR / "static/location_demo.jpg").read_bytes()
         context = client.post(
             "/report/photo-context", data={"csrf_token": csrf}, files={"photo": ("fixture.jpg", picture, "image/jpeg")}

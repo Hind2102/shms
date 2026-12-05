@@ -70,6 +70,6 @@ def scan_equipment(
     db: Session = Depends(get_session),
 ) -> HTMLResponse | RedirectResponse:
     asset = registered_equipment(equipment_id)
-    if user is None:
+    if user is None and not get_settings().review_mode:
         return render(request, "login.html", None, db, asset=asset)
     return RedirectResponse(equipment_report_path(asset), status_code=303)

@@ -1,20 +1,6 @@
 {% macro level(l) -%}{% if l %}<span class="lvl {{ l }}">{{ l }}</span>{% endif %}{%- endmacro %}
 {% macro status(s) -%}<span class="st {{ s.value }}">{{ s.value | replace('_', ' ') }}</span>{%- endmacro %}
 
-{% macro photo(path, boxes) -%}
-<div class="photo-wrap">
-  <img src="/photos/{{ path }}" alt="Hazard photo">
-  {% if boxes %}
-  <svg viewBox="0 0 1 1" preserveAspectRatio="none">
-    {% for b in boxes %}
-      <rect x="{{ b.x1 }}" y="{{ b.y1 }}" width="{{ b.x2 - b.x1 }}" height="{{ b.y2 - b.y1 }}"
-            fill="none" stroke="#e8710a" stroke-width="0.006" vector-effect="non-scaling-stroke" style="stroke-width:3px"/>
-    {% endfor %}
-  </svg>
-  {% endif %}
-</div>
-{%- endmacro %}
-
 {% macro heatmap(rows) -%}
 {% set colors = {'Low': '#99cc00', 'Moderate': '#ffff00', 'High': '#ffcc00', 'Extreme': '#ff0000'} %}
 <div class="heatmap">

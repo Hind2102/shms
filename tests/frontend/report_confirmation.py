@@ -119,6 +119,51 @@ def _check_native(browser: Browser, base: str) -> None:
         context.close()
 
 
+def _check_photo_fit(browser: Browser, base: str) -> None:
+    """Exercise both aspect-ratio limits before and after an ordinary upload."""
+    for width, size in [(1366, (180, 2000)), (390, (2000, 180))]:
+        page = browser.new_page(viewport={"width": width, "height": 844})
+        try:
+            sign_in(page, base, "ahmed")
+            page.goto(base + "/report?asset=DIG-TK110")
+            buffer = io.BytesIO()
+            Image.new("RGB", size, "#aec7be").save(buffer, "JPEG")
+            page.locator("#photo").set_input_files(
+                {"name": "empty_clean.jpg", "mimeType": "image/jpeg", "buffer": buffer.getvalue()}
+            )
+            preview = page.locator("#photo-preview")
+            expect(preview).to_be_visible()
+            preview.evaluate("img => img.decode()")
+            selected = preview.bounding_box()
+            assert selected and selected["height"] <= 145 and selected["width"] <= min(448, width)
+            page.locator("#time-unknown").check()
+            page.get_by_role("button", name="Confirm location and time, then review").click()
+            page.wait_for_url("**/confirm")
+            photo = page.locator(".ppe-evidence .ppe-picture img")
+            photo.evaluate("img => img.decode()")
+            shown = photo.bounding_box()
+            assert shown and shown["height"] <= 224 and shown["width"] <= min(448, width)
+            assert abs(shown["height"] - shown["width"] * size[1] / size[0]) < 1
+            enlarge = page.get_by_role("link", name="Enlarge observation photo")
+            enlarge.click()
+            dialog = page.get_by_role("dialog", name="Enlarged photo")
+            enlarged = dialog.locator("img")
+            expect(enlarged).to_be_visible()
+            enlarged.evaluate("img => img.decode()")
+            fitted = enlarged.bounding_box()
+            dialog.get_by_role("button", name="Zoom in").click()
+            zoomed = enlarged.bounding_box()
+            assert fitted and zoomed and zoomed["width"] >= fitted["width"] * 2 - 1
+            dialog.get_by_role("button", name="Fit photo").click()
+            assert abs(enlarged.bounding_box()["width"] - fitted["width"]) < 1
+            page.keyboard.press("Escape")
+            expect(enlarge).to_be_focused()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        finally:
+            page.close()
+
+
 def verify_confirmation(browser: Browser, base: str, db_path: Path) -> None:
     _check_recovery(browser, base, db_path)
     _check_native(browser, base)
+    _check_photo_fit(browser, base)

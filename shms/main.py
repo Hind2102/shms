@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import demo, services
+from . import demo, review_mode, services
 from .db import create_all, init_engine, new_session
 from .seed import seed
 from .settings import PACKAGE_DIR, get_settings
@@ -154,7 +154,10 @@ def create_app(database_url: str | None = None, seed_demo: bool = True) -> FastA
         return PlainTextResponse("Form expired or forged (missing CSRF token). Reload the page and try again.", 403)
 
     @app.exception_handler(pages.LoginRequired)
-    async def _login(_req: Request, _exc: Exception):
+    async def _login(req: Request, _exc: Exception):
+        if get_settings().review_mode:
+            destination = req.url.path + ("?" + req.url.query if req.url.query else "") if req.method == "GET" else "/"
+            return RedirectResponse(review_mode.welcome_path(destination), status_code=303)
         return RedirectResponse("/login", status_code=303)
 
     @app.exception_handler(services.WorkflowError)

@@ -143,18 +143,20 @@ def exercise(client, manager, env, mode):
         .json()
     )
     assert plain["photo_captured_at"] is None and plain["observed_at"] is None and plain["photo_latitude"] is None
+    client.get("/welcome").raise_for_status()
+    client.post(
+        "/review/role", data={"persona": "ahmed", "password": "123", "csrf_token": client.cookies["shms_csrf"]}
+    ).raise_for_status()
     page = client.get("/report?asset=HYD-PU210").raise_for_status().text
     assert ASSET in page
     csrf = {"csrf_token": client.cookies["shms_csrf"]}
     context = client.post("/report/photo-context", data=csrf, files=upload(fixture)).raise_for_status().json()
     assert context["simulated"] and context["candidates"][0]["id"] == ASSET
     assert context["equipment_id"] is None
-    client.post("/review/role", data={**csrf, "persona": "ahmed"}).raise_for_status()
-    csrf = {"csrf_token": client.cookies["shms_csrf"]}
     area_id = re.search(r'<option value="(\d+)" data-code="HYD"', page)[1]
     manager.get("/welcome").raise_for_status()
     manager.post(
-        "/review/role", data={"persona": "yousef", "csrf_token": manager.cookies["shms_csrf"]}
+        "/review/role", data={"persona": "yousef", "password": "123", "csrf_token": manager.cookies["shms_csrf"]}
     ).raise_for_status()
     dashboard = "/dashboard?area=HYD&category=walkway_obstruction"
 

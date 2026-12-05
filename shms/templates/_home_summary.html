@@ -17,7 +17,11 @@
          evidence_url ~ 'reported_areas') }}
 </section>
 {% elif home.role == 'area_owner' %}
-<p><a class="btn secondary" href="/queue?focus=verification#focused-heading">Closures to verify ({{ home.to_verify|length }})</a></p>
+<section class="role-summary" aria-label="Area action queues">
+  {% for action in home.actions %}
+    {{ kpi(action.title, action.n, action.desc, action.href ~ '#focused-heading', 'critical' if action.tone == 'danger' else '') }}
+  {% endfor %}
+</section>
 <section class="area-summary" aria-labelledby="owner-areas-heading"><h2 id="owner-areas-heading">My areas today</h2><div class="owner-area-list">{% for t in home.today %}<a href="/site?unit={{ t.area.code }}#unit-detail"><strong>{{ t.area.code }}</strong> {{ t.area.name }} <span>{{ t.active }} active · {{ t.high }} High/Extreme · {{ t.overdue }} overdue</span></a>{% else %}<p>No areas assigned.</p>{% endfor %}</div></section>
 {% elif home.role == 'supervisor' %}
 <section class="role-summary" aria-label="Supervisor priorities">

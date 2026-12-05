@@ -71,10 +71,10 @@ def check_password(password: str, stored: str | None) -> bool:
 
 
 def _session_mac(body: str) -> str:
-    # Isolate password-free previews and public demo accounts even when deployments share a secret.
+    # Isolate walkthrough and public demo accounts even when deployments share a secret.
     settings = get_settings()
     if settings.review_mode:
-        return _sign("review-session:" + body)
+        return _sign("review-password-session:" + body)
     if settings.demo_mode:
         return _sign("demo-session:" + body)
     return _sign("private-session:" + body)

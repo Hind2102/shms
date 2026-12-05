@@ -3,7 +3,7 @@
 .report-intake h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .65rem; }
 .report-intake h2 small { font-weight: 500; color: var(--muted); letter-spacing: normal; }
 .workspace .report-intake .photo-drop {
-  display: grid; gap: .4rem; justify-content: stretch; justify-items: center; cursor: auto;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; justify-content: stretch; justify-items: center; cursor: auto;
   margin: .85rem 0 .2rem; padding: 1rem; background: #f5f9fa; border: 1px dashed #8eaab4;
 }
 .workspace .report-intake .photo-drop.dragover { border-color: var(--accent); background: #e6f3f5; }
@@ -16,7 +16,7 @@
 .intake-file:focus-within { outline: 3px solid #2a7dd1; outline-offset: 3px; }
 .report-intake .photo-status { margin: 0; max-width: 100%; overflow-wrap: anywhere; color: var(--muted); }
 .report-intake .photo-status.err { color: #8e1c13; }
-.report-intake .photo-preview { max-height: 145px; max-width: 100%; margin: .35rem auto 0; }
+.report-intake .photo-preview { width: auto; height: auto; max-height: min(145px, 24vh); max-width: min(100%, 28rem); margin: .35rem auto 0; }
 .report-intake .intake-tools .btn { min-height: 44px; }
 .report-intake .intake-disclosure, .report-intake #pin-picker { border-bottom: 1px solid var(--line); margin: 0; }
 .report-intake .intake-disclosure[open] { padding-bottom: .7rem; }

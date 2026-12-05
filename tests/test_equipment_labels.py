@@ -9,6 +9,7 @@ import zxingcpp
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from shms import auth
 from shms import settings as settings_module
 from shms.seed import DEMO_PASSWORD
 from shms.settings import Settings
@@ -94,11 +95,33 @@ def test_review_label_uses_local_port_and_preserves_review_access_policy(app, se
         settings_module, "_settings", replace(settings, review_mode=True, public_base_url="https://site.example")
     )
     local = TestClient(app, base_url="http://localhost:9876")
-    page = local.get("/equipment/DIG-TK110/label")
+    label_path = "/equipment/DIG-TK110/label"
+    assert local.get(label_path).url.path == "/welcome"
+    page = local.post(
+        "/review/role",
+        data={
+            "persona": "ahmed",
+            "password": "123",
+            "csrf_token": local.cookies[auth.CSRF_COOKIE],
+            "return_to": label_path,
+        },
+    )
     target = decoded_label(page.text)
     assert target == "http://127.0.0.1:9876/scan/DIG-TK110"
     assert "this computer" in page.text
-    assert_report_preselection(local.get(target).text)
+    local.cookies.clear()
+    chooser = local.get(target)
+    assert chooser.url.path == "/welcome"
+    scan = local.post(
+        chooser.url.copy_with(path="/review/role", query=None),
+        data={
+            "persona": "ahmed",
+            "password": "123",
+            "csrf_token": local.cookies[auth.CSRF_COOKIE],
+            "return_to": chooser.url.params["return_to"],
+        },
+    )
+    assert_report_preselection(scan.text)
     remote = TestClient(app, client=("192.0.2.10", 55000))
     assert remote.get("/equipment/DIG-TK110/label").status_code == 403
     assert remote.get("/scan/DIG-TK110").status_code == 403
