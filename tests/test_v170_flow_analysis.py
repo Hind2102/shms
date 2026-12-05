@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from shms import analysis, flow, heatmap, services
 from shms.models import Hazard, Status, utcnow
+from shms.settings import get_settings
 from tests.conftest import CLOSE, OPEN_RESPONSE, login
 from tests.test_api import OWNER_DIG, REPORTER, SUPERVISOR, create, h
 
@@ -158,16 +159,21 @@ def test_analysis_top_overdue_trend_and_common(db):
     assert [x.risk_score for x in an.top] == sorted((x.risk_score for x in an.top), reverse=True)
     late = [x for x in db.scalars(select(Hazard)) if heatmap.is_overdue(x, an.now)]
     assert sum(r["count"] for r in an.overdue.values()) == len(late)
-    y, m, months = an.now.year, an.now.month, set()
+    # Independently reconstruct the six local receipt-month buckets from the synthetic records.
+    offset = timedelta(hours=get_settings().site_utc_offset_h)
+    month = (an.now + offset).date().replace(day=1)
+    months = []
     for _ in range(6):
-        months.add((y, m))
-        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
-    in_months = [
-        x
-        for x in db.scalars(select(Hazard))
-        if x.status != Status.DRAFT and (x.created_at.year, x.created_at.month) in months
-    ]
-    assert sum(sum(v) for v in an.trend.values()) == len(in_months)
+        months.append(month.strftime("%b %Y"))
+        month = (month - timedelta(days=1)).replace(day=1)
+    months.reverse()
+    assert an.months == months
+    expected = Counter()
+    for row in db.scalars(select(Hazard)):
+        receipt = row.confirmed_at or row.created_at
+        if row.status != Status.DRAFT and receipt <= an.now:
+            expected[row.area.code, (receipt + offset).strftime("%b %Y")] += 1
+    assert an.trend == {area.code: [expected[area.code, label] for label in months] for area in an.areas}
     for code, cm in an.common.items():
         if cm:
             assert cm[1] == max(v["count"] for (c, _), v in an.matrix.items() if c == code)
