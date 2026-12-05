@@ -569,10 +569,20 @@ def confirm(
         if field_submission or h.intake_context is not None:
             _open_response(db, h, actor, c, now)
 
+    # Assignment is a personal inbox task at every risk level. Combine a photography
+    # follow-up with that task so a retry or a second responsibility does not duplicate it.
+    assignment = ""
+    owner_has_action_notice = bool(c.follow_up_action.strip())
+    if h.status == Status.OPEN and (field_submission or h.intake_context is not None) and not owner_has_action_notice:
+        assignment = f"Plan permanent corrective action for case #{h.id} in {h.area.name}."
     if h.photo_exception_reason and h.photo_follow_up:
-        message = f"Photography follow-up for case #{h.id}: {h.photo_follow_up}"
-        db.add(Notification(user_id=h.area.owner_id, hazard=h, message=message, created_at=now))
-        _event(db, h, actor, "photo_follow_up_assigned", f"Area Owner {h.area.owner.name} notified. {message}", at=now)
+        follow_up = f"Photography follow-up for case #{h.id}: {h.photo_follow_up}"
+        assignment = f"{assignment} {follow_up}".strip()
+        _event(
+            db, h, actor, "photo_follow_up_assigned", f"Area Owner {h.area.owner.name} notified. {follow_up}", at=now
+        )
+    if assignment:
+        db.add(Notification(user_id=h.area.owner_id, hazard=h, message=assignment, created_at=now))
 
     from .photo_feedback import capture_confirmation
 
@@ -631,6 +641,18 @@ def plan_action(
     h.planned_action, h.action_owner_id, h.action_due_at = planned_action.strip(), owner.id, due
     note = f"{h.planned_action} (owner {owner.name}, due {due:%Y-%m-%d})" if due else h.planned_action
     _move(db, h, actor, Status.PLANNED, "planned", note, at=now)
+    from . import notify
+
+    recipients = {owner, h.area.owner} - {actor}
+    if recipients:
+        notify.send_on_commit(
+            db,
+            list(recipients),
+            h,
+            f"Case #{h.id} in {h.area.name}: corrective action assigned to {owner.name}",
+            note,
+            at=now,
+        )
     db.flush()
     return h
 
@@ -696,8 +718,8 @@ def can_verify(user: User, h: Hazard) -> bool:
     return user.role == Role.SUPERVISOR or user.id == h.reporter_id
 
 
-def verifiable_case_ids(db: Session, user: User, cases: Iterable[Hazard]) -> set[int]:
-    """Pending closures this reviewer can independently approve in the current repair cycle."""
+def _independent_case_ids(db: Session, user: User, cases: Iterable[Hazard]) -> set[int]:
+    """Pending closures for which this reviewer is independent of the repair cycle."""
     from .work_models import PermanentAction
 
     eligible = {
@@ -727,6 +749,19 @@ def verifiable_case_ids(db: Session, user: User, cases: Iterable[Hazard]) -> set
     return eligible.difference(db.scalars(contributed))
 
 
+def verifiable_case_ids(db: Session, user: User, cases: Iterable[Hazard]) -> set[int]:
+    """Pending closures this reviewer can approve now, with all permanent work completed."""
+    from .work_models import PermanentAction
+
+    independent = _independent_case_ids(db, user, cases)
+    if not independent:
+        return set()
+    unfinished = select(PermanentAction.hazard_id).where(
+        PermanentAction.hazard_id.in_(independent), PermanentAction.completed_at.is_(None)
+    )
+    return independent.difference(db.scalars(unfinished))
+
+
 def verify(db: Session, h: Hazard, actor: User, note: str = "", at: datetime | None = None) -> Hazard:
     """PENDING_VERIFICATION -> CLOSED."""
     _require_state(h, {Status.PENDING_VERIFICATION}, "verify")
@@ -738,7 +773,7 @@ def verify(db: Session, h: Hazard, actor: User, note: str = "", at: datetime | N
     _claim_transition(db, h)
     from .work_controls import require_completed_actions
 
-    if h.id not in verifiable_case_ids(db, actor, (h,)):
+    if h.id not in _independent_case_ids(db, actor, (h,)):
         raise PermissionDenied(
             "Independent verification requires a reviewer who did not own or complete permanent work in this repair cycle."
         )
@@ -749,6 +784,16 @@ def verify(db: Session, h: Hazard, actor: User, note: str = "", at: datetime | N
     return h
 
 
+def _notify_returned_case(db: Session, h: Hazard, actor: User, change: str, reason: str, at: datetime) -> None:
+    from . import notify
+
+    ids = {h.area.owner_id, h.assignee_id, h.action_owner_id} - {None, actor.id}
+    users = list(db.scalars(select(User).where(User.id.in_(ids))))
+    notify.send_on_commit(
+        db, users, h, f"Case #{h.id} in {h.area.name} {change}: review corrective action", reason, at=at
+    )
+
+
 def reject(db: Session, h: Hazard, actor: User, reason: str, at: datetime | None = None) -> Hazard:
     """PENDING_VERIFICATION -> OPEN: the closure was not good enough. A reason is mandatory."""
     _require_state(h, {Status.PENDING_VERIFICATION}, "reject the closure of")
@@ -757,7 +802,9 @@ def reject(db: Session, h: Hazard, actor: User, reason: str, at: datetime | None
     if not reason.strip():
         raise WorkflowError("Give a reason for rejecting the closure")
     _claim_transition(db, h)
-    _move(db, h, actor, Status.OPEN, "rejected", reason.strip(), at=at)
+    now = at or utcnow()
+    _move(db, h, actor, Status.OPEN, "rejected", reason.strip(), at=now)
+    _notify_returned_case(db, h, actor, "returned after verification review", reason, now)
     _clear_closure(h)
     db.flush()
     return h
@@ -777,6 +824,7 @@ def reopen(db: Session, h: Hazard, actor: User, reason: str, at: datetime | None
     # A reopened hazard gets a fresh target date from its risk band and starts escalation again.
     h.due_at = now + timedelta(days=risk.score(h.consequence, h.likelihood).target_days)
     h.escalation_level = 0
+    _notify_returned_case(db, h, actor, "reopened", reason, now)
     db.flush()
     return h
 
@@ -1030,10 +1078,40 @@ HIGH_LEVELS = ("High", "Extreme")
 LEVEL_ORDER = {"Low": 1, "Moderate": 2, "High": 3, "Extreme": 4}
 
 
-def action_cards(db: Session, user: User, now: datetime | None = None) -> list[dict]:
+def _assigned_work(db: Session, user: User, active: list[Hazard]) -> list[Hazard]:
+    """Current owned areas, original case assignees and explicitly delegated work."""
+    from .work_models import PermanentAction
+
+    actions = db.execute(
+        select(PermanentAction.hazard_id, PermanentAction.owner_id).where(
+            PermanentAction.completed_at.is_(None), PermanentAction.hazard_id.in_([h.id for h in active])
+        )
+    ).all()
+    unfinished = {row.hazard_id for row in actions}
+    delegated = {row.hazard_id for row in actions if row.owner_id == user.id}
+    areas = {area.id for area in user.areas}
+    return [
+        h
+        for h in active
+        if h.id in delegated
+        or (
+            (h.status in AWAITING_ACTION or h.id in unfinished)
+            and (h.area_id in areas or user.id in (h.assignee_id, h.action_owner_id))
+        )
+    ]
+
+
+def action_cards(
+    db: Session,
+    user: User,
+    now: datetime | None = None,
+    *,
+    active: list[Hazard] | None = None,
+    owner_work: list[Hazard] | None = None,
+) -> list[dict]:
     """'What needs my action now' (v1.7.0): three counts per role, each linking to the list behind it."""
     now = now or utcnow()
-    confirmed = list(db.scalars(select(Hazard).where(Hazard.status.in_(ACTIVE))))
+    confirmed = active if active is not None else list(db.scalars(select(Hazard).where(Hazard.status.in_(ACTIVE))))
     late = [h for h in confirmed if h.status in AWAITING_ACTION and h.due_at and h.due_at < now]
     pending = [h for h in confirmed if h.status == Status.PENDING_VERIFICATION]
 
@@ -1045,32 +1123,40 @@ def action_cards(db: Session, user: User, now: datetime | None = None) -> list[d
         mine_pending = verifiable_case_ids(db, user, pending)
         mine_late = [h for h in late if h.reporter_id == user.id]
         return [
-            card(len(drafts), "Reports to confirm", "Photo uploaded, not yet confirmed.", "/#my-reports", "warn"),
+            card(len(drafts), "Reports to confirm", "Photo uploaded, not yet confirmed.", "/work#my-reports", "warn"),
             card(len(mine_pending), "Closures to check", "Your reports closed by the owner.", "/queue", "warn"),
-            card(len(mine_late), "Your reports overdue", "Past target date with the owner.", "/#my-reports", "danger"),
+            card(
+                len(mine_late), "Your reports overdue", "Past target date with the owner.", "/work#my-reports", "danger"
+            ),
         ]
     if user.role == Role.AREA_OWNER:
-        mine = [h for h in confirmed if h.status in AWAITING_ACTION and user.id in (h.assignee_id, h.action_owner_id)]
+        mine = owner_work if owner_work is not None else _assigned_work(db, user, confirmed)
         return [
-            card(len(mine), "My queue", "Plan or close these.", "/queue", "warn"),
-            card(sum(h in late for h in mine), "Overdue", "Past their target close date.", "/queue", "danger"),
+            card(len(mine), "My queue", "Plan or close these.", "/queue?focus=active", "warn"),
+            card(
+                sum(h in late for h in mine),
+                "Overdue",
+                "Past their target close date.",
+                "/queue?focus=overdue",
+                "danger",
+            ),
             card(
                 sum(h.closed_by_id == user.id for h in pending),
                 "Awaiting verification",
                 "Closed by you; a supervisor or the reporter verifies.",
-                "/hazards?status=pending_verification",
+                "/queue?focus=awaiting",
             ),
         ]
     if user.role == Role.SUPERVISOR:
         waiting = [h for h in confirmed if h.status in AWAITING_ACTION]
         return [
-            card(len(waiting), "Awaiting action", "Open or planned, site-wide.", "/queue", "warn"),
-            card(len(late), "Overdue", "Past target date, site-wide.", "/analysis#od-h", "danger"),
+            card(len(waiting), "Awaiting action", "Open or planned, site-wide.", "/queue?focus=active", "warn"),
+            card(len(late), "Overdue", "Past target date, site-wide.", "/queue?focus=overdue", "danger"),
             card(
                 len(verifiable_case_ids(db, user, pending)),
                 "To verify",
                 "Closures waiting for your check.",
-                "/hazards?status=pending_verification",
+                "/queue?focus=verification",
                 "warn",
             ),
         ]
@@ -1089,17 +1175,25 @@ def role_home(db: Session, user: User, now: datetime | None = None) -> dict:
     dashboard; nothing here is a rating of how safe an area is."""
     now = now or utcnow()
     active = list(db.scalars(select(Hazard).where(Hazard.status.in_(ACTIVE))))
-    by_risk = sorted(active, key=lambda h: (-(h.risk_score or 0), h.due_at or now))
-    out: dict = {"role": user.role.value, "now": now, "actions": action_cards(db, user, now)}
+    by_risk = sorted(active, key=lambda h: (-(h.risk_score or 0), h.due_at or datetime.max, h.id))
+    mine_work = _assigned_work(db, user, by_risk)
+    out: dict = {
+        "role": user.role.value,
+        "now": now,
+        "outstanding": by_risk,
+        "assigned_work": mine_work,
+        "actions": action_cards(db, user, now, active=active, owner_work=mine_work),
+    }
     verifiable = verifiable_case_ids(db, user, active) if user.role in (Role.REPORTER, Role.SUPERVISOR) else set()
     if user.role == Role.REPORTER:
-        mine = db.scalars(select(Hazard).where(Hazard.reporter_id == user.id).order_by(Hazard.created_at.desc()))
-        out["my_reports"] = list(mine.all())[:20]
+        mine = db.scalars(
+            select(Hazard).where(Hazard.reporter_id == user.id).order_by(Hazard.created_at.desc(), Hazard.id.desc())
+        )
+        out["my_reports"] = list(mine)
         out["to_verify"] = [h for h in active if h.id in verifiable]
     elif user.role == Role.AREA_OWNER:
         out["today"] = my_areas_today(db, user, now)
-        mine = [h for h in active if h.status in AWAITING_ACTION and user.id in (h.assignee_id, h.action_owner_id)]
-        out["my_work"] = sorted(mine, key=lambda h: h.due_at or now)
+        out["my_work"] = mine_work
         out["due_soon"] = [h for h in out["my_work"] if h.due_at and h.due_at <= now + timedelta(days=3)]
         out["waiting_verification"] = [
             h for h in active if h.status == Status.PENDING_VERIFICATION and h.closed_by_id == user.id

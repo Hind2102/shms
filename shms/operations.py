@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import calendar
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from statistics import median
 from urllib.parse import urlencode
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from . import classification_reporting, equipment, recurrence, risk, taxonomy, work_controls
@@ -25,7 +25,9 @@ LEVELS = ("Low", "Moderate", "High", "Extreme")
 COLORS = {"Low": "#299668", "Moderate": "#e6cc38", "High": "#e89525", "Extreme": "#d64745"}
 PERIODS = {
     "week": "This week",
+    "previous_week": "Previous week",
     "month": "This month",
+    "previous_month": "Previous month",
     "quarter": "This quarter",
     "halfyear": "This half-year",
     "last6months": "Last six months",
@@ -66,9 +68,13 @@ class Selection:
         period = params.get("period", "month")
         if period not in PERIODS:
             period = "month"
+        monday = today - timedelta(days=today.weekday())
+        first = today.replace(day=1)
         start = {
-            "week": today - timedelta(days=today.weekday()),
-            "month": today.replace(day=1),
+            "week": monday,
+            "previous_week": monday - timedelta(weeks=1),
+            "month": first,
+            "previous_month": shift_month(first, -1),
             "quarter": today.replace(month=3 * ((today.month - 1) // 3) + 1, day=1),
             "halfyear": today.replace(month=1 if today.month <= 6 else 7, day=1),
             "last6months": shift_month(today, -6) + timedelta(days=1),
@@ -76,7 +82,9 @@ class Selection:
             "3years": shift_month(today, -36),
             "custom": today.replace(day=1),
         }[period]
-        end = today
+        end = {"previous_week": monday - timedelta(days=1), "previous_month": first - timedelta(days=1)}.get(
+            period, today
+        )
         messages = []
         if period == "custom":
             start, end = parse_date(params.get("start", ""), start), parse_date(params.get("end", ""), end)
@@ -144,6 +152,35 @@ class Selection:
 
     def includes(self, value: datetime | None) -> bool:
         return value is not None and self.lower <= value < self.upper
+
+    def period_navigation(self, now: datetime) -> dict:
+        """Keep the filters when jumping to a preset or stepping between calendar weeks/months."""
+        today = site_date(now)
+        presets = [
+            {"label": PERIODS[key], "query": replace(self, period=key).query(), "active": self.period == key}
+            for key in ("week", "previous_week", "month", "previous_month")
+        ]
+        month = self.period in ("month", "previous_month") or (
+            self.period == "custom"
+            and self.start.day == 1
+            and self.end == min(today, shift_month(self.start, 1) - timedelta(days=1))
+        )
+        week = self.period in ("week", "previous_week") or (
+            self.period == "custom"
+            and self.start.weekday() == 0
+            and self.end == min(today, self.start + timedelta(days=6))
+        )
+        steps = []
+        if month or week:
+            for delta, label in ((-1, "Earlier"), (1, "Later")):
+                start = shift_month(self.start, delta) if month else self.start + timedelta(weeks=delta)
+                following = shift_month(start, 1) if month else start + timedelta(weeks=1)
+                if shift_month(today, -36) <= start <= today:
+                    target = replace(self, start=start, end=min(today, following - timedelta(days=1)))
+                    steps.append(
+                        {"label": f"{label} {'month' if month else 'week'}", "query": target.query(fixed_dates=True)}
+                    )
+        return {"presets": presets, "steps": steps}
 
 
 def state_at(hazard: Hazard, cutoff: datetime, now: datetime) -> str | None:
@@ -333,6 +370,12 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
 
     recurring = Counter(r["hazard"].equipment_id for r in cohort if r["hazard"].equipment_id)
     initial_dates = [received_at(h) for h in hazards]
+    coverage_start = min(initial_dates, default=None)
+    site_coverage_start = coverage_start
+    if selection.area or selection.category or selection.level:
+        site_coverage_start = db.scalar(
+            select(func.min(func.coalesce(Hazard.confirmed_at, Hazard.created_at))).where(Hazard.status != Status.DRAFT)
+        )
     catalogue = equipment.all_equipment()
     exclusive_end = min(selection.upper, now + timedelta(microseconds=1))
     indicators = work_controls.period_indicators(db, [r["hazard"].id for r in outstanding], exclusive_end)
@@ -368,7 +411,8 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
         "verified": [r for r in rows if r["hazard"].id in verified_ids],
         "map_rows": map_rows,
         "reopened": [r for r in rows if r["hazard"].id in reopen_ids],
-        "coverage_start": min(initial_dates) if initial_dates else None,
+        "coverage_start": coverage_start,
+        "site_coverage_start": site_coverage_start,
         "coverage_end": max(initial_dates) if initial_dates else None,
         "missing_history": missing,
         "kpis": {

@@ -184,12 +184,15 @@ def welcome(
 ) -> HTMLResponse | RedirectResponse:
     if not get_settings().review_mode:
         return RedirectResponse("/" if user else "/login", status_code=303)
-    owners = db.scalars(
-        select(User)
-        .where(User.role == Role.AREA_OWNER, User.username.in_(review_mode.PERSONAS))
-        .order_by(User.username)
-    ).all()
-    return render(request, "welcome.html", None, db, owners=owners)
+    people = db.scalars(select(User).where(User.username.in_(review_mode.PERSONAS)).order_by(User.name)).all()
+    return render(
+        request,
+        "welcome.html",
+        None,
+        db,
+        owners=[person for person in people if person.role == Role.AREA_OWNER],
+        employees=[person for person in people if person.role == Role.REPORTER],
+    )
 
 
 @router.get("/login")
@@ -275,15 +278,17 @@ def _operations_page(request: Request, user: User, db: Session):
     insights = management_insights.build(data)
     measure = request.query_params.get("evidence")
     if measure is not None:
-        if measure == "matrix":
+        if measure in ("matrix", "recorded_type"):
             cell_area = request.query_params.get("cell_area")
             cell_category = request.query_params.get("cell_category")
             rows = [
                 row
                 for row in data["cohort"]
-                if row["hazard"].area.code == cell_area and (row["hazard"].category_code or "") == cell_category
+                if (measure == "recorded_type" or row["hazard"].area.code == cell_area)
+                and (row["hazard"].category_code or "") == cell_category
             ]
-            title = f"Reports received · {cell_area} · {taxonomy.name(cell_category)}"
+            scope = f"{cell_area} · " if measure == "matrix" else ""
+            title = f"Reports received · {scope}{taxonomy.name(cell_category)}"
         elif measure in insights["evidence"]:
             rows = insights["evidence"][measure]
             title = management_insights.EVIDENCE_TITLES[measure]
@@ -297,6 +302,7 @@ def _operations_page(request: Request, user: User, db: Session):
             db,
             title=title,
             selected=selected,
+            comparison_interval=next((i for i in insights["change"]["intervals"] if i["key"] == measure), None),
             rows=sorted(rows, key=lambda r: (operations.received_at(r["hazard"]), r["hazard"].id), reverse=True),
         )
     home = services.role_home(db, user)
@@ -313,7 +319,7 @@ def _operations_page(request: Request, user: User, db: Session):
         selected=selected,
         mapdata=role_landing.map_payload(data, scope),
         home=home,
-        action_groups=role_landing.action_groups(home),
+        current_cases=role_landing.current_preview(home) if not dashboard else [],
         map_scope=scope,
         dashboard=dashboard,
         zones=site_layout.REPORTING,
@@ -387,17 +393,29 @@ def operations_csv(request: Request, user: User = Depends(page_user), db: Sessio
 
 @router.get("/work")
 def work_page(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
-    mine = list(
-        db.scalars(select(Hazard).where(Hazard.reporter_id == user.id).order_by(Hazard.created_at.desc()).limit(30))
+    home = services.role_home(db, user)
+    control_queues = work_controls.queues(db, user, home["now"])
+    mine = (
+        []
+        if user.role == Role.REPORTER
+        else list(
+            db.scalars(
+                select(Hazard).where(Hazard.reporter_id == user.id).order_by(Hazard.created_at.desc(), Hazard.id.desc())
+            )
+        )
     )
+    queues = []
+    if user.role == Role.SUPERVISOR:
+        queues = role_landing.queue_dashboard(home, control_queues, user, {h.id for h in home["to_verify"]})
     return render(
         request,
         "work.html",
         user,
         db,
-        home=services.role_home(db, user),
+        home=home,
         mine=mine,
-        control_queues=work_controls.queues(db, user),
+        control_queues=control_queues,
+        queues=queues,
     )
 
 
@@ -524,12 +542,20 @@ def analysis_page(
     db: Session = Depends(get_session),
 ):
     an = analysis.compute(db, heatmap.Filters.parse(window, category, status, area, level))
+    selected = operations.Selection.parse(request.query_params, an.now)
+    snapshot = operations.compute(db, selected, an.now)
+    rank = "risk" if request.query_params.get("rank") == "risk" else "frequency"
     return render(
         request,
         "analysis.html",
         user,
         db,
         an=an,
+        selected=selected,
+        op=snapshot,
+        insights=management_insights.build(snapshot),
+        category_rows=management_insights.compare_types(snapshot, rank),
+        rank=rank,
         basis=analysis.BASIS,
         statuses=heatmap.STATUSES,
         windows=analysis.WINDOWS,
@@ -940,6 +966,7 @@ def _confirm_page(request: Request, user: User, db: Session, h: Hazard, **contex
         db,
         h=h,
         suggestions=services.stored_suggestions(h),
+        ppe_regions=check_execution.ppe_regions(h),
         photo_review=_photo_review(h),
         consequences=risk.consequence_levels(),
         areas=list(db.scalars(select(Area).order_by(Area.name))),
@@ -1107,7 +1134,17 @@ async def confirm_submit(
 
 def _register_query(status: str, area: str, level: str, category: str, q: str):
     stmt = select(Hazard).where(Hazard.status != Status.DRAFT).order_by(Hazard.created_at.desc())
-    if status in {s.value for s in Status if s != Status.DRAFT}:
+    if status == "unclosed":
+        stmt = (
+            stmt.where(Hazard.status.in_(services.ACTIVE))
+            .order_by(None)
+            .order_by(
+                Hazard.risk_score.desc(),
+                Hazard.due_at.asc().nulls_last(),
+                Hazard.id,
+            )
+        )
+    elif status in {s.value for s in Status if s != Status.DRAFT}:
         stmt = stmt.where(Hazard.status == Status(status))
     if area:
         stmt = stmt.join(Area).where(Area.code == area)
@@ -1150,6 +1187,7 @@ def hazard_list(
     level: str = "",
     category: str = "",
     q: str = "",
+    page: int = Query(1, ge=1),
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
 ):
@@ -1161,13 +1199,22 @@ def hazard_list(
         counts[st.value] = n
     areas = list(db.scalars(select(Area).order_by(Area.name)))
     f = {"status": status, "area": area, "level": level, "category": category, "q": q}
+    page_size = 300
+    page_count = max(1, (len(hazards) + page_size - 1) // page_size) if status == "unclosed" else 1
+    page = min(page, page_count)
+    offset = (page - 1) * page_size
+    visible = hazards[offset : offset + page_size]
     return render(
         request,
         "hazards.html",
         user,
         db,
-        hazards=hazards[:300],
-        verifiable_ids=services.verifiable_case_ids(db, user, hazards[:300]),
+        hazards=visible,
+        page=page,
+        page_count=page_count,
+        offset=offset,
+        now=utcnow(),
+        verifiable_ids=services.verifiable_case_ids(db, user, visible),
         total=len(hazards),
         counts=counts,
         areas=areas,
@@ -1267,28 +1314,26 @@ def process_help(request: Request, user: User = Depends(page_user), db: Session 
 
 @router.get("/queue")
 def my_queue(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
-    q = select(Hazard).where(Hazard.status.in_(services.AWAITING_ACTION))
-    if user.role == Role.AREA_OWNER:
-        q = q.where((Hazard.assignee_id == user.id) | (Hazard.action_owner_id == user.id))
-    elif user.role != Role.SUPERVISOR:
-        q = q.where(Hazard.assignee_id == user.id)
-    hazards = sorted(db.scalars(q), key=lambda h: (-(h.risk_score or 0), h.due_at or datetime.max))
-    # Closures this user may verify: supervisors all, reporters their own reports; never one they closed themselves.
-    pq = select(Hazard).where(Hazard.status == Status.PENDING_VERIFICATION)
-    if user.role != Role.SUPERVISOR:
-        pq = pq.where(Hazard.reporter_id == user.id)
-    pending = list(db.scalars(pq.order_by(Hazard.closed_at)))
-    verifiable_ids = services.verifiable_case_ids(db, user, pending)
-    to_verify = [h for h in pending if h.id in verifiable_ids]
+    home = services.role_home(db, user)
+    controls = work_controls.queues(db, user, home["now"])
+    verifiable = services.verifiable_case_ids(db, user, home["outstanding"])
+    queues = role_landing.queue_dashboard(home, controls, user, verifiable)
+    default = "active" if user.role == Role.AREA_OWNER else "verification"
+    key = request.query_params.get("focus", default)
+    selected = next((queue for queue in queues if queue["key"] == key), None)
+    if selected is None:
+        raise HTTPException(422, "Unknown queue for this workspace")
     return render(
         request,
         "queue.html",
         user,
         db,
-        hazards=hazards,
-        to_verify=to_verify,
-        verifiable_ids=verifiable_ids,
-        control_queues=work_controls.queues(db, user),
+        home=home,
+        queues=queues,
+        selected_queue=selected,
+        focus=key,
+        verifiable_ids=verifiable,
+        rows_by_id={row["h"].id: row for row in controls["rows"]},
     )
 
 
@@ -1326,6 +1371,7 @@ def hazard_detail(
             db.scalars(select(User).where(User.role.in_([Role.AREA_OWNER, Role.SUPERVISOR])).order_by(User.id))
         ),
         suggestions=services.stored_suggestions(h),
+        ppe_regions=check_execution.ppe_regions(h),
         related=equipment.case_history(db, h.equipment_id, h.id),
         created=created,
         error=error,

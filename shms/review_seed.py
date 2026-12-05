@@ -5,12 +5,14 @@ performance. The existing seed and its equipment associations are retained.
 """
 
 import random
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from . import equipment, notify, services, taxonomy
-from .models import Area, Hazard, User, utcnow
+from .models import Area, Hazard, Role, User, utcnow
+from .roster import STAFF, ZONE_OWNER
 
 SCENARIOS = {
     "floor_liquid": (
@@ -70,18 +72,31 @@ SCENARIOS = {
 }
 
 
-def seed_review_history(db, now=None):
-    if db.scalar(select(Hazard.id).where(Hazard.idem_key == "review-v2-000")):
-        return
+def seed_review_history(db: Session, now: datetime | None = None, *, staff_examples_only: bool = False) -> None:
     now = now or utcnow()
-    rng = random.Random(20261204)
+    users = {u.username: u for u in db.scalars(select(User).where(User.username.in_(STAFF)))}
     areas = {a.code: a for a in db.scalars(select(Area))}
-    reporter = db.scalar(select(User).where(User.username == "ahmed"))
-    supervisor = db.scalar(select(User).where(User.username == "sara"))
+    # A walkthrough may contain custom accounts or a different operating structure. Only
+    # the full, recognised synthetic setup may receive scenarios attributed to these people.
+    if not all(
+        (u := users.get(key))
+        and (u.name, u.role, u.employee_id, u.principal_plant, u.email)
+        == (profile.name, profile.role, profile.employee_id, profile.plant, f"{key}@shms.example")
+        for key, profile in STAFF.items()
+    ) or not all(code in areas and areas[code].owner_id == users[key].id for code, key in ZONE_OWNER.items()):
+        return
+    _seed_staff_examples(db, now, users, areas)
+    if staff_examples_only or db.scalar(select(Hazard.id).where(Hazard.idem_key == "review-v2-000")):
+        db.commit()
+        return
+    rng = random.Random(20261204)
+    reporters = {u.principal_plant: u for u in users.values() if u.role == Role.REPORTER}
+    supervisor = users["sara"]
     assets = sorted(equipment.all_equipment().values(), key=lambda a: a.id)
     with notify.no_mail():
         for i, asset in enumerate(assets * 3):
             area = areas[asset.area_code]
+            reporter = reporters[STAFF[ZONE_OWNER[area.code]].plant]
             preferred = (
                 ("caustic_leak", "floor_liquid", "walkway_obstruction")
                 if area.code in {"DIG", "PRC", "HYD", "FLT", "CLR", "TNK"}
@@ -143,3 +158,101 @@ def seed_review_history(db, now=None):
                     if age > 28 or i % 4 == 3:
                         services.verify(db, h, supervisor, "Synthetic independent effectiveness check", at=verified)
     db.commit()
+
+
+# All records below are synthetic. A stable per-reporter key allows an existing
+# walkthrough to acquire current examples without rewriting older authors or decisions.
+_STAFF_CASES = (
+    (
+        "ahmed",
+        "HYD-PU210",
+        "floor_liquid",
+        3,
+        3,
+        "Liquid extends from the pump base onto the inspection route.",
+        "The walking surface is wet where operators check the pump.",
+        "Inspect the pump seal, repair the source and check the floor after restart.",
+    ),
+    (
+        "ravi",
+        "BXH-CV101",
+        "floor_opening",
+        4,
+        4,
+        "A section of raised walkway grating is missing beside the feed conveyor.",
+        "A person entering from the discharge platform could fall through the opening.",
+        "Reinstate the load-rated grating and inspect the adjacent fixings before reopening.",
+    ),
+    (
+        "fatima",
+        "CLR-PU142",
+        "walkway_obstruction",
+        2,
+        3,
+        "A wash hose crosses the marked route to the underflow pump.",
+        "Operators use this narrow route during each round and could trip over the hose.",
+        "Install a hose reel away from the route and verify clear access.",
+    ),
+    (
+        "nadia",
+        "CAL-KL160",
+        "hot_surface",
+        3,
+        3,
+        "Insulation is missing from the calciner inspection access.",
+        "The exposed surface is within reach during routine access.",
+        "Replace the damaged insulation and verify the external surface temperature.",
+    ),
+    (
+        "bilal",
+        "WKS-WS301",
+        "walkway_obstruction",
+        2,
+        2,
+        "A pallet of spare parts extends into the marked workshop walkway.",
+        "A worker carrying tools may step into the vehicle lane to pass the pallet.",
+        "Relocate the pallet and mark a dedicated storage bay.",
+    ),
+    (
+        "hessa",
+        "LAB-LB310",
+        "no_eye_protection",
+        3,
+        2,
+        "A splash-exposed sample transfer started without eye protection.",
+        "Open sample transfer can expose the operator's eyes to a splash.",
+        "Restock suitable splash goggles at the transfer bench and check availability each shift.",
+    ),
+)
+
+
+def _seed_staff_examples(db: Session, now: datetime, users: dict[str, User], areas: dict[str, Area]) -> None:
+    assets = equipment.all_equipment()
+    with notify.no_mail():
+        for index, (username, asset_id, code, c, likelihood, note, basis, work) in enumerate(_STAFF_CASES):
+            reporter = users[username]
+            key = f"staff-walkthrough-v1-{username}"
+            if services.find_by_idem_key(db, reporter, key):
+                continue
+            asset = assets[asset_id]
+            area = areas[asset.area_code]
+            at = now - timedelta(hours=index + 1)
+            hazard = services.create_draft(db, reporter, area, None, None, at=at, idem_key=key, equipment_id=asset_id)
+            response = services.Confirmation(
+                category_code=code,
+                consequence=c,
+                likelihood=likelihood,
+                description=f"Synthetic walkthrough · {note}",
+                assessment_note=basis,
+                no_safe_action_reason="The permanent work requires the area team's equipment and authorisation.",
+                follow_up_action=work,
+            )
+            if username == "ahmed":
+                response.no_safe_action_reason = ""
+                response.immediate_action = "Marked the wet section and redirected foot traffic around the pump."
+                response.implemented_by = reporter.name
+                response.implemented_at = at.replace(tzinfo=UTC)
+                response.temporary_consequence, response.temporary_likelihood = 3, 1
+                response.review_at = (at + timedelta(hours=4)).replace(tzinfo=UTC)
+            services.confirm(db, hazard, reporter, response, at=at, field_submission=True)
+            hazard.risk_basis = "synthetic_assessed"

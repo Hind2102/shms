@@ -1,0 +1,14 @@
+<nav class="management-periods" aria-label="Reporting period shortcuts">
+  <div class="period-presets">
+    {% for preset in insights.navigation.presets %}
+      <a href="{{ request.url.path }}?{{ preset.query }}"{% if preset.active %} aria-current="true"{% endif %}>{{ preset.label }}</a>
+    {% endfor %}
+  </div>
+  <div class="period-step">
+    <strong>{{ selected.start.strftime('%d %b %Y') }} – {{ selected.end.strftime('%d %b %Y') }}</strong>
+    {% for step in insights.navigation.steps %}
+      <a href="{{ request.url.path }}?{{ step.query }}">{{ step.label }}</a>
+    {% endfor %}
+    {% if request.url.path == '/' %}<a href="#overview-filters">All dates and filters</a>{% endif %}
+  </div>
+</nav>

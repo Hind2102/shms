@@ -324,3 +324,6 @@ body.workspace { font:16px/1.55 var(--display); background:var(--bg); color:var(
   .workspace .role-access td:nth-child(2) { margin: 3px 0 7px; color: var(--muted); font-size: .86rem; }
   .role-access td:nth-child(2)::before { content: 'Workspace · '; }
 }
+
+.register-pages { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
+.register-pages a { padding: .5rem; }

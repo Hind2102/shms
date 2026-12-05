@@ -2,7 +2,7 @@
 {% from "_macros.html" import level, status %}
 {% block title %}{{ "Management analysis" if dashboard else "Home" }}{% endblock %}
 {% block body_class %}operations-page{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/operations.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/operations.css"><link rel="stylesheet" href="/static/management.css">{% endblock %}
 {% block content %}
 {% set roles = {
   'manager': ('Management overview', 'Site management', 'Review site priorities and closure performance.'),
@@ -11,7 +11,7 @@
   'reporter': ('Reporting workspace', 'Employee', 'Report a hazard and follow the response to your observations.')
 } %}
 <header class="ops-heading role-heading">
-  <div><span class="eyebrow">{{ roles[home.role][1] }}</span><h1>{{ 'Management analysis' if dashboard else roles[home.role][0] }}</h1><p>{{ 'Review period measures and their supporting cases.' if dashboard else roles[home.role][2] }}</p></div>
+  <div><span class="eyebrow">{{ roles[home.role][1] }}{% if not dashboard %} · {{ user.name }}{% endif %}</span><h1>{{ 'Management analysis' if dashboard else roles[home.role][0] }}</h1><p>{{ 'Review period measures and their supporting cases.' if dashboard else ([user.employee_id, user.principal_plant]|select|join(' · ') if user.employee_id else roles[home.role][2]) }}</p></div>
   <div class="ops-heading-actions">
     {% if home.role == 'manager' and not dashboard %}<a class="btn secondary" href="/dashboard?{{ selected.query() }}#management">Management analysis</a>{% endif %}
     <a class="btn primary" href="/report">Report a hazard</a>
@@ -19,7 +19,8 @@
 </header>
 {% if not dashboard and selected.period != 'custom' %}{% include '_workspace_live.html' %}{% endif %}
 {% if dashboard %}
-<details class="home-map-options dashboard-filters" id="period-controls" open>
+{% include '_management_periods.html' %}
+<details class="home-map-options dashboard-filters" id="period-controls">
   <summary>Reporting period and filters · {{ operations.PERIODS[selected.period] }}</summary>
   {% include '_operations_filters.html' %}
 </details>
@@ -36,7 +37,10 @@
   <summary>My full workspace</summary>
   <div class="role-panel-heading"><h2>What needs action now</h2><a href="/work">Open workspace</a></div>
   <div class="action-cards">{% for c in home.actions %}<a class="action-card {{ c.tone }}" href="{{ c.href }}"><span class="n">{{ c.n }}</span><span class="t">{{ c.title }}</span><span class="d">{{ c.desc }}</span></a>{% endfor %}</div>
-  {% include '_role_work.html' %}
+  {% if home.role == 'manager' %}{% include '_role_work.html' %}
+  {% elif home.role == 'reporter' %}<p><a href="/work#my-reports">Your reports</a></p>
+  {% elif home.role == 'area_owner' %}<p><a href="/queue?focus=active">Your open hazards</a></p>
+  {% else %}<p><a href="/queue?focus=verification">Waiting for your verification</a></p>{% include '_role_work.html' %}{% endif %}
 </details>
 {% endif %}
 {% set _ = op.charts.update({'recurrence': insights.repeats}) %}

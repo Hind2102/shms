@@ -349,3 +349,21 @@ table.data tbody tr:hover { background: #f5f8fc; }
 .late-tag, .overdue { color: #b3261e; font-weight: 700; }
 .board-page.dark h1, .board-page.dark h2, .board-page.dark h3 { color: inherit; }
 .chip { font-size: 16px; } /* v1.6.0 rule: phone text ≥ 16 px */
+
+/* Keep recorded regions registered to the displayed image at both viewing sizes. */
+.ppe-evidence { margin: 12px 0; }
+.ppe-evidence a { display: inline-flex; flex-direction: column; align-items: start; max-width: 100%; }
+.ppe-picture { display: inline-block; position: relative; max-width: 100%; line-height: 0; }
+.ppe-picture img { display: block; width: auto; height: auto; max-width: 100%; max-height: 320px; }
+.ppe-region { position: absolute; box-sizing: border-box; border: 2px solid #ffbb36; box-shadow: 0 0 0 1px #152b3c, inset 0 0 0 1px #152b3c; }
+.ppe-region::before { content: attr(data-number); position: absolute; left: -2px; bottom: 100%; font: bold .75rem/1.2 sans-serif; color: #fff; background: #152b3c; padding: 1px 3px; }
+.ppe-region[data-near-top]::before { bottom: auto; top: 0; }
+.ppe-enlarge { padding: 5px 0; }
+.ppe-evidence ol, .ppe-viewer ol { margin: 4px 0; padding-left: 1.6rem; }
+.ppe-viewer { width: fit-content; max-width: 94vw; max-height: 94vh; padding: 14px; border: 1px solid #526477; border-radius: 8px; overflow: auto; }
+.ppe-viewer::backdrop { background: rgb(12 28 42 / 80%); }
+.ppe-viewer-tools { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+.ppe-viewer [data-full-photo] { max-height: 75vh; overflow: auto; }
+.ppe-viewer .ppe-picture img { max-height: 70vh; }
+.ppe-viewer[data-zoomed] .ppe-picture { width: max-content; max-width: none; }
+.ppe-viewer[data-zoomed] .ppe-picture img { max-width: none; max-height: none; }

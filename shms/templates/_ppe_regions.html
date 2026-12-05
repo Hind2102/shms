@@ -1,0 +1,22 @@
+<figure class="ppe-evidence">
+  <a href="/photos/{{ h.photo_path }}" data-enlarge-ppe aria-label="Enlarge marked photo">
+    <span class="ppe-picture">
+      <img src="/photos/{{ h.photo_path }}" alt="Reported photo with numbered PPE check regions">
+      {% for region in ppe_regions %}
+      <span aria-hidden="true" class="ppe-region" data-region="{{ region.part }}" data-number="{{ loop.index }}"{% if region.y1 < 0.08 %} data-near-top{% endif %}
+            style="left:{{ region.x1 * 100 }}%;top:{{ region.y1 * 100 }}%;width:{{ (region.x2 - region.x1) * 100 }}%;height:{{ (region.y2 - region.y1) * 100 }}%"></span>
+      {% endfor %}
+    </span>
+    <span class="ppe-enlarge">Enlarge marked photo</span>
+  </a>
+  <figcaption>
+    <strong>Original PPE check</strong>
+    <ol>{% for region in ppe_regions %}<li>{{ region.part|capitalize }} · {{ region.caption }}</li>{% endfor %}</ol>
+  </figcaption>
+</figure>
+<dialog class="ppe-viewer" aria-label="Marked observation photo">
+  <div class="ppe-viewer-tools"><button type="button" class="btn secondary" data-zoom-photo aria-pressed="false">Zoom in</button>
+    <button type="button" class="btn secondary" data-close-photo autofocus>Close photo</button></div>
+  <div data-full-photo tabindex="0" role="region" aria-label="Photo and numbered findings"></div>
+</dialog>
+<script src="/static/ppe-evidence.js" defer></script>

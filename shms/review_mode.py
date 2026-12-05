@@ -5,15 +5,9 @@ from pathlib import Path
 from fastapi import HTTPException
 from sqlalchemy.engine import make_url
 
-PERSONAS = {
-    "yousef": "Management · site performance",
-    "ahmed": "Employee · report and follow up",
-    "khalid": "Area owner · Digestion & feed",
-    "mariam": "Area owner · Clarification & CCL wash",
-    "omar": "Area owner · Hydrate, precipitation & calcination",
-    "noura": "Area owner · Utilities & support areas",
-    "sara": "Safety supervisor · verify and investigate",
-}
+from .roster import STAFF
+
+PERSONAS = {username: staff.label for username, staff in STAFF.items()}
 
 
 def check_config(settings, database_url):

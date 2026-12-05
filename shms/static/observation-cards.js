@@ -537,6 +537,22 @@
     draw();
     focusCard(card, 'group');
   });
+  const correctPhoto = byId('correct-photo-suggestion');
+  if (correctPhoto) {
+    correctPhoto.hidden = false;
+    correctPhoto.addEventListener('click', () => {
+      const cards = review.active();
+      const card = cards.find(item => item.photoCode) ||
+        (cards.length === 1 ? cards[0] : cards.find(item => !item.category && !item.sources.length));
+      if (!card) {
+        status.textContent = 'Edit the observation that needs correcting, or add another hazard.';
+        return byId('add-observation').focus();
+      }
+      card.editing = true;
+      draw();
+      focusCard(card, 'group');
+    });
+  }
   note.addEventListener('input', () => {
     for (const card of review.cards) paintState(card);
   });

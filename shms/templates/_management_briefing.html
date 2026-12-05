@@ -8,6 +8,7 @@
 {%- endmacro %}
 <section class="ops-chart-card management-briefing" aria-labelledby="briefing-heading">
   <h3 id="briefing-heading">Management briefing</h3>
+  {% if not dashboard and home.role != 'manager' %}{% include '_management_findings.html' %}{% endif %}
   <p>The period had {{ records('reported', op.kpis.reported ~ ' confirmed report' ~ ('s' if op.kpis.reported != 1 else '')) }}
   and {{ records('verified', op.kpis.verified ~ ' case' ~ ('s' if op.kpis.verified != 1 else '') ~ ' with verified closure') }}.
   At period end, {{ records('active', op.kpis.active ~ ' case' ~ ('s' if op.kpis.active != 1 else '')) }} remained outstanding,
@@ -15,27 +16,5 @@
   <p>Outstanding work included {{ records('overdue', op.kpis.overdue ~ ' overdue action' ~ ('s' if op.kpis.overdue != 1 else '')) }}
   and {{ records('pending', op.kpis.pending ~ ' case' ~ ('s' if op.kpis.pending != 1 else '') ~ ' awaiting independent verification') }}.</p>
   {% if op.missing_history %}<p>{{ op.missing_history }} additional {{ 'case was' if op.missing_history == 1 else 'cases were' }} excluded because status at period end could not be established from recorded transitions.</p>{% endif %}
-  <div class="management-highlights">
-    <article>
-      <span>Priority area · outstanding High or Extreme cases</span>
-      {% if insights.priority_areas %}
-        <strong>{{ leaders('priority', insights.priority_areas, 'name') }}</strong>
-        <small>{{ insights.priority_area.high }} outstanding High or Extreme {{ 'case' if insights.priority_area.high == 1 else 'cases' }}{% if insights.priority_areas|length > 1 %} in each of {{ insights.priority_areas|length }} tied areas{% endif %} at period end.</small>
-      {% else %}<strong>No outstanding cases assessed High or Extreme</strong>{% endif %}
-    </article>
-    <article>
-      <span>Most reported hazard type · selected period</span>
-      {% if insights.top_types %}
-        <strong>{{ leaders('types', insights.top_types, 'label') }}</strong>
-        <small>{{ insights.top_type.n }} confirmed {{ 'report' if insights.top_type.n == 1 else 'reports' }}{% if insights.top_types|length > 1 %} for each of {{ insights.top_types|length }} tied types{% endif %}.</small>
-      {% else %}<strong>No classified reports in this period</strong>{% endif %}
-    </article>
-    <article>
-      <span>Repeated issue · same equipment and type</span>
-      {% if insights.top_repeats %}
-        <strong>{{ leaders('repeats', insights.top_repeats, 'label') }}</strong>
-        <small>{{ insights.repeat.n }} reports{% if insights.top_repeats|length > 1 %} for each of {{ insights.top_repeats|length }} tied pairs{% endif %} during the period.</small>
-      {% else %}<strong>No equipment and type pair reported twice in this period</strong>{% endif %}
-    </article>
-  </div>
+  {% if insights.priority_areas %}<p>{{ leaders('priority', insights.priority_areas, 'name') }} led in outstanding High or Extreme cases at period end, with {{ insights.priority_area.high }}{% if insights.priority_areas|length > 1 %} in each tied area{% endif %}.</p>{% endif %}
 </section>

@@ -1,0 +1,52 @@
+{% set evidence_url = '/?' ~ selected.query(fixed_dates=true) ~ '&evidence=' %}
+{% from '_macros.html' import level as risk_badge %}
+{% macro names(labels) -%}
+  {{ labels[:2]|join(' and ') }}{% if labels|length > 2 %} and {{ labels|length - 2 }} more{% endif %}
+{%- endmacro %}
+<section class="management-findings" aria-label="Period findings">
+  <article class="finding">
+    <h3>Most frequently reported</h3>
+    {% if insights.top_types %}
+      <strong><a href="{{ evidence_url }}types">{{ names(insights.top_types|map(attribute='label')|list) }}</a></strong>
+      <p>{{ insights.top_type.n }} of {{ op.kpis.reported }} reports{% if insights.top_types|length > 1 %} for each of {{ insights.top_types|length }} tied types{% else %} with this hazard type{% endif %}.</p>
+    {% else %}<strong>No classified reports</strong>{% endif %}
+  </article>
+  <article class="finding finding-risk">
+    <h3>Highest assessed risk</h3>
+    {% set peak = insights.evidence.highest_risk %}
+    {% if peak %}
+      <strong><a href="{{ evidence_url }}highest_risk">{{ peak[0].score }} / 25</a> {% for band in insights.peak_levels %}{{ risk_badge(band) if band in operations.LEVELS else band }}{% endfor %}</strong>
+      <p>{{ names(insights.peak_labels) }} · {{ peak|length }} {{ 'case' if peak|length == 1 else 'cases' }} at this initial score.</p>
+    {% else %}<strong>No initial score recorded</strong>{% endif %}
+  </article>
+  <article class="finding">
+    <h3>Repeated locations</h3>
+    {% if insights.top_repeats %}
+      <strong><a href="{{ evidence_url }}repeats">Same equipment</a></strong>
+      <p>{{ names(insights.top_repeats|map(attribute='label')|list) }} · {{ insights.repeat.n }} reports{% if insights.top_repeats|length > 1 %} per tied pair{% endif %}.</p>
+    {% elif insights.area_repeats %}
+      <strong><a href="{{ evidence_url }}area_repeats">Same area</a></strong>
+      <p>{{ names(insights.area_repeats|map(attribute='label')|list) }} · {{ insights.area_repeats[0].n }} reports{% if insights.area_repeats|length > 1 %} per tied pair{% endif %}. No matching equipment pair recorded.</p>
+    {% elif insights.top_types %}<strong>No recorded repeat location</strong><p>No classified type was reported twice in one area.</p>
+    {% elif op.cohort %}<strong>No classified reports to compare</strong>
+    {% else %}<strong>No reports to compare</strong>{% endif %}
+    {% if insights.unknown_equipment %}<small>{{ insights.unknown_equipment }} {{ 'case lacks' if insights.unknown_equipment == 1 else 'cases lack' }} an equipment ID.</small>{% endif %}
+    {% if insights.top_repeats or insights.area_repeats %}<small>{{ op.confirmed_repeats|length }} reviewed {{ 'group has' if op.confirmed_repeats|length == 1 else 'groups have' }} confirmed distinct occurrences in this period.</small>{% endif %}
+  </article>
+  <article class="finding finding-trend">
+    <h3>Change in reporting</h3>
+    <strong>{{ insights.change.direction }}</strong>
+    {% if insights.change.intervals %}
+      {% set maximum = insights.change.intervals|map(attribute='n')|max or 1 %}
+      <div class="finding-intervals">
+        {% for interval in insights.change.intervals %}
+          <a href="{{ evidence_url ~ interval.key }}" aria-label="{{ interval.start }} through {{ interval.end }}, {{ interval.n }} reports">
+            <span>{{ interval.start.strftime('%d %b %y') }}{% if interval.end != interval.start %} – {{ interval.end.strftime('%d %b %y') }}{% endif %}</span>
+            <b>{{ interval.n }}</b><i aria-hidden="true" style="--share: {{ 100 * interval.n / maximum }}%"></i>
+          </a>
+        {% endfor %}
+      </div>
+      <small>First and last {{ insights.change.days }} complete {{ 'day' if insights.change.days == 1 else 'days' }} of available history in this period.{% if insights.change.omitted_middle %} Middle day excluded.{% endif %}</small>
+    {% elif op.cohort %}<p>Two completed site-local days of reporting history are needed.</p>{% endif %}
+  </article>
+</section>

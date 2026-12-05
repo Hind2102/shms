@@ -1,35 +1,44 @@
 {% extends "base.html" %}
-{% from "_macros.html" import level %}
-{% from "_flow.html" import chip %}
+{% from "_macros.html" import level, status %}
 {% from "_row_actions.html" import row_actions %}
-{% block title %}My queue{% endblock %}
+{% from "_case_deadline.html" import deadline, ownership %}
+{% block title %}Response queues{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/operations.css">{% endblock %}
 {% block content %}
-{% include "_work_queues.html" %}
-{% if to_verify %}
-<h1>Awaiting verification</h1>
-<div class="card" style="overflow-x:auto">
-  <table>
-    <tr><th>#</th><th>Area</th><th>Hazard</th><th>Closed</th><th>How it was closed</th><th>Control type</th><th>Risk: original → residual</th><th>Next action</th></tr>
-    {% for h in to_verify %}
-    <tr><td><a href="/hazards/{{ h.id }}">{{ h.id }}</a></td><td>{{ h.area.code }}</td><td>{{ h|case_label }}</td>
-      <td>{{ h.closed_at | dt }} by {{ h.closed_by.name }}</td><td class="small">{{ h.closure_action }}</td>
-      <td class="small">{{ h.control_type | control }}</td>
-      <td class="small">{{ level(h.risk_level) }} {{ h.risk_score }} → {% if h.residual_level %}{{ level(h.residual_level) }} {{ h.residual_score }}{% else %}not recorded{% endif %}</td>
-      <td>{{ row_actions(h, user, csrf_token, verifiable_ids) }}</td></tr>
-    {% endfor %}
-  </table>
-</div>
-{% endif %}
-<h1>{% if user.role.value == 'supervisor' %}All hazards awaiting action{% else %}Hazards assigned to me{% endif %}</h1>
-<div class="card" style="overflow-x:auto">
-  <table>
-    <tr><th>#</th><th>Area</th><th>Hazard</th><th>Risk</th><th>Due</th><th>Progress</th><th>Planned action</th><th>Next action</th></tr>
-    {% for h in hazards %}
-    <tr><td><a href="/hazards/{{ h.id }}">{{ h.id }}</a></td><td>{{ h.area.code }}</td><td>{{ h|case_label }}</td>
-      <td>{{ level(h.risk_level) }} {{ h.risk_score }}</td>
-      <td>{{ h.due_at | dt }}</td><td>{{ chip(h) }}</td><td class="small">{{ h.planned_action or '–' }}</td>
-      <td>{{ row_actions(h, user, csrf_token, verifiable_ids) }}</td></tr>
-    {% else %}<tr><td colspan="8" class="empty">No hazards are waiting for action.</td></tr>{% endfor %}
-  </table>
-</div>
+<header class="ops-heading"><div>
+  <span class="eyebrow">{{ user.name }}{% if user.principal_plant %} · {{ user.principal_plant }}{% endif %}</span>
+  <h1>{{ 'Verification and response queues' if user.role == Role.SUPERVISOR else 'My response queues' }}</h1>
+</div></header>
+{% include '_queue_index.html' %}
+<section class="panel queue-results" aria-labelledby="focused-heading">
+  <div class="role-panel-heading"><h2 id="focused-heading">{{ selected_queue.title }} ({{ selected_queue.cases|length }})</h2><span>Highest risk first · <a href="#response-queues">Choose queue</a></span></div>
+  {% for h in selected_queue.cases %}{% set row = rows_by_id.get(h.id) %}
+  <article class="queue-case" data-queue-case="{{ h.id }}">
+    <div>
+      <div class="queue-case-meta">{{ level(h.risk_level) }} <b>{{ h.risk_score or '' }}</b> · {{ status(h.status) }}</div>
+      <h3><a href="/hazards/{{ h.id }}">#{{ h.id }} · {{ h|case_label }}</a></h3>
+      <p>{{ h.area.name }}{% if h.equipment_id %} · {{ h.equipment_id }}{% endif %}</p>
+      <p>{{ ownership(h) }}{% if h.action_owner and h.action_owner_id != h.area.owner_id %}<br>Action owner · {{ h.action_owner.name }}{% endif %}</p>
+      {% if focus in ('verification','awaiting') %}
+        <p><strong>Closure evidence</strong> · {{ h.closure_action or 'No closure note recorded' }}</p>
+        <p>Control type · {{ h.control_type|control }} · Residual risk · {{ h.residual_level or 'Not recorded' }} {{ h.residual_score or '' }}</p>
+      {% elif row and focus in ('waiting','attention') %}
+        {% for c in row.controls %}<p>{{ c.measure }} · {{ c.decision.replace('_',' ') }}<br>Review {{ c.review_at|dt }} UTC · Expires {{ c.expires_at|dt }} UTC</p>{% endfor %}
+      {% elif row and focus == 'investigation' %}
+        {% for i in row.investigations %}<p><a href="/investigations/{{ i.id }}">Investigation #{{ i.id }}</a> · {{ i.status }} · Due {{ i.due_at|dt }} UTC</p>{% endfor %}
+      {% elif row and (focus == 'actions' or user.role == Role.AREA_OWNER) %}
+        {% for a in row.actions if not a.completed_at %}<p>{{ a.description }} · {{ a.owner.name }} · {% if a.due_at < home.now %}<strong>Action overdue</strong>{% else %}On time{% endif %} · due {{ a.due_at|dt }} UTC</p>{% endfor %}
+      {% endif %}
+    </div>
+    <div class="queue-case-action">
+      {{ deadline(h, home.now) }}
+      {% if h.status in services.AWAITING_ACTION and h.action_due_at and h.action_due_at != h.due_at %}
+        <p>{% if h.action_due_at < home.now %}<b class="due-late">Planned action overdue</b>{% else %}Planned action due{% endif %} · {{ (h.action_due_at|localtime)|dt }} site time</p>
+      {% endif %}
+      {% if row %}<p>{{ row.next_step }}</p>{% endif %}
+      {{ row_actions(h, user, csrf_token, verifiable_ids) }}
+    </div>
+  </article>
+  {% else %}<p>No cases in this queue.</p>{% endfor %}
+</section>
 {% endblock %}

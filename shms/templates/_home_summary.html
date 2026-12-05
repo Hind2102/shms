@@ -3,6 +3,8 @@
 {% endmacro %}
 {% set evidence_url = '/?' ~ selected.query(fixed_dates=true) ~ '&evidence=' %}
 {% if home.role == 'manager' %}
+{% include '_management_periods.html' %}
+{% include '_management_findings.html' %}
 <section class="role-summary manager-summary" aria-label="Management indicators">
   {{ kpi('Open cases', op.kpis.active, 'Outstanding at period end', evidence_url ~ 'active') }}
   {{ kpi('Critical open', insights.evidence.extreme|length, 'Assessed Extreme', evidence_url ~ 'extreme', 'critical') }}
@@ -19,8 +21,8 @@
 <section class="area-summary" aria-labelledby="owner-areas-heading"><h2 id="owner-areas-heading">My areas today</h2><div class="owner-area-list">{% for t in home.today %}<a href="/site?unit={{ t.area.code }}#unit-detail"><strong>{{ t.area.code }}</strong> {{ t.area.name }} <span>{{ t.active }} active · {{ t.high }} High/Extreme · {{ t.overdue }} overdue</span></a>{% else %}<p>No areas assigned.</p>{% endfor %}</div></section>
 {% elif home.role == 'supervisor' %}
 <section class="role-summary" aria-label="Supervisor priorities">
-  {{ kpi('Awaiting verification', home.to_verify|length, 'Eligible for your review', '/queue') }}
-  {{ kpi('Escalations', home.escalated|length, 'Active escalated cases', '/work#escalations', 'critical') }}
-  {{ kpi('High or Extreme', home.urgent|length, 'Outstanding across the site', '/work#urgent-hazards') }}
+  {{ kpi('Awaiting verification', home.to_verify|length, 'Eligible for your review', '/queue?focus=verification') }}
+  {{ kpi('Escalations', home.escalated|length, 'Active escalated cases', '/queue?focus=escalated', 'critical') }}
+  {{ kpi('High or Extreme', home.urgent|length, 'Outstanding across the site', '/queue?focus=high') }}
 </section>
 {% endif %}

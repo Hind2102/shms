@@ -27,10 +27,11 @@
       </div>
       <details id="correct-context"><summary>Correct location or observation time</summary>{% include '_observation_fields.html' %}</details>
       <div class="photo-decision">
-        {% if h.photo_path %}<a href="/photos/{{ h.photo_path }}" target="_blank" rel="noopener" class="intake-thumb" aria-label="Open the full observation photo in a new tab"><img src="/photos/{{ h.photo_path }}" alt="Observation photo"></a>{% endif %}
+        {% if h.photo_path and not ppe_regions %}<a href="/photos/{{ h.photo_path }}" target="_blank" rel="noopener" class="intake-thumb" aria-label="Open the full observation photo in a new tab"><img src="/photos/{{ h.photo_path }}" alt="Observation photo"></a>{% endif %}
         <div id="photo-finding">
           {% if top %}<p class="small muted">{{ 'Demo AI suggestion · simulated' if photo_review.state == 'mock' else 'AI suggestion · unverified' }}</p>
             <strong>{{ top.code|cat }}</strong>
+            {% if not ppe_regions %}<small>No marked region was recorded for this photo.</small>{% endif %}
             {% if taxonomy.release_note(top.code) %}<small>{{ taxonomy.release_note(top.code) }}</small>{% endif %}
           {% elif photo_review.state == 'mock' %}<strong>Demo check · classify manually</strong><p>The simulated result reads “The AI found none of the checked items missing.” This is not a confirmation that the scene is in order. This demo did not analyse the photo.</p>
           {% elif photo_review.state == 'failed' %}<strong>The AI could not analyse this photo.</strong><p>Choose the hazard you observed.</p>
@@ -42,6 +43,7 @@
         </div>
         {% if h.photo_path %}<p id="changed-area-review" hidden>The original photo check used {{ h.area.name }}. Choose the hazard you observed in the corrected area.</p>{% endif %}
       </div>
+      {% if h.photo_path and ppe_regions %}{% include '_ppe_regions.html' %}{% endif %}
       {% if h.photo_path %}<p class="small">AI checks specified PPE only. A PPE result cannot establish scene safety. Inspect the whole photo.</p>{% endif %}
       <label for="assessment-note">What did you observe, and why could it cause harm?</label>
       <p class="small muted" id="basis-help">Include the likely harm, exposure and controls behind your assessment.</p>
@@ -51,6 +53,7 @@
       <div class="category-choices">
       {% if top %}<div class="suggestion-controls" id="suggestion-controls" data-code="{{ top.code }}" hidden>
         <button class="btn secondary" id="confirm-suggestion" type="button" aria-pressed="false">Confirm suggestion</button>
+        <button class="btn secondary" id="correct-photo-suggestion" type="button" hidden>Record a correction</button>
       </div>{% endif %}
       <div id="manual-hazard">
         <label id="category-label" for="cat">{{ "Change hazard" if top else "Hazard type" }}</label>
@@ -64,8 +67,7 @@
       </div>
       {% if h.photo_path %}
       <details id="photo-check-details"><summary>Photo, checks and limitations</summary>
-        {% set ev = [] %}{% for suggestion in suggestions %}{% for b in suggestion.evidence %}{% set _ = ev.append(b) %}{% endfor %}{% endfor %}
-        {{ photo(h.photo_path, ev) }}
+        {% if not ppe_regions %}{{ photo(h.photo_path, []) }}{% endif %}
         <p>Review the whole photo, including the equipment, floor, access routes, activity and PPE. Each distinct hazard can be reported separately using this photo.</p>
         {% if h.ai_model and 'mock' in h.ai_model %}<p>Demo mode uses artificial predictions for testing the workflow.</p>{% endif %}
         {% if h.ai_error %}<p>Photo check error: {{ h.ai_error }}</p>{% endif %}

@@ -1,7 +1,7 @@
 """Current role queues and area-scoped map projections for the landing page."""
 
-from . import flow, schematic_map, services
-from .models import Area, User
+from . import schematic_map, services
+from .models import Area, Role, Status, User
 
 
 def scoped_map_rows(overview: dict, scope: set[str] | None) -> list[dict]:
@@ -25,26 +25,69 @@ def map_payload(overview: dict, scope: set[str] | None) -> dict:
     return data
 
 
-def action_groups(home: dict) -> list[dict]:
-    """Show a short, ordered preview, with separate queues for independent verification and escalation."""
-    role = home["role"]
-    if role == "reporter":
-        groups = [("My recent reports", home["my_reports"], 5, "You have not submitted a report yet.")]
-    elif role == "area_owner":
-        groups = [("Assigned actions", home["my_work"], 5, "No corrective actions are assigned to you.")]
-    elif role == "supervisor":
-        groups = [
-            ("Waiting for your verification", home["to_verify"], 3, "No closures await your verification."),
-            ("Escalations", home["escalated"], 2, "No active escalations."),
-        ]
-    else:
-        groups = [("Site priorities", home["priorities"], 5, "No outstanding cases.")]
-    result = []
-    for label, hazards, limit, empty in groups:
-        cases = []
-        for hazard in hazards[:limit]:
-            x, y = schematic_map.position(hazard)
-            stage = "Confirm report" if hazard.status.value == "draft" else flow.chip(hazard, home["now"])["label"]
-            cases.append({"hazard": hazard, "x": x, "y": y, "action": stage})
-        result.append({"label": label, "cases": cases, "empty": empty})
-    return result
+def current_preview(home: dict) -> list[dict]:
+    """Map locations for the highest-risk current cases, independent of historical map filters."""
+    rows = []
+    for hazard in home["outstanding"][:5]:
+        x, y = schematic_map.position(hazard)
+        rows.append({"hazard": hazard, "x": x, "y": y})
+    return rows
+
+
+def queue_dashboard(home: dict, controls: dict, user: User, verifiable: set[int]) -> list[dict]:
+    """Link each queue total to its exact population, preserving permissions and priority order."""
+    all_current = home["outstanding"]
+    response = controls["groups"]
+    active = [h for h in all_current if h.status in services.AWAITING_ACTION]
+    if user.role != Role.SUPERVISOR:
+        active = home["assigned_work"]
+    review = [h for h in all_current if h.id in verifiable]
+    groups = [
+        ("verification", "Awaiting verification", review),
+        ("active", "All hazards awaiting action" if user.role == Role.SUPERVISOR else "My assigned work", active),
+        (
+            "overdue",
+            "Past case deadline",
+            [h for h in active if h.status in services.AWAITING_ACTION and h.due_at and h.due_at < home["now"]],
+        ),
+    ]
+    if user.role == Role.SUPERVISOR:
+        groups.extend(
+            [
+                ("escalated", "Escalated hazards", [h for h in all_current if h.escalation_level]),
+                (
+                    "high",
+                    "Active High and Extreme hazards",
+                    [h for h in all_current if h.risk_level in services.HIGH_LEVELS],
+                ),
+                (
+                    "awaiting",
+                    "All pending closures",
+                    [h for h in all_current if h.status == Status.PENDING_VERIFICATION],
+                ),
+            ]
+        )
+    elif user.role == Role.AREA_OWNER:
+        groups.append(
+            (
+                "awaiting",
+                "My closures awaiting verification",
+                [h for h in all_current if h.status == Status.PENDING_VERIFICATION and h.closed_by_id == user.id],
+            )
+        )
+    if user.role in (Role.AREA_OWNER, Role.SUPERVISOR) or controls["rows"]:
+        for key, title in (
+            ("urgent", "New High and Extreme hazards"),
+            ("waiting", "Temporary controls awaiting review"),
+            ("attention", "Temporary controls needing follow-up"),
+            ("investigation", "Open recurrence investigations"),
+        ):
+            groups.append((key, title, [row["h"] for row in response[key]]))
+        groups.append(
+            (
+                "actions",
+                "Open permanent actions",
+                [row["h"] for row in response["actions"] if any(not action.completed_at for action in row["actions"])],
+            )
+        )
+    return [{"key": key, "title": title, "cases": cases} for key, title, cases in groups]

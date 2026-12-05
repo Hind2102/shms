@@ -194,3 +194,12 @@ Migration 0021 adds description runs, submission receipts and per-case classific
 Historical codes and labels remain in place. Read views project unambiguous legacy codes into the current vocabulary and flag ambiguous records. The filter and export contract counts shared submissions, unique cases and overlapping category assignments separately. [Reporting taxonomy](taxonomy.md) · [Text model and evaluation protocol](description_classification.md).
 
 The photo monitoring rate retains the comparable single-case cohort. Description and manual decisions in multi-observation submissions do not create photo-model corrections. Explicit confirmations of the displayed photo check are reported separately. Sibling cases referencing the photo do not count as another inference run. When an older single-case client completes a draft that has stored text suggestions, its history identifies those suggestions as unreviewed.
+
+
+## Staff, queues and report interpretation
+
+Six demo Area Owners cover the 16 reporting areas. `roster.ZONE_OWNER` defines the assignment, while `Area.owner_id` is the source of truth for new cases. Employees have a staff ID and a principal area and may report elsewhere. Migration 0022 adds nullable profile fields. The demo bootstrap recognizes the previous seed roster and preserves existing reporter IDs, earlier assignments and recorded events. A named action assignee can perform a delegated task while the accountable Area Owner retains visibility into the case.
+
+Home lists current confirmed, unclosed hazards by initial risk alongside the equipment map. Personal reports belong to the selected employee's workspace. Supervisor queues separate verification, temporary controls, overdue work and investigations. Management compares confirmations within the selected site-local period, maximum recorded initial risk and repeated category/location pairs. Counts of reports at one location describe a pattern. Confirming distinct occurrences remains a separate review.
+
+The report and case detail render a numbered photo rectangle only for an eligible, successfully recorded positive PPE check with valid coordinates for its associated body part. The same coordinates scale with the photograph when enlarged. A reporter can record a different observation while retaining the original detector result. This presentation adds no model classes and changes no detector thresholds.

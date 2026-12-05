@@ -140,3 +140,30 @@
   .owner-area-list a { flex-shrink:0; scroll-snap-align:start; }
   .role-heading { margin-bottom:12px; }
 }
+
+.queue-scope { margin: 0; padding: 0 14px 8px; color: var(--muted); font-size: .8rem; }
+.case-deadline { font-size: .82rem; }
+.due-late { color: #98332e; }
+.due-current { color: #215747; }
+.queue-index { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin: 14px 0 22px; }
+.queue-index section { padding: 14px; border: 1px solid var(--line); border-radius: 7px; background: white; }
+.queue-index h2 { margin: 0 0 10px; font-size: .95rem; }
+.queue-options { display: grid; gap: 3px; }
+.queue-options a { display: flex; align-items: baseline; gap: .65rem; padding: 8px; min-height: 42px; border-radius: 3px; color: #29465d; text-decoration: none; font-size: .89rem; }
+.queue-options a:hover, .queue-options a[aria-current] { background: #e8f2f8; color: #163d58; }
+.queue-options a[aria-current] { box-shadow: inset 3px 0 #34769a; font-weight: 650; }
+.queue-options strong { min-width: 2ch; font: 650 1.1rem/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.queue-results .role-panel-heading { align-items: baseline; padding: 0 0 10px; }
+.queue-results .role-panel-heading > span { color: var(--muted); font-size: .8rem; }
+.queue-case { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 1rem; padding: 18px 0; border-top: 1px solid var(--line); }
+.queue-case h3 { margin: .45rem 0; font-size: 1.02rem; }
+.queue-case p { margin: 5px 0; font-size: .875rem; }
+.queue-case-meta { font-size: .8rem; }
+.queue-case-action { align-self: center; }
+.queue-case-action .row-actions { margin-top: 10px; }
+@media (max-width: 760px) {
+  .queue-index { grid-template-columns: 1fr; gap: 8px; }
+  .queue-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .queue-options a { line-height: 1.25; }
+  .queue-case { grid-template-columns: 1fr; gap: .6rem; }
+}

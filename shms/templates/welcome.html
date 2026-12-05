@@ -1,7 +1,7 @@
 {% extends "entrance.html" %}
 {% block title %}Choose your workspace{% endblock %}
 
-{% macro role_content(role, title, description) %}
+{% macro role_content(role, title) %}
   <span class="role-icon" data-workspace-role="{{ role }}" aria-hidden="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       {% if role == "reporter" %}
@@ -15,36 +15,40 @@
       {% endif %}
     </svg>
   </span>
-  <span class="role-copy"><strong>{{ title }}</strong><span>{{ description }}</span></span>
+  <span class="role-copy"><strong>{{ title }}</strong></span>
   <svg class="chevron" aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
 {% endmacro %}
 
-{% macro role_button(username, role, title, description) %}
+{% macro role_button(username, role, title) %}
   <form method="post" action="/review/role">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <button class="role-choice" type="submit" name="persona" value="{{ username }}">{{ role_content(role, title, description) }}</button>
+    <button class="role-choice" type="submit" name="persona" value="{{ username }}">{{ role_content(role, title) }}</button>
   </form>
 {% endmacro %}
 
+{% macro choose_person(role, title, people, label, field_id) %}
+  <details class="owner-choice" name="workspace-person">
+    <summary class="role-choice">{{ role_content(role, title) }}</summary>
+    <form class="owner-form" method="post" action="/review/role">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="{{ field_id }}">{{ label }}</label>
+      <select id="{{ field_id }}" name="persona" required>
+        <option value="" disabled selected>Select a person</option>
+        {% for person in people %}
+          <option value="{{ person.username }}">{{ person.name }}{% if person.employee_id %} · {{ person.employee_id }}{% endif %}{% if person.principal_plant %} · {{ person.principal_plant }}{% endif %}</option>
+        {% endfor %}
+      </select>
+      <button class="action" type="submit">Open workspace</button>
+    </form>
+  </details>
+{% endmacro %}
+
 {% block access %}
-  <p class="walkthrough">Academic walkthrough · Synthetic data</p>
   <h1>Choose your workspace</h1>
-  <p class="intro">Select a role to explore its work at the refinery.</p>
   <div class="role-list">
-    {{ role_button("ahmed", "reporter", "Employee", "Report a hazard and follow its progress.") }}
-    <details class="owner-choice">
-      <summary class="role-choice">{{ role_content("area_owner", "Area owner", "Plan and document corrective actions.") }}</summary>
-      <form class="owner-form" method="post" action="/review/role">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <label for="preview-role">Choose an area owner</label>
-        <select id="preview-role" name="persona" required>
-          <option value="" disabled selected>Select an owner</option>
-          {% for owner in owners %}<option value="{{ owner.username }}">{{ owner.name }}</option>{% endfor %}
-        </select>
-        <button class="action" type="submit">Enter owner workspace</button>
-      </form>
-    </details>
-    {{ role_button("sara", "supervisor", "Safety supervisor", "Review urgent cases and verify closures.") }}
-    {{ role_button("yousef", "manager", "Management", "Explore site risk, trends and performance.") }}
+    {{ choose_person("reporter", "Employee", employees, "Choose an employee", "preview-employee") }}
+    {{ choose_person("area_owner", "Area Owner", owners, "Choose an area owner", "preview-role") }}
+    {{ role_button("sara", "supervisor", "Safety Supervisor") }}
+    {{ role_button("yousef", "manager", "Manager") }}
   </div>
 {% endblock %}

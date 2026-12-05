@@ -1,0 +1,70 @@
+.management-periods, .period-presets, .period-step {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.management-periods { justify-content: space-between; margin: .75rem 0 1rem; }
+.period-presets { gap: .2rem; background: #efedf5; border-radius: .55rem; padding: .2rem; }
+.period-presets a, .period-step a {
+  color: #493966;
+  font-size: .83rem;
+  font-weight: 600;
+  padding: .5rem .7rem;
+  border-radius: .4rem;
+  text-underline-offset: .18em;
+}
+.period-presets a { text-decoration: none; }
+.period-presets a:hover, .period-step a:hover { background: white; text-decoration: underline; }
+.period-presets a[aria-current] { background: #504066; color: white; }
+.period-step a[aria-current] { color: #27213b; background: #efedf5; font-weight: 700; }
+.period-step strong { color: #405267; font-size: .84rem; }
+.management-findings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .75rem;
+  margin: .8rem 0 1.1rem;
+}
+.finding {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .45rem;
+  min-width: 0;
+  background: white;
+  border: 1px solid #dce1e8;
+  border-top: 3px solid #77708e;
+  border-radius: .55rem;
+  padding: 1rem;
+}
+.finding h3, .ops-chart-card .finding h3 { margin: 0; font-size: .83rem; font-weight: 600; color: #48576b; }
+.finding > strong { font-size: clamp(1.05rem, 1.45vw, 1.35rem); line-height: 1.25; color: #222d3e; }
+.finding a { color: inherit; text-underline-offset: .16em; text-decoration-thickness: 1px; }
+.finding-risk .lvl { vertical-align: middle; }
+.finding p, .finding small { margin: 0; font-size: .8rem; line-height: 1.45; color: #465367; }
+.finding small { font-size: .74rem; }
+.finding-intervals { align-self: stretch; display: grid; gap: .4rem; }
+.finding-intervals a { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; text-decoration: none; }
+.finding-intervals a:hover span { text-decoration: underline; }
+.finding-intervals span, .finding-intervals b { font-size: .75rem; }
+.finding-intervals i {
+  grid-column: 1 / -1;
+  height: .3rem;
+  border-radius: .2rem;
+  background: linear-gradient(to right, #696287 var(--share), #e9e7ef var(--share));
+}
+.management-scope, .analysis-tables > p { font-size: .9rem; color: #465367; }
+.analysis-tables > summary { cursor: pointer; padding: .8rem 0; font-weight: 650; }
+.analysis-tables > summary::after { content: " +"; }
+.analysis-tables[open] > summary::after { content: " −"; }
+@media (max-width: 1150px) {
+  .management-findings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .management-findings { grid-template-columns: 1fr; gap: .45rem; }
+  .finding { gap: .25rem; padding: .75rem .85rem; }
+  .period-presets { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .period-presets a { text-align: center; }
+  .period-step { column-gap: .15rem; }
+  .period-step a { padding: .3rem .35rem; }
+}

@@ -137,7 +137,14 @@
   function locateCase(link) {
     const asset = byId.get(link.dataset.equipment);
     const hasPin = link.dataset.pinX !== undefined && link.dataset.pinY !== undefined;
-    if (!asset && !hasPin) return false;
+    if (!asset && !hasPin) {
+      if (!data.map.zones?.[link.dataset.area]) return false;
+      focusArea(link.dataset.area);
+      if (selectionNote) selectionNote.textContent = `Report #${link.dataset.locateCase} · Area only · ${link.dataset.area}`;
+      plan.scrollIntoView({block:'nearest'});
+      plan.focus({preventScroll:true});
+      return true;
+    }
     clearSelection();
     if (asset) {
       $('ops-kind').value = '';
