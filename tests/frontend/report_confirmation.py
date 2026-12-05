@@ -1,0 +1,117 @@
+"""Browser regressions for the last two reporting steps; run through report_intake.py."""
+
+from __future__ import annotations
+
+import io
+import re
+import sqlite3
+from pathlib import Path
+
+from PIL import Image
+from playwright.sync_api import Browser, Page, expect
+
+from scripts.verify_photo_feedback import sign_in
+
+
+def _photo(name: str) -> dict:
+    buffer = io.BytesIO()
+    Image.new("RGB", (96, 64), "#aec7be").save(buffer, "JPEG")
+    return {"name": name, "mimeType": "image/jpeg", "buffer": buffer.getvalue()}
+
+
+def _open_draft(page: Page, base: str) -> str:
+    sign_in(page, base, "ahmed")
+    page.goto(base + "/report?asset=HYD-PU210")
+    page.locator("#photo").set_input_files(_photo("fixture_no_hard_hat.jpg"))
+    page.locator("#time-unknown").check()
+    page.get_by_role("button", name="Confirm location and time, then review", exact=True).click()
+    page.wait_for_url("**/confirm")
+    return page.url
+
+
+def _assess(page: Page) -> None:
+    page.locator('input[name="consequence"][value="3"]').check()
+    page.locator("#likelihood").select_option("2")
+    page.locator("#assessment-note").fill("Regular foot traffic on the wet route exposes workers to a fall.")
+
+
+def _check_recovery(browser: Browser, base: str, db_path: Path) -> None:
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    try:
+        url = _open_draft(page, base)
+        page.get_by_role("button", name="Confirm suggestion").press("Enter")
+        expect(page.locator("#cat")).to_have_value("no_hard_hat")
+        page.get_by_label("Change hazard", exact=True).select_option("floor_liquid")
+        _assess(page)
+        page.locator("#continue-action").press("Enter")
+        expect(page.locator("#action-heading")).to_be_focused()
+        page.locator("#fixed").check()
+        page.locator("#act").fill("Repaired a leaking coupling and inspected the dry walkway.")
+        page.locator("#fx-control").select_option("engineering")
+        page.locator("#fx-res").select_option("2")
+        page.locator("#fx-res-likelihood").select_option("1")
+        page.locator("#fx-basis").fill("The coupling passed the leak test. Staff still use the route.")
+        if page.locator("#fx-cause").is_visible():
+            page.locator("#fx-cause").fill("Inspection located the leak at a worn coupling.")
+            page.locator("#fx-source-action").fill("Replaced the coupling and scheduled an inspection.")
+        image = _photo("after.jpg")
+        # The browser retains even a rejected file until the reporter chooses its replacement.
+        page.locator("#cphoto").set_input_files({**image, "buffer": b"invalid image"})
+        page.locator("#back-risk").press("Enter")
+        expect(page.locator("#risk-heading")).to_be_focused()
+        expect(page.locator("#cat")).to_have_value("floor_liquid")
+        expect(page.locator("#risk-preview")).to_contain_text("Moderate")
+        page.locator("#continue-action").press("Enter")
+        expect(page.locator("#fixed")).to_be_checked()
+        assert page.locator("#cphoto").evaluate("field => field.files[0].name") == "after.jpg"
+        submit = page.get_by_role("button", name="Submit report", exact=True)
+        expect(submit).to_have_count(1)
+        submit.press("Enter")
+        expect(page.locator("#confirm-error")).to_contain_text("could not be read")
+        expect(page.locator("#act")).to_have_value("Repaired a leaking coupling and inspected the dry walkway.")
+        assert page.locator("#cphoto").evaluate("field => field.files[0].size") == len(b"invalid image")
+        page.locator("#cphoto").set_input_files(image)
+
+        def lose_receipt(route):
+            assert route.fetch().ok
+            route.abort("connectionreset")
+
+        page.route(url, lose_receipt)
+        submit.press("Enter")
+        expect(page.locator("#confirm-error")).to_contain_text("Connection interrupted")
+        assert page.locator("#cphoto").evaluate("field => field.files[0].size") == len(image["buffer"])
+        page.unroute(url, lose_receipt)
+        submit.press("Enter")
+        page.locator("#confirm-error").get_by_role("link", name="Open case").click()
+        case_id = int(page.url.split("/hazards/")[1].split("?")[0])
+        with sqlite3.connect(db_path) as db:
+            state = db.execute("SELECT status, category_code FROM hazards WHERE id = ?", (case_id,)).fetchone()
+            assert state == ("PENDING_VERIFICATION", "floor_liquid")
+            assert db.execute(
+                "SELECT count(*) FROM hazard_events WHERE hazard_id = ? AND kind = 'confirmed'", (case_id,)
+            ).fetchone() == (1,)
+    finally:
+        page.close()
+
+
+def _check_native(browser: Browser, base: str) -> None:
+    context = browser.new_context(java_script_enabled=False)
+    try:
+        page = context.new_page()
+        _open_draft(page, base)
+        page.locator("#cat").select_option("floor_liquid")
+        _assess(page)
+        page.locator("#unfixed").check()
+        page.locator("#immediate-action").fill("Abandoned temporary control entry.")
+        page.locator("#unable").check()
+        page.locator("#no-safe-action").fill("Restricted access requires the area owner's permit.")
+        page.get_by_role("button", name="Submit report", exact=True).click()
+        page.wait_for_url(re.compile(r"/hazards/\d+\?created=1$"))
+        expect(page.get_by_text("Report submitted.", exact=False)).to_be_visible()
+    finally:
+        context.close()
+
+
+def verify_confirmation(browser: Browser, base: str, db_path: Path) -> None:
+    _check_recovery(browser, base, db_path)
+    _check_native(browser, base)
