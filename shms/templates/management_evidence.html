@@ -14,7 +14,7 @@
       <tbody>{% for row in rows %}{% set h = row.hazard %}
         <tr>
           <td><a href="/hazards/{{ h.id }}">#{{ h.id }}</a></td><td>{{ operations.received_at(h)|localtime|dt }}</td>
-          <td>{{ h.area.name }}</td><td>{{ h.equipment_id or 'Area only' }}</td><td>{{ h.category_code|cat }}</td>
+          <td>{{ h.area.name }}</td><td>{{ h.equipment_id or 'Area only' }}</td><td>{{ h|case_label }}</td>
           <td>{{ level(row.level) if row.level else 'Unassessed' }}</td><td>{{ row.state|replace('_', ' ')|capitalize }}</td>
         </tr>
       {% endfor %}</tbody>

@@ -43,6 +43,11 @@
         {% if h.photo_path %}<p id="changed-area-review" hidden>The original photo check used {{ h.area.name }}. Choose the hazard you observed in the corrected area.</p>{% endif %}
       </div>
       {% if h.photo_path %}<p class="small">AI checks specified PPE only. A PPE result cannot establish scene safety. Inspect the whole photo.</p>{% endif %}
+      <label for="assessment-note">What did you observe, and why could it cause harm?</label>
+      <p class="small muted" id="basis-help">Include the likely harm, exposure and controls behind your assessment.</p>
+      <textarea id="assessment-note" name="assessment_note" required maxlength="4000" rows="3" aria-describedby="basis-help">{{ s.get('assessment_note','') }}</textarea>
+      {% if s.get('description') and s.description != s.get('assessment_note') %}<details><summary>Previously entered observation</summary><p>{{ s.description }}</p><input type="hidden" name="description" value="{{ s.description }}"></details>{% endif %}
+      {% include '_observation_review.html' %}
       <div class="category-choices">
       {% if top %}<div class="suggestion-controls" id="suggestion-controls" data-code="{{ top.code }}" hidden>
         <button class="btn secondary" id="confirm-suggestion" type="button" aria-pressed="false">Confirm suggestion</button>
@@ -72,6 +77,7 @@
         <p>An unidentified liquid may be hazardous even when clear. <a href="/process#liquid-observation">Limits of visual identification</a></p>
         {% include '_photo_capture.html' %}
       </details>{% endif %}
+      <div id="risk-assessments"><fieldset id="first-assessment" class="case-assessment"><legend class="case-heading" hidden></legend>
       <fieldset class="cons-cards"><legend>Worst credible consequence</legend>
         {% for n,spec in consequences.items() %}
           <label class="cons-card cons-{{ n }}" title="{{ spec.definition }}">
@@ -85,10 +91,10 @@
         {% for n,spec in risk.likelihood_levels().items() %}<option value="{{ n }}" {% if s.get('likelihood') == n|string %}selected{% endif %}>{{ n }} · {{ spec.name }}</option>{% endfor %}
       </select>
       <div id="risk-preview" class="risk-preview" aria-live="polite">Choose consequence and likelihood to see initial risk.</div>
-      <label for="assessment-note">What did you observe, and why could it cause harm?</label>
-      <p class="small muted" id="basis-help">Include the likely harm, exposure and controls behind your assessment.</p>
-      <textarea id="assessment-note" name="assessment_note" required rows="2" aria-describedby="basis-help">{{ s.get('assessment_note','') }}</textarea>
-      {% if s.get('description') and s.description != s.get('assessment_note') %}<details><summary>Previously entered observation</summary><p>{{ s.description }}</p><input type="hidden" name="description" value="{{ s.description }}"></details>{% endif %}
+      <details class="case-risk-note" hidden><summary>Add a risk rationale specific to this observation</summary>
+        <label>Exposure and controls<textarea name="case_rationale" maxlength="4000" rows="2"></textarea></label>
+      </details>
+      </fieldset></div>
       <details><summary>How risk is calculated</summary>
         <p>Confirm and assess the worst credible harm if the hazard occurs. {{ risk.LIKELIHOOD_NOTE }}</p>
         {% include '_risk_quick_guide.html' %}
@@ -103,5 +109,7 @@
 </div>
 <script type="application/json" id="confirm-bands">{{ risk.matrix_config()['bands']|tojson }}</script>
 <script src="/static/observation.js" defer></script>
+<script src="/static/observation-review.js" defer></script>
 <script src="/static/report-confirm.js" defer></script>
+<script src="/static/observation-cards.js" defer></script>
 {% endblock %}

@@ -7,7 +7,7 @@
   {% for group in v.pin_groups %}
   <div id="pin-group-{{ group[0].id }}" tabindex="-1">
     <strong>{{ group[0].area.name }} · X {{ group[0].x }}, Y {{ group[0].y }}</strong>
-    <ul>{% for h in group %}<li><a href="/hazards/{{ h.id }}">Hazard #{{ h.id }} · {{ h.category_code|cat }} · {{ h.risk_level }}</a></li>{% endfor %}</ul>
+    <ul>{% for h in group %}<li><a href="/hazards/{{ h.id }}">Hazard #{{ h.id }} · {{ h|case_label }} · {{ h.risk_level }}</a></li>{% endfor %}</ul>
   </div>
   {% endfor %}
   {% else %}<p>No open hazards with pins match this view.</p>{% endif %}

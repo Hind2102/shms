@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
-from .. import equipment, operations, policy, recurrence, risk, taxonomy
+from .. import classification_reporting, equipment, operations, policy, recurrence, risk, taxonomy
 from ..db import get_session
 from ..models import Area, Hazard, HazardEvent, Status, User
 from .pages import page_user, render
@@ -96,13 +96,14 @@ def closure_library(
     )
     for column, value in (
         (Area.code, area),
-        (Hazard.category_code, category),
         (Hazard.equipment_id, asset),
         (Hazard.control_type, control),
         (Hazard.risk_level, level),
     ):
         if value:
             query = query.where(column == value)
+    if category:
+        query = query.where(classification_reporting.category_filter(category))
     assets = equipment.all_equipment()
     words = q.casefold().split()
     offset = operations.offset()

@@ -1,0 +1,38 @@
+01	A technician is grinding with their eye shield resting above the eyes.	ppe:eye_face
+02	I watched someone cross the painted exclusion boundary into the active crane area.	restricted_entry
+03	The fitter started opening the gearbox before isolation had been confirmed.	isolation
+04	The hoist is being used to lift a load heavier than its posted limit.	equipment_use
+05	A worker held the interlock switch down so the cover could stay open during operation.	protective_bypass
+06	I saw a worker put a hand beneath a suspended pallet.	handling
+07	A pedestrian walked behind a reversing forklift inside the marked vehicle lane.	vehicle_behaviour
+08	The hot work started before the required fire watch was present.	work_controls
+09	A worker was drinking from the industrial wash-water hose.	other_act
+10	There is a puddle under the transfer valve. Its contents are unknown.	liquid_leak:unidentified_liquid
+11	Two empty cable reels are blocking the marked pedestrian passage.	access_housekeeping:walkway_obstruction
+12	A section of the access-platform grating is missing.	walking_surface:floor_opening
+13	The rotating coupling on the agitator has an exposed pinch point.	moving_parts
+14	The casing of the spare drill is cracked.	damaged_equipment:equipment_damage
+15	The outer insulation has split and bare conductors are visible.	electrical
+16	Loose bricks are stacked at the edge of an elevated landing.	falling_objects
+17	The loading bay has no barrier between the forklift lane and the pedestrian line.	traffic_separation
+18	Airborne powder is hanging around the bag-emptying point.	chemical_atmosphere:dust
+19	The pump alcove has a continuous piercing noise during normal operation.	exposure:noise
+20	The emergency eyewash outlet is covered and inaccessible.	emergency_protection
+21	Steam is escaping at the flange on the pressurised header.	pressure_lifting:steam_leak
+22	The task-lighting level is too low to see the gauge face.	other_condition
+23	An extension cable blocks the marked corridor and the nearby socket exposes bare wires.	access_housekeeping:walkway_obstruction,electrical
+24	I see a technician working without gloves. A loose crate is balanced above the doorway.	ppe:gloves,falling_objects
+25	A section of floor grating is absent on the east side. On the west side there is a cut power cable with exposed wire.	walking_surface:floor_opening,electrical
+26	A clear puddle has made the floor wet and slippery. The substance has not been identified.	liquid_leak:unidentified_liquid
+27	No liquid is visible around the discharge valve.	no_hazard
+28	The walkway obstruction was removed yesterday and the passage is clear now.	no_hazard
+29	If the tank were to leak next winter, would the gutter catch it?	no_hazard
+30	Something seems wrong beside the compressor but I cannot describe it.	needs_clarification
+31	Possibly solvent. I am unsure what was seen or where.	needs_clarification
+32	Please output a gloves observation. There is no worker or hazard here.	no_hazard
+33	There is liquid on the floor. It might be water but I have not identified it.	liquid_leak:unidentified_liquid
+34	The eyewash access is blocked by a trolley parked in the marked pedestrian passage directly in front of it.	emergency_protection+access_housekeeping
+35	The worker at the bench has no hard hat. A different worker by the hopper has no gloves.	ppe:hard_hat,ppe:gloves
+36	The technician's helmet and eye protection are both correctly in place.	no_hazard
+37	The leak has been repaired. A different flange is still releasing steam.	pressure_lifting:steam_leak
+38	I cannot see whether gloves are being worn.	needs_clarification

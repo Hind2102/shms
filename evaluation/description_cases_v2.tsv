@@ -1,0 +1,34 @@
+T01	The fitter took off her goggles midway through grinding, where eye protection is required.	ppe:eye_face
+T02	I saw a technician step inside the marked exclusion ring around the slewing crane.	restricted_entry
+T03	Strainer cleaning began with isolation still unconfirmed at the board.	isolation
+T04	The team ran the portable fan in an atmosphere explicitly outside its approved service.	equipment_use
+T05	The conveyor was kept running by holding the trip switch down with a clamp.	protective_bypass
+T06	During alignment, a hand was placed between the two pipe ends as the sections came together.	handling
+T07	A truck reversed against the one-way arrows, crossing the path of staff going to lunch.	vehicle_behaviour
+T08	The job card requires a spotter for this lift. The lift began without one.	work_controls
+T09	Someone lit a cigarette in the posted no-smoking yard.	other_act
+T10	Drops of unidentified fluid keep collecting beneath the seal housing.	liquid_leak:unidentified_liquid
+T11	The storekeeper left a crate across the only access aisle to the fabrication bench.	access_housekeeping:walkway_obstruction
+T12	One tread on the metal staircase has broken free and rocks underfoot.	walking_surface:damaged_surface
+T13	A revolving coupling protrudes through the cut-out in the guard within easy reach.	moving_parts
+T14	The webbing on the replacement fall harness is visibly frayed.	damaged_equipment:protective_gear
+T15	Copper strands are visible through a split in the welding lead jacket.	electrical
+T16	Three loose sockets sit on the edge of the overhead maintenance deck.	falling_objects
+T17	The old pedestrian barrier has been removed, leaving people and pallet trucks sharing the doorway.	traffic_separation
+T18	A dust cloud hangs over the bag discharge point as bags are emptied.	chemical_atmosphere:dust
+T19	We have to shout at arm’s length when the blower runs in this bay. I am reporting the noise exposure.	exposure:noise
+T20	The first-aid eyewash valve is seized shut.	emergency_protection
+T21	Steam is escaping from the gasket on the return-line elbow.	pressure_lifting:steam_leak
+T22	The task lighting at the instrument reading station has failed and the gauge cannot be read there.	other_condition
+T23	The process operator identified the liquid leaking from the sample connection as caustic.	liquid_leak:reported_caustic
+T24	A section of platform mesh is missing. Alongside it, a contractor is moving sharp scrap barehanded where gloves are required.	walking_surface:floor_opening,ppe:gloves
+T25	A box blocks access to the emergency shower. This access obstruction and unavailable shower refer to the same box.	emergency_protection+access_housekeeping
+T26	The safety relief line has a reported pressure-system defect. A split cable with bare copper is also lying beside it.	pressure_lifting:pressure_defect,electrical
+T27	A puddle of unknown fluid lies beside the cart. The wet patch and possible slip are this one puddle.	liquid_leak:unidentified_liquid
+T28	No fluid is present beneath the sampling manifold. The walkway is clear.	no_hazard
+T29	The dropped nuts were picked up before the inspection. The overhead deck is now clear.	no_hazard
+T30	If the return pipe were to crack next year, could fluid reach the drain?	no_hazard
+T31	I am worried about something in the mixing hall, but I cannot describe what I observed.	needs_clarification
+T32	Near the packing area, a tarpaulin and a compressor. I cannot tell if either presents a hazard.	needs_clarification
+T33	There may be water pooling below the valve; I cannot identify the liquid.	liquid_leak:unidentified_liquid
+T34	No spill here. The edge rail is missing on the north mezzanine and a delivery driver passed the marked stop line without stopping.	walking_surface:fall_protection,vehicle_behaviour

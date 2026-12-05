@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import Browser, Page, expect
 
-from scripts.verify_photo_feedback import sign_in
+from scripts.verify_photo_feedback import select_liquid_observation, sign_in
 
 
 def _photo(name: str) -> dict:
@@ -19,10 +19,10 @@ def _photo(name: str) -> dict:
     return {"name": name, "mimeType": "image/jpeg", "buffer": buffer.getvalue()}
 
 
-def _open_draft(page: Page, base: str) -> str:
+def _open_draft(page: Page, base: str, photo_name: str = "fixture_no_hard_hat.jpg") -> str:
     sign_in(page, base, "ahmed")
     page.goto(base + "/report?asset=HYD-PU210")
-    page.locator("#photo").set_input_files(_photo("fixture_no_hard_hat.jpg"))
+    page.locator("#photo").set_input_files(_photo(photo_name))
     page.locator("#time-unknown").check()
     page.get_by_role("button", name="Confirm location and time, then review", exact=True).click()
     page.wait_for_url("**/confirm")
@@ -40,8 +40,8 @@ def _check_recovery(browser: Browser, base: str, db_path: Path) -> None:
     try:
         url = _open_draft(page, base)
         page.get_by_role("button", name="Confirm suggestion").press("Enter")
-        expect(page.locator("#cat")).to_have_value("no_hard_hat")
-        page.get_by_label("Change hazard", exact=True).select_option("floor_liquid")
+        expect(page.locator('.observation-card [data-el="classification"]')).to_contain_text("Hard hat")
+        select_liquid_observation(page)
         _assess(page)
         page.locator("#continue-action").press("Enter")
         expect(page.locator("#action-heading")).to_be_focused()
@@ -59,7 +59,9 @@ def _check_recovery(browser: Browser, base: str, db_path: Path) -> None:
         page.locator("#cphoto").set_input_files({**image, "buffer": b"invalid image"})
         page.locator("#back-risk").press("Enter")
         expect(page.locator("#risk-heading")).to_be_focused()
-        expect(page.locator("#cat")).to_have_value("floor_liquid")
+        expect(page.locator('.observation-card [data-el="classification"]')).to_contain_text(
+            "Liquid of unknown identity"
+        )
         expect(page.locator("#risk-preview")).to_contain_text("Moderate")
         page.locator("#continue-action").press("Enter")
         expect(page.locator("#fixed")).to_be_checked()
@@ -76,13 +78,15 @@ def _check_recovery(browser: Browser, base: str, db_path: Path) -> None:
             assert route.fetch().ok
             route.abort("connectionreset")
 
-        page.route(url, lose_receipt)
+        submit_url = url.removesuffix("/confirm") + "/observations/confirm"
+        page.route(submit_url, lose_receipt)
         submit.press("Enter")
         expect(page.locator("#confirm-error")).to_contain_text("Connection interrupted")
         assert page.locator("#cphoto").evaluate("field => field.files[0].size") == len(image["buffer"])
-        page.unroute(url, lose_receipt)
+        page.unroute(submit_url, lose_receipt)
         submit.press("Enter")
-        page.locator("#confirm-error").get_by_role("link", name="Open case").click()
+        # An identical retried batch now replays its original receipt and case number.
+        page.wait_for_url(re.compile(r"/hazards/\d+\?created=1$"))
         case_id = int(page.url.split("/hazards/")[1].split("?")[0])
         with sqlite3.connect(db_path) as db:
             state = db.execute("SELECT status, category_code FROM hazards WHERE id = ?", (case_id,)).fetchone()

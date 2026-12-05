@@ -3,7 +3,7 @@
 {% block content %}
 <header class="workspace-hero"><div><a href="/equipment/{{ asset.id }}">{{ asset.label }} · {{ asset.id }}</a><h1>Occurrence history</h1></div></header>
 <section class="panel"><h2>Observations</h2><ol>{% for h in cases %}{% set when, basis = event_time(h) %}<li>
-  {{ when|localtime|dt }} site time ({{ basis }}) · <a href="/hazards/{{ h.id }}/recurrence">Case #{{ h.id }} · {{ h.category_code|cat }}</a> · {{ h.description or 'No description recorded' }}
+  {{ when|localtime|dt }} site time ({{ basis }}) · <a href="/hazards/{{ h.id }}/recurrence">Case #{{ h.id }} · {{ h|case_label }}</a> · {{ h.description or 'No description recorded' }}
 </li>{% else %}<li>No confirmed reports for this asset.</li>{% endfor %}</ol></section>
 <section class="panel"><h2>Independent closure history</h2><ol>{% for row in closures %}<li>{{ row.at|localtime|dt }} · <a href="/hazards/{{ row.case_id }}">Case #{{ row.case_id }}</a> · {{ row.note or 'Verified' }}</li>{% else %}<li>No independent verification recorded.</li>{% endfor %}</ol></section>
 {% if investigations %}<section class="panel"><h2>Investigations</h2><ul>{% for inv in investigations %}<li><a href="/investigations/{{ inv.id }}">Investigation #{{ inv.id }}</a> · {{ inv.status }} · Opened {{ inv.created_at|localtime|dt }}</li>{% endfor %}</ul></section>{% endif %}

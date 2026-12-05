@@ -1,0 +1,5 @@
+{% macro options(selected) -%}
+{% for group, choices in taxonomy.filter_options().items() %}<optgroup label="{{ group }}">
+  {% for code, name in choices %}<option value="{{ code }}"{% if code == selected %} selected{% endif %}>{{ name }}</option>{% endfor %}
+</optgroup>{% endfor %}
+{%- endmacro %}

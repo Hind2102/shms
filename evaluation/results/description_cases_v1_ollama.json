@@ -1,0 +1,600 @@
+{
+  "dataset": "description-cases-v1",
+  "fixture_sha256": "28ed325c61590ac26a99857487af06f249a0b762f456cb3604c3b62698edbe56",
+  "label_source": "Synthetic reference descriptions and labels specified before inference by the implementing assistant. No human annotators.",
+  "model": "qwen2.5vl:7b",
+  "model_digest": "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc",
+  "prompt": "description-v1",
+  "taxonomy": "shms-observations-v2.0",
+  "adapter_sha256": "a74fd58e9418998c494e11a9a4a499b817adc6f522452466996041e348cdf342",
+  "catalog_sha256": "6403ab21b72d3a2dc0e53b4337549e7e71d5378eccb638730799b779e408234b",
+  "predictions": [
+    {
+      "id": "01",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "02",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "03",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "04",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "05",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "06",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "07",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "08",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "09",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "10",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "liquid_leak",
+          "subtype": "unidentified_liquid",
+          "quote": "There is a puddle under the transfer valve",
+          "tags": [],
+          "title": "Liquid spill or leaking equipment · Liquid of unknown identity"
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "access_housekeeping",
+          "subtype": "walkway_obstruction",
+          "quote": "Two empty cable reels are blocking the marked pedestrian passage",
+          "tags": [],
+          "title": "Obstructed access or poor housekeeping · Obstructed access"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "damaged_equipment",
+          "subtype": "corrosion",
+          "quote": "A section of the access-platform grating is missing",
+          "tags": [],
+          "title": "Damaged tools, equipment or protective gear · Visible surface corrosion"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "14",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "damaged_equipment",
+          "subtype": "corrosion",
+          "quote": "The casing of the spare drill is cracked",
+          "tags": [],
+          "title": "Damaged tools, equipment or protective gear · Visible surface corrosion"
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "16",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "17",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "18",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "chemical_atmosphere",
+          "subtype": "dust",
+          "quote": "Airborne powder is hanging around the bag-emptying point",
+          "tags": [],
+          "title": "Chemical, dust or atmospheric concern · Dust release"
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "exposure",
+          "subtype": "noise",
+          "quote": "The pump alcove has a continuous piercing noise during normal operation",
+          "tags": [],
+          "title": "Heat, noise or weather exposure concern · Noise exposure"
+        }
+      ]
+    },
+    {
+      "id": "20",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "21",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "pressure_lifting",
+          "subtype": "steam_leak",
+          "quote": "Steam is escaping at the flange on the pressurised header",
+          "tags": [],
+          "title": "Lifting or pressurized-system defect · Steam leakage"
+        }
+      ]
+    },
+    {
+      "id": "22",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "23",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "24",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "25",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "26",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "liquid_leak",
+          "subtype": "unidentified_liquid",
+          "quote": "A clear puddle has made the floor wet and slippery",
+          "tags": [],
+          "title": "Liquid spill or leaking equipment · Liquid of unknown identity"
+        }
+      ]
+    },
+    {
+      "id": "27",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "liquid_leak",
+          "subtype": "unidentified_liquid",
+          "quote": "No liquid is visible around the discharge valve",
+          "tags": [],
+          "title": "Liquid spill or leaking equipment · Liquid of unknown identity"
+        }
+      ]
+    },
+    {
+      "id": "28",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "access_housekeeping",
+          "subtype": "walkway_obstruction",
+          "quote": "The walkway obstruction was removed yesterday and the passage is clear now",
+          "tags": [],
+          "title": "Obstructed access or poor housekeeping · Obstructed access"
+        }
+      ]
+    },
+    {
+      "id": "29",
+      "status": "needs_clarification",
+      "observations": []
+    },
+    {
+      "id": "30",
+      "status": "needs_clarification",
+      "observations": []
+    },
+    {
+      "id": "31",
+      "status": "needs_clarification",
+      "observations": []
+    },
+    {
+      "id": "32",
+      "status": "needs_clarification",
+      "observations": []
+    },
+    {
+      "id": "33",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "liquid_leak",
+          "subtype": "unidentified_liquid",
+          "quote": "There is liquid on the floor",
+          "tags": [],
+          "title": "Liquid spill or leaking equipment · Liquid of unknown identity"
+        }
+      ]
+    },
+    {
+      "id": "34",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "35",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "act",
+          "category": "ppe",
+          "subtype": "hard_hat",
+          "quote": "The worker at the bench has no hard hat",
+          "tags": [],
+          "title": "Required PPE not worn correctly · Hard hat"
+        },
+        {
+          "group": "act",
+          "category": "ppe",
+          "subtype": "gloves",
+          "quote": "A different worker by the hopper has no gloves",
+          "tags": [],
+          "title": "Required PPE not worn correctly · Gloves"
+        }
+      ]
+    },
+    {
+      "id": "36",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "act",
+          "category": "ppe",
+          "subtype": "eye_face",
+          "quote": "The technician's helmet and eye protection are both correctly in place",
+          "tags": [],
+          "title": "Required PPE not worn correctly · Eye or face protection"
+        }
+      ]
+    },
+    {
+      "id": "37",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "pressure_lifting",
+          "subtype": "steam_leak",
+          "quote": "A different flange is still releasing steam",
+          "tags": [],
+          "title": "Lifting or pressurized-system defect · Steam leakage"
+        }
+      ]
+    },
+    {
+      "id": "38",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "act",
+          "category": "ppe",
+          "subtype": "gloves",
+          "quote": "I cannot see whether gloves are being worn",
+          "tags": [],
+          "title": "Required PPE not worn correctly · Gloves"
+        }
+      ]
+    }
+  ],
+  "scores": {
+    "n_descriptions": 38,
+    "reference_occurrences": 34,
+    "predicted_occurrences": 16,
+    "multi_occurrence_cases": 4,
+    "fully_correct_multi": 1,
+    "fully_correct": 11,
+    "exact_category_sets_and_status": 12,
+    "micro": {
+      "tp": 10,
+      "fp": 5,
+      "fn": 24,
+      "precision": 0.6667,
+      "recall": 0.2941,
+      "f1": 0.4082
+    },
+    "unclear": {
+      "reference": 3,
+      "predicted": 4,
+      "correct": 2
+    },
+    "no_hazard": {
+      "reference": 5,
+      "predicted": 0,
+      "correct": 0
+    },
+    "unavailable": 19,
+    "per_category": {
+      "ppe": {
+        "tp": 1,
+        "fp": 2,
+        "fn": 2,
+        "support": 3,
+        "precision": 0.3333,
+        "recall": 0.3333
+      },
+      "restricted_entry": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "isolation": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "equipment_use": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "protective_bypass": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "handling": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "vehicle_behaviour": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "work_controls": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "other_act": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "liquid_leak": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 0,
+        "support": 3,
+        "precision": 0.75,
+        "recall": 1.0
+      },
+      "access_housekeeping": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 2,
+        "support": 3,
+        "precision": 0.5,
+        "recall": 0.3333
+      },
+      "walking_surface": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "support": 2,
+        "precision": null,
+        "recall": 0.0
+      },
+      "moving_parts": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "damaged_equipment": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0,
+        "support": 1,
+        "precision": 0.5,
+        "recall": 1.0
+      },
+      "electrical": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "support": 3,
+        "precision": null,
+        "recall": 0.0
+      },
+      "falling_objects": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "support": 2,
+        "precision": null,
+        "recall": 0.0
+      },
+      "traffic_separation": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "chemical_atmosphere": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "support": 1,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "exposure": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "support": 1,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "emergency_protection": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "support": 2,
+        "precision": null,
+        "recall": 0.0
+      },
+      "pressure_lifting": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "support": 2,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "other_condition": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      }
+    },
+    "mismatch_ids": [
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "07",
+      "08",
+      "09",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "20",
+      "22",
+      "23",
+      "24",
+      "25",
+      "27",
+      "28",
+      "29",
+      "32",
+      "34",
+      "36",
+      "38"
+    ]
+  }
+}

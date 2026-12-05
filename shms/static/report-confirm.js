@@ -41,6 +41,7 @@
     } else {
       byId('recap-action').textContent = choice ? `${choice.labels[0].textContent.trim()} · routes to ${owner}` : 'Choose an action';
     }
+    window.observationEditor?.updateSummary();
   }
 
   function updateRisks() {
@@ -80,7 +81,7 @@
 
   function updateBranch() {
     const path = fields.action_path.value;
-    for (const group of form.querySelectorAll('[data-path]')) {
+    for (const group of byId('first-disposition').querySelectorAll('[data-path]')) {
       group.hidden = group.disabled = group.dataset.path !== path;
       for (const field of group.querySelectorAll('[data-needed]')) field.required = !group.disabled;
     }
@@ -98,6 +99,7 @@
     document.body.dataset.stage = action ? '3' : '2';
     byId(action ? 'action-marker' : 'risk-marker').setAttribute('aria-current', 'step');
     byId(action ? 'risk-marker' : 'action-marker').removeAttribute('aria-current');
+    window.observationEditor?.updateSummary();
     if (focusHeading) byId(action ? 'action-heading' : 'risk-heading').focus();
   }
 
@@ -111,6 +113,7 @@
   }
 
   function continueToAction() {
+    if (window.observationEditor && !window.observationEditor.readyForAction()) return;
     if (!form.reportValidity()) return;
     error.hidden = true;
     updateBranch();
@@ -169,7 +172,18 @@
       return;
     }
     if (!form.reportValidity()) return;
-    const data = new FormData(form);
+    let data = new FormData(form);
+    let endpoint = form.action;
+    try {
+      if (window.observationEditor) {
+        data = window.observationEditor.submission(data);
+        endpoint = window.observationEditor.endpoint + '/confirm';
+      }
+    } catch (failure) {
+      showError(failure.message);
+      showStep(false, true);
+      return;
+    }
     sending = true;
     form.inert = true;
     for (const button of submitButtons) button.disabled = true;
@@ -178,14 +192,17 @@
     status.hidden = false;
     status.textContent = 'Submitting your report…';
     try {
-      const response = await fetch(form.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
+      const response = await fetch(endpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
       const json = response.headers.get('content-type')?.includes('application/json') ? await response.json() : {};
-      const caseUrl = reportUrl(json.case_url);
+      const caseUrl = reportUrl(json.url || json.case_url);
       if (response.ok && !json.error && caseUrl) {
         window.location.assign(caseUrl);
         return;
       }
       const message = failureMessage(response, json);
+      if (window.observationEditor && /review or dismiss every original/i.test(message)) {
+        if (await window.observationEditor.syncMissingRuns()) showStep(false, true);
+      }
       if (/earlier reports/i.test(message)) byId('source-review').open = true;
       showError(message, caseUrl);
     } catch {

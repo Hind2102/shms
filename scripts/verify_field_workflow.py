@@ -25,7 +25,7 @@ from zipfile import ZipFile
 from PIL import Image, ImageDraw
 from playwright.sync_api import Page, expect, sync_playwright
 from pypdf import PdfReader
-from verify_photo_feedback import ROOT, server, sign_in
+from verify_photo_feedback import ROOT, select_liquid_observation, server, sign_in
 
 PUMP = "HYD-PU210"
 INITIAL_BASIS = "Synthetic frequent route use; barrier limits approach."
@@ -68,9 +68,7 @@ def report(page: Page, base: str, evidence: Path | None) -> int:
     snapshot(page, evidence, "report")
     page.get_by_role("button", name="Confirm location and time, then review", exact=True).press("Enter")
     page.wait_for_url("**/confirm")
-    if page.locator("#change-suggestion").is_visible():
-        page.locator("#change-suggestion").click()
-    page.locator("#cat").select_option("floor_liquid")
+    select_liquid_observation(page)
     page.locator("input[name=consequence][value='4']").check()
     page.locator("#likelihood").select_option("2")
     note = page.locator("#assessment-note")

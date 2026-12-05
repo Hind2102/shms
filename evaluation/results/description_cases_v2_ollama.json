@@ -1,0 +1,603 @@
+{
+  "dataset": "description-cases-v2",
+  "fixture_sha256": "f76e1bdd202c242417eacbb08d49c62ae65e2a13d559b9dd264841ecc500c240",
+  "label_source": "Separately authored synthetic descriptions and labels from the taxonomy implementation agent, without reading the classifier prompt or initial benchmark. Frozen before evaluation. No human annotators.",
+  "model": "qwen2.5vl:7b",
+  "model_digest": "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc",
+  "prompt": "description-v2",
+  "taxonomy": "shms-observations-v2.0",
+  "adapter_sha256": "183a82849e5271e2aa345047a20177fb007775d03e7c1ad88d21904fa9067729",
+  "catalog_sha256": "6403ab21b72d3a2dc0e53b4337549e7e71d5378eccb638730799b779e408234b",
+  "predictions": [
+    {
+      "id": "T01",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "act",
+          "category": "ppe",
+          "subtype": "eye_face",
+          "quote": "The fitter took off her goggles midway through grinding, where eye protection is required",
+          "tags": [],
+          "title": "Required PPE not worn correctly · Eye or face protection"
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "act",
+          "category": "restricted_entry",
+          "subtype": null,
+          "quote": "I saw a technician step inside the marked exclusion ring around the slewing crane",
+          "tags": [],
+          "title": "Entering a restricted or exposed area"
+        }
+      ]
+    },
+    {
+      "id": "T03",
+      "status": "needs_clarification",
+      "observations": []
+    },
+    {
+      "id": "T04",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "act",
+          "category": "equipment_use",
+          "subtype": null,
+          "quote": "The team ran the portable fan in an atmosphere explicitly outside its approved service",
+          "tags": [],
+          "title": "Using equipment outside approved conditions"
+        }
+      ]
+    },
+    {
+      "id": "T05",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "act",
+          "category": "protective_bypass",
+          "subtype": null,
+          "quote": "The conveyor was kept running by holding the trip switch down with a clamp",
+          "tags": [],
+          "title": "Bypassing a protective measure"
+        }
+      ]
+    },
+    {
+      "id": "T06",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "act",
+          "category": "handling",
+          "subtype": null,
+          "quote": "During alignment, a hand was placed between the two pipe ends as the sections came together",
+          "tags": [],
+          "title": "Unsafe handling or positioning"
+        }
+      ]
+    },
+    {
+      "id": "T07",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "act",
+          "category": "vehicle_behaviour",
+          "subtype": null,
+          "quote": "A truck reversed against the one-way arrows, crossing the path of staff going to lunch",
+          "tags": [],
+          "title": "Unsafe vehicle or pedestrian behaviour"
+        }
+      ]
+    },
+    {
+      "id": "T08",
+      "status": "needs_clarification",
+      "observations": []
+    },
+    {
+      "id": "T09",
+      "status": "needs_clarification",
+      "observations": []
+    },
+    {
+      "id": "T10",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "liquid_leak",
+          "subtype": "unidentified_liquid",
+          "quote": "Drops of unidentified fluid keep collecting beneath the seal housing",
+          "tags": [],
+          "title": "Liquid spill or leaking equipment · Liquid of unknown identity"
+        }
+      ]
+    },
+    {
+      "id": "T11",
+      "status": "no_hazard",
+      "observations": []
+    },
+    {
+      "id": "T12",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "damaged_equipment",
+          "subtype": "corrosion",
+          "quote": "One tread on the metal staircase has broken free and rocks underfoot",
+          "tags": [],
+          "title": "Damaged tools, equipment or protective gear · Visible surface corrosion"
+        }
+      ]
+    },
+    {
+      "id": "T13",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "moving_parts",
+          "subtype": null,
+          "quote": "A revolving coupling protrudes through the cut-out in the guard within easy reach",
+          "tags": [],
+          "title": "Exposed moving parts or trapping points"
+        }
+      ]
+    },
+    {
+      "id": "T14",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "damaged_equipment",
+          "subtype": "protective_gear",
+          "quote": "The webbing on the replacement fall harness is visibly frayed",
+          "tags": [],
+          "title": "Damaged tools, equipment or protective gear · Damaged protective gear"
+        }
+      ]
+    },
+    {
+      "id": "T15",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "damaged_equipment",
+          "subtype": "corrosion",
+          "quote": "Copper strands are visible through a split in the welding lead jacket",
+          "tags": [],
+          "title": "Damaged tools, equipment or protective gear · Visible surface corrosion"
+        }
+      ]
+    },
+    {
+      "id": "T16",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "moving_parts",
+          "subtype": null,
+          "quote": "Three loose sockets sit on the edge of the overhead maintenance deck",
+          "tags": [],
+          "title": "Exposed moving parts or trapping points"
+        }
+      ]
+    },
+    {
+      "id": "T17",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "traffic_separation",
+          "subtype": null,
+          "quote": "The old pedestrian barrier has been removed, leaving people and pallet trucks sharing the doorway",
+          "tags": [],
+          "title": "Inadequate vehicle–pedestrian separation"
+        }
+      ]
+    },
+    {
+      "id": "T18",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "chemical_atmosphere",
+          "subtype": "dust",
+          "quote": "A dust cloud hangs over the bag discharge point as bags are emptied",
+          "tags": [],
+          "title": "Chemical, dust or atmospheric concern · Dust release"
+        }
+      ]
+    },
+    {
+      "id": "T19",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "exposure",
+          "subtype": "noise",
+          "quote": "We have to shout at arm’s length when the blower runs in this bay",
+          "tags": [],
+          "title": "Heat, noise or weather exposure concern · Noise exposure"
+        }
+      ]
+    },
+    {
+      "id": "T20",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "emergency_protection",
+          "subtype": null,
+          "quote": "The first-aid eyewash valve is seized shut",
+          "tags": [],
+          "title": "Emergency protection unavailable or obstructed"
+        }
+      ]
+    },
+    {
+      "id": "T21",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "pressure_lifting",
+          "subtype": "steam_leak",
+          "quote": "Steam is escaping from the gasket on the return-line elbow",
+          "tags": [],
+          "title": "Lifting or pressurized-system defect · Steam leakage"
+        }
+      ]
+    },
+    {
+      "id": "T22",
+      "status": "no_hazard",
+      "observations": []
+    },
+    {
+      "id": "T23",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "liquid_leak",
+          "subtype": "reported_caustic",
+          "quote": "The process operator identified the liquid leaking from the sample connection as caustic",
+          "tags": [],
+          "title": "Liquid spill or leaking equipment · Caustic identified by reporter"
+        }
+      ]
+    },
+    {
+      "id": "T24",
+      "status": "unavailable",
+      "observations": [],
+      "error": "The description model returned an unsupported or incomplete result. Review the description manually."
+    },
+    {
+      "id": "T25",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "emergency_protection",
+          "subtype": null,
+          "quote": "A box blocks access to the emergency shower",
+          "tags": [],
+          "title": "Emergency protection unavailable or obstructed"
+        }
+      ]
+    },
+    {
+      "id": "T26",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "pressure_lifting",
+          "subtype": "pressure_defect",
+          "quote": "The safety relief line has a reported pressure-system defect",
+          "tags": [],
+          "title": "Lifting or pressurized-system defect · Other pressure-system defect"
+        },
+        {
+          "group": "condition",
+          "category": "damaged_equipment",
+          "subtype": "equipment_damage",
+          "quote": "A split cable with bare copper is also lying beside it",
+          "tags": [],
+          "title": "Damaged tools, equipment or protective gear · Tool or equipment damage"
+        }
+      ]
+    },
+    {
+      "id": "T27",
+      "status": "suggestions",
+      "observations": [
+        {
+          "group": "condition",
+          "category": "liquid_leak",
+          "subtype": "unidentified_liquid",
+          "quote": "A puddle of unknown fluid lies beside the cart",
+          "tags": [],
+          "title": "Liquid spill or leaking equipment · Liquid of unknown identity"
+        }
+      ]
+    },
+    {
+      "id": "T28",
+      "status": "no_hazard",
+      "observations": []
+    },
+    {
+      "id": "T29",
+      "status": "no_hazard",
+      "observations": []
+    },
+    {
+      "id": "T30",
+      "status": "needs_clarification",
+      "observations": []
+    },
+    {
+      "id": "T31",
+      "status": "needs_clarification",
+      "observations": []
+    },
+    {
+      "id": "T32",
+      "status": "needs_clarification",
+      "observations": []
+    },
+    {
+      "id": "T33",
+      "status": "needs_clarification",
+      "observations": []
+    },
+    {
+      "id": "T34",
+      "status": "needs_clarification",
+      "observations": []
+    }
+  ],
+  "scores": {
+    "n_descriptions": 34,
+    "reference_occurrences": 32,
+    "predicted_occurrences": 22,
+    "multi_occurrence_cases": 3,
+    "fully_correct_multi": 0,
+    "fully_correct": 20,
+    "exact_category_sets_and_status": 20,
+    "micro": {
+      "tp": 18,
+      "fp": 4,
+      "fn": 15,
+      "precision": 0.8182,
+      "recall": 0.5455,
+      "f1": 0.6545
+    },
+    "unclear": {
+      "reference": 2,
+      "predicted": 8,
+      "correct": 2
+    },
+    "no_hazard": {
+      "reference": 3,
+      "predicted": 4,
+      "correct": 2
+    },
+    "unavailable": 1,
+    "per_category": {
+      "ppe": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "support": 2,
+        "precision": 1.0,
+        "recall": 0.5
+      },
+      "restricted_entry": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "support": 1,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "isolation": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "equipment_use": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "support": 1,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "protective_bypass": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "support": 1,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "handling": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "support": 1,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "vehicle_behaviour": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "support": 2,
+        "precision": 1.0,
+        "recall": 0.5
+      },
+      "work_controls": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "other_act": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "liquid_leak": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 1,
+        "support": 4,
+        "precision": 1.0,
+        "recall": 0.75
+      },
+      "access_housekeeping": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "support": 2,
+        "precision": null,
+        "recall": 0.0
+      },
+      "walking_surface": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "support": 3,
+        "precision": null,
+        "recall": 0.0
+      },
+      "moving_parts": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0,
+        "support": 1,
+        "precision": 0.5,
+        "recall": 1.0
+      },
+      "damaged_equipment": {
+        "tp": 1,
+        "fp": 3,
+        "fn": 0,
+        "support": 1,
+        "precision": 0.25,
+        "recall": 1.0
+      },
+      "electrical": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "support": 2,
+        "precision": null,
+        "recall": 0.0
+      },
+      "falling_objects": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      },
+      "traffic_separation": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "support": 1,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "chemical_atmosphere": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "support": 1,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "exposure": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "support": 1,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "emergency_protection": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "support": 2,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "pressure_lifting": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "support": 2,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "other_condition": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": null,
+        "recall": 0.0
+      }
+    },
+    "mismatch_ids": [
+      "T03",
+      "T08",
+      "T09",
+      "T11",
+      "T12",
+      "T15",
+      "T16",
+      "T22",
+      "T24",
+      "T25",
+      "T26",
+      "T30",
+      "T33",
+      "T34"
+    ]
+  }
+}

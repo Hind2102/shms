@@ -119,6 +119,12 @@ def case_history(db: Session, equipment_id: str | None, exclude_id: int | None =
     return list(db.scalars(query.order_by(Hazard.created_at.desc()).limit(100)))
 
 
+def other_equipment_events(db: Session, h: Hazard) -> list[Hazard]:
+    """Cases on the same equipment from a different shared observation."""
+    root = h.source_case_id or h.id
+    return [case for case in case_history(db, h.equipment_id, h.id) if (case.source_case_id or case.id) != root]
+
+
 def overview(db: Session, hazards: list[Hazard] | None = None) -> list[dict]:
     """Counts are distinct report IDs, not incident probabilities or an inferred root cause."""
     rows = list(db.scalars(select(Hazard).where(Hazard.status != Status.DRAFT))) if hazards is None else hazards

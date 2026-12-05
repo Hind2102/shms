@@ -42,7 +42,7 @@
     <section class="board-list" aria-labelledby="urgent-h">
       <h2 id="urgent-h">Extreme and High – still active</h2>
       <ol>
-        {% for h in urgent[:12] %}<li>{{ level(h.risk_level) }} <strong>{{ h.area.code }}</strong> {{ h.category_code | cat }}{% if h.due_at and h.due_at < now %} <span class="overdue">overdue</span>{% endif %}</li>
+        {% for h in urgent[:12] %}<li>{{ level(h.risk_level) }} <strong>{{ h.area.code }}</strong> {{ h|case_label }}{% if h.due_at and h.due_at < now %} <span class="overdue">overdue</span>{% endif %}</li>
         {% else %}<li class="empty">No active High or Extreme hazards are recorded.</li>{% endfor %}
       </ol>
       {% if urgent | length > 12 %}<p class="board-note">+ {{ urgent | length - 12 }} more in the hazard register.</p>{% endif %}

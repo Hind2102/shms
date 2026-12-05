@@ -6,16 +6,23 @@
 {% block content %}
 {% if created %}<div class="alert ok">Report submitted. <a href="/hazards/{{ h.id }}">Case #{{ h.id }}</a> · {{ status(h.status) }} · {{ h.area.name }}.{% if h.status.value == 'open' %} Routed to {{ h.assignee.name }}.{% else %} Area owner: {{ h.area.owner.name }}.{% endif %}{% if risk.alert_reason(h.consequence, h.risk_level) %} Safety supervisor alerted ({{ risk.alert_reason(h.consequence, h.risk_level) }}).{% endif %}</div>{% endif %}
 {% if error %}<div class="alert err">{{ error }}</div>{% endif %}
-<h1>#{{ h.id }} · {{ h.category_code | cat }} {{ level(h.risk_level) }} {{ status(h.status) }}</h1>
+<h1>#{{ h.id }} · {{ h|case_label }} {{ level(h.risk_level) }} {{ status(h.status) }}</h1>
+{% if h.category_code %}{% set category_view = case_taxonomy(h) %}
+  {% if category_view.needs_review %}<p><strong>Historical category needs review.</strong> {{ category_view.original_label }} ({{ category_view.original_code }}). {{ category_view.reason }}</p>
+  {% else %}<p>{{ taxonomy.vocabulary.GROUP_NAMES[category_view.group] }}{% if not category_view.source_taxonomy_version %} · {{ taxonomy.vocabulary.display_choice(category_view.category, category_view.subtype) }}{% endif %}
+    {% if category_view.tags %}<br>Secondary categories: {% for tag in category_view.tags %}{{ taxonomy.vocabulary.display_choice(tag) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+    {% if not category_view.source_taxonomy_version %}<br><small>Mapped from the recorded category. The original taxonomy version was not recorded on this case.</small>{% endif %}
+  </p>{% endif %}
+{% endif %}
 {{ flow_diagram(fl) }}
 {% if h.photo_path %}<section class="card"><h2>Photo event #{{ h.source_case_id or h.id }}</h2>
-  {% if related_observations %}<p>Other observations from this event: {% for obs in related_observations %}<a href="/hazards/{{ obs.id }}">#{{ obs.id }} · {{ obs.category_code|cat if obs.category_code else 'Draft' }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  {% if related_observations %}<p>Other observations from this event: {% for obs in related_observations %}<a href="/hazards/{{ obs.id }}">#{{ obs.id }} · {{ obs|case_label if obs.category_code else 'Draft' }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
   {% if user.id == h.reporter_id %}<form method="post" action="/hazards/{{ h.id }}/observations">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="idem_key" value="{{ observation_key }}">
     <button class="btn secondary" type="submit">Add another hazard from this photo</button>
   </form>{% endif %}
 </section>{% endif %}
-{% if related %}<div class="panel recurrence-panel"><h2>Recurring equipment reports · {{ h.equipment_id }}</h2><p>{{ related|length }} earlier or related reports. This is a recurrence signal, not a confirmed common cause.</p><div class="related-links">{% for r in related[:8] %}<a href="/hazards/{{ r.id }}">#{{ r.id }} · {{ r.category_code|cat }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</div></div>{% endif %}
+{% if related %}<div class="panel recurrence-panel"><h2>Recurring equipment reports · {{ h.equipment_id }}</h2><p>{{ related|length }} earlier or related reports. This is a recurrence signal, not a confirmed common cause.</p><div class="related-links">{% for r in related[:8] %}<a href="/hazards/{{ r.id }}">#{{ r.id }} · {{ r|case_label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</div></div>{% endif %}
 <div class="grid two">
   <div>
     <div class="card">
@@ -43,6 +50,13 @@
         {% if h.cause_note %}<tr><th>Source investigation</th><td>{{ h.cause_note }}</td></tr>{% endif %}
         {% if h.source_action %}<tr><th>Source correction / follow-up</th><td>{{ h.source_action }}</td></tr>{% endif %}
         {% if h.closure_evidence_note %}<tr><th>Closure evidence</th><td>{{ h.closure_evidence_note }}</td></tr>{% endif %}
+        {% if description_evidence %}<tr><th>Confirmed observation</th><td>
+          {% if description_evidence.mode == 'single_case' %}<strong>Unreviewed · single-case submission</strong><p>The reporter selected a case category through the single-case form. No decision on these text suggestions was recorded.</p>
+          {% else %}{{ h.classification.title }} · {{ h.classification.taxonomy_version }}{% endif %}
+          <details><summary>Description suggestions and reporter decisions</summary>
+          {% for entry in description_evidence.evidence %}<p>{{ entry.proposal.title }} · {{ entry.decision }}<br><q>{{ entry.proposal.quote }}</q><br><small>{{ entry.model }} · {{ entry.prompt }}</small></p>{% else %}<p>No linked text proposal. The case category was selected manually.</p>{% endfor %}
+          <p>Submission #{{ description_evidence.submission_id }} · {{ description_evidence.case_count }} confirmed case(s).</p>
+          </details></td></tr>{% endif %}
         {% if h.description %}<tr><th>Description</th><td>{{ h.description }}</td></tr>{% endif %}
         {% if h.planned_action %}<tr><th>Planned action</th><td>{{ h.planned_action }}{% if h.action_owner %}<br><span class="small muted">Action owner {{ h.action_owner.name }}{% if h.action_due_at %}, due {{ h.action_due_at | dt }}{% endif %}</span>{% endif %}</td></tr>{% endif %}
         {% if h.status.value in ('pending_verification', 'closed') %}

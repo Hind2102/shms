@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import policy, report_context, services, taxonomy
+from .. import classification_reporting, policy, report_context, services, taxonomy
 from ..db import get_session
 from ..detection import get_detector  # noqa: F401 - the detector seam tests patch (pages.run_detector is used)
 from ..models import Area, Hazard, Status, User
@@ -100,6 +100,8 @@ def hazard_out(h: Hazard) -> dict:
         "equipment_id": h.equipment_id,
         "photo_event_id": (h.source_case_id or h.id) if h.photo_path else None,
         "source_case_id": h.source_case_id,
+        "submission_id": classification_reporting.submission_id(h),
+        "classification": classification_reporting.for_case(h) if h.category_code else None,
         "intake_context": h.intake_context,
         "photo_exception_reason": h.photo_exception_reason,
         "photo_follow_up": h.photo_follow_up,
@@ -400,6 +402,7 @@ def reopen_hazard(
 def list_hazards(
     status: Status | None = None,
     area: str | None = None,
+    category: str = "",
     db: Session = Depends(get_session),
     user: User = Depends(current_user),
 ) -> list[dict]:
@@ -408,6 +411,8 @@ def list_hazards(
         q = q.where(Hazard.status == status)
     if area:
         q = q.join(Area).where(Area.code == area)
+    if category:
+        q = q.where(classification_reporting.category_filter(category))
     return [hazard_out(h) for h in db.scalars(q.limit(500))]
 
 
