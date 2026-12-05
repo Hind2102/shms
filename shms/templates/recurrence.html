@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status %}
+{% block title %}Occurrence review · Case #{{ h.id }}{% endblock %}
+{% block content %}
+<header class="workspace-hero"><div><a href="/hazards/{{ h.id }}">Case #{{ h.id }}</a><h1>Occurrence review</h1>
+  <p>{{ h.category_code|cat }} · {{ h.area.name }} · {{ h.equipment_id or 'Equipment unknown' }}</p></div></header>
+<section class="panel"><h2>Reviewed occurrences</h2>
+  {% if summary.occurrence_case_ids|length > 1 %}
+    <p>{{ summary.distinct_occurrences|length }} distinct occurrence(s) recorded across {{ summary.occurrence_case_ids|length }} linked reports.</p>
+    <ol>{% for group in summary.distinct_occurrences %}<li>{% for id in group %}<a href="/hazards/{{ id }}">Case #{{ id }}</a>{{ ' · ' if not loop.last }}{% endfor %}</li>{% endfor %}</ol>
+  {% else %}<p>This report has no confirmed link to another occurrence.</p>{% endif %}
+  <p>The academic rule opens an investigation after {{ rule.distinct_occurrences }} confirmed distinct occurrences in {{ rule.window_days }} days{% if rule.return_after_verification %}, or a confirmed return following independent verification of a closure{% endif %}. The case retains its assessed consequence and likelihood.</p>
+  {% for inv in summary.investigations %}<p><a href="/investigations/{{ inv.id }}">Investigation #{{ inv.id }} · {{ inv.status|title }}</a></p>{% endfor %}
+</section>
+{% if prior_closures %}<section class="panel"><h2>Verified closures before this observation</h2>
+  <p>These records include earlier sign-offs on cases that were subsequently reopened.</p>
+  <ol>{% for entry in prior_closures %}<li>{{ entry.at|localtime|dt }} · <a href="/hazards/{{ entry.case_id }}">Case #{{ entry.case_id }}</a> · {{ entry.note or 'Independent verification recorded' }}</li>{% endfor %}</ol>
+</section>{% endif %}
+{% if summary.occurrence_links %}<section class="panel" id="decisions"><h2>Recorded decisions</h2>
+  <ul>{% for link in summary.occurrence_links %}<li><a href="/hazards/{{ link.left_id }}">#{{ link.left_id }}</a> and <a href="/hazards/{{ link.right_id }}">#{{ link.right_id }}</a> · {{ decisions[link.decision] }} — {{ link.reason }} <small>Reviewer #{{ link.actor_id }} · {{ link.decided_at[:16]|replace('T',' ') }} UTC</small></li>{% endfor %}</ul>
+</section>{% endif %}
+<section><h2>Candidate reports ({{ total }})</h2>
+  <p>Compare what happened, where and when. Multiple observations of the same condition count once. A similar description alone cannot establish a shared cause.</p>
+  {% for other, basis, reviewed in candidates %}{% set when, time_source = event_time(other) %}
+  <article class="panel"><h3><a href="/hazards/{{ other.id }}">Case #{{ other.id }}</a> · {{ other.equipment_id or 'Equipment unknown' }}</h3>
+    <p>{{ bases[basis] }} · {{ status(other.status) }}</p>
+    <p>{{ when|localtime|dt }} site time ({{ time_source }}) · {{ other.description or 'No description recorded' }}</p>
+    {% if other.immediate_action %}<p>Immediate action · {{ other.immediate_action }}</p>{% endif %}
+    {% if other.closure_action %}<p>Closure action · {{ other.closure_action }}</p>{% endif %}
+    {% if reviewed %}<p><strong>{{ decisions[reviewed.decision] }}</strong> · {{ reviewed.reason }}</p>
+    {% elif can_review %}
+      <details><summary>Review relationship with case #{{ h.id }}</summary>
+        <form method="post" action="/hazards/{{ h.id }}/recurrence/{{ other.id }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label for="decision-{{ other.id }}">How are these reports related?</label>
+          <select id="decision-{{ other.id }}" name="decision" required><option value="">Choose a relationship</option>{% for value, label in decisions.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+          <label for="reason-{{ other.id }}">What evidence supports this decision?</label>
+          <textarea id="reason-{{ other.id }}" name="reason" maxlength="2000" required></textarea>
+          <button type="submit" class="btn primary">Record decision</button>
+        </form>
+      </details>
+    {% endif %}
+  </article>{% else %}<div class="panel">No matching confirmed report is available.</div>{% endfor %}
+  {% if pages > 1 %}<nav aria-label="Candidate pages">{% if page > 1 %}<a href="?page={{ page - 1 }}">Previous</a>{% endif %} Page {{ page }} of {{ pages }} {% if page < pages %}<a href="?page={{ page + 1 }}">Next</a>{% endif %}</nav>{% endif %}
+</section>
+{% endblock %}

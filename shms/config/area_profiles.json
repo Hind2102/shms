@@ -1,5 +1,11 @@
 {
  "_note": "Project assumptions (owner to confirm): typical hazards and required PPE per reporting zone. Typical hazards are manual categories or released AI checks; they describe the work, not recorded reports.",
+ "process_baseline": ["Hard hat", "Safety glasses", "Gloves"],
+ "entry_scopes": {
+  "HYD": "Wear hearing protection in designated noisy vacuum-pump areas. Follow posted zones and the task assessment.",
+  "LAB": "Laboratory PPE applies when entering the laboratory. Office-only work is excluded from the process-area baseline.",
+  "WTR": "Follow the configured water-area entry list. A life jacket is required near open water."
+ },
  "areas": {
   "BXH": {
    "typical_hazards": [

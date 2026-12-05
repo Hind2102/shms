@@ -1,0 +1,10 @@
+[Unit]
+Description=Check SHMS deadlines every fifteen minutes
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=shms-escalation.service
+
+[Install]
+WantedBy=timers.target

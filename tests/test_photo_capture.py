@@ -16,14 +16,19 @@ def test_upload_prefills_metadata_in_api_and_review(client, gps):
     buf = BytesIO()
     Image.new("RGB", (64, 64)).save(buf, "JPEG", exif=exif)
     photo = {"photo": ("phone.jpg", buf.getvalue(), "image/jpeg")}
-    response = client.post("/api/hazards", headers=h(REPORTER), data={"area_code": "DIG"}, files=photo)
+    response = client.post(
+        "/api/hazards",
+        headers=h(REPORTER),
+        data={"observed_at": "2026-11-24T10:30:12+04:00", "area_code": "DIG"},
+        files=photo,
+    )
     report = response.json()
     assert report["photo_captured_at"] == "2026-11-24T10:30:12+04:00"
     assert report["photo_latitude"] == (-24.5 if gps else None)
     assert report["photo_longitude"] == (-54.25 if gps else None)
     assert report["x"] is None and report["y"] is None
     login(client, REPORTER)
-    page = client.post("/report", data={"area_id": 3}, files=photo)
+    page = client.post("/report", data={"observed_at": "2026-11-24T10:30:12+04:00", "area_id": 3}, files=photo)
     assert "2026-11-24T10:30:12+04:00" in page.text
     assert ("-24.5, -54.25" if gps else "Not recorded — select the area") in page.text
 

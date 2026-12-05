@@ -23,6 +23,10 @@
 <header class="workspace-hero"><div><h1>Closure library</h1>
   <p>Find a similar verified case and see what the team changed and checked. Assess the current task, exposure and controls before applying a past correction.</p>
 </div></header>
+<details class="panel"><summary>Synthetic walkthrough · repeated liquid near Pump 210</summary>
+  <p>In the training scenario, an operator reports visible liquid near HYD-PU210. An owner records temporary containment, and a supervisor reviews the conditions. A later observation after verified closure is confirmed as a distinct occurrence. An investigation records a suspected flange leak and documents the inspection evidence separately. An authorized repair under the site procedure is followed by independent verification and effectiveness checks.</p>
+  <p>This example is separate from the verified case results below. Reproduce the records in a disposable database with <code>python scripts/demo_pump_recurrence.py</code>.</p>
+</details>
 <form class="panel closure-filters" action="/closures" method="get" role="search" aria-label="Search verified closures">
   <div><label for="closure-q">Search cases</label><input id="closure-q" type="search" name="q" value="{{ filters.q }}" placeholder="Case number, action or evidence"></div>
   <div><label for="closure-area">Area</label><select id="closure-area" name="area"><option value="">All areas</option>
@@ -67,6 +71,13 @@
         <div><dt>Closed by</dt><dd>{{ h.closed_by.name }}{% if h.closed_at %} · {{ h.closed_at|localtime|dt }} site time{% endif %}{% if h.closed_on_spot %} · Fixed on the spot{% endif %}</dd></div>
         <div><dt>Verified by</dt><dd>{{ h.verified_by.name }}</dd></div>
       </dl>
+      <h3>Follow-up and any later recurrence</h3>
+      {% for inv in investigations.get(h.id, []) %}{% set findings=current_findings(inv) %}
+      <p><a href="/investigations/{{ inv.id }}">Investigation #{{ inv.id }}</a> · {{ inv.status }}.
+      Suspected cause: {{ findings.suspected_cause or 'Not recorded' }}. Established cause: {{ findings.established_cause or 'Not established' }}.
+      Evidence: {{ findings.evidence or 'Not recorded' }}. Effectiveness check: {{ findings.effectiveness or 'No result recorded' }}.</p>
+      {% else %}<p>No linked investigation recorded.</p>{% endfor %}
+      <p><a href="/hazards/{{ h.id }}/recurrence">View occurrence decisions and earlier verified closures</a></p>
       <div class="closure-photos">
         {% for caption, path in [('Report photo', h.photo_path), ('Closure photo', h.closure_photo_path)] %}
         {% if path %}<figure><a href="/photos/{{ path }}"><img loading="lazy" src="/photos/{{ path }}" alt="{{ caption }} for case #{{ h.id }}"></a><figcaption>{{ caption }}</figcaption></figure>{% endif %}

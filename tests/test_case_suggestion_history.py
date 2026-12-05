@@ -8,7 +8,7 @@ from sqlalchemy import select
 from shms import report_context, services
 from shms.detection.base import DetectorResult
 from shms.models import Area, Hazard, User
-from tests.conftest import login
+from tests.conftest import OPEN_RESPONSE, login
 from tests.test_api import REPORTER, create, h
 from tests.test_workflow import ai
 
@@ -24,7 +24,7 @@ def test_correction_keeps_initial_offer_and_current_area_visible(client, db):
     path = f"/hazards/{initial['id']}"
     response = client.post(
         path + "/confirm",
-        data=dict(area_id=lab.id, category_code="floor_liquid", consequence=2, likelihood=1),
+        data=dict(**OPEN_RESPONSE, area_id=lab.id, category_code="floor_liquid", consequence=2, likelihood=1),
         follow_redirects=False,
     )
     assert response.status_code == 303
@@ -81,7 +81,7 @@ def test_case_detail_distinguishes_known_absence_failure_and_unknown(client, db,
     response = client.post(
         "/api" + path + "/confirm",
         headers=h(REPORTER),
-        json=dict(category_code="floor_liquid", consequence=2, likelihood=1),
+        json=dict(**OPEN_RESPONSE, category_code="floor_liquid", consequence=2, likelihood=1),
     )
     assert response.status_code == 200 and response.json()["ai_accepted"] is None
     text = visible(client.get(path).text)

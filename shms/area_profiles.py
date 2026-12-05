@@ -13,8 +13,23 @@ from .settings import PACKAGE_DIR
 
 
 @lru_cache(maxsize=1)
+def _config() -> dict:
+    return json.loads((PACKAGE_DIR / "config" / "area_profiles.json").read_text())
+
+
 def _all() -> dict[str, dict]:
-    return json.loads((PACKAGE_DIR / "config" / "area_profiles.json").read_text())["areas"]
+    return _config()["areas"]
+
+
+def entry_ppe(code: str, items: list[str]) -> dict:
+    """Classify the PPE actually configured for this area; exemptions are retained."""
+    config = _config()
+    baseline = config["process_baseline"]
+    return {
+        "baseline": [item for item in items if item in baseline],
+        "additional": [item for item in items if item not in baseline],
+        "scope": config["entry_scopes"].get(code, ""),
+    }
 
 
 def get(code: str) -> dict:

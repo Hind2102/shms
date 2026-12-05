@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 from shms.models import utcnow
-from tests.conftest import CLOSE, login
+from tests.conftest import CLOSE, OPEN_RESPONSE, login
 from tests.test_api import OWNER_DIG, REPORTER, SUPERVISOR, create, h
 
 
@@ -12,7 +12,7 @@ def _open_hazard(client) -> int:
     r = client.post(
         f"/api/hazards/{hz['id']}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     assert r.json()["status"] == "open"
     return hz["id"]

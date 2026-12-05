@@ -1,0 +1,97 @@
+{% macro case_token() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="workflow_revision" value="{{ h.workflow_revision }}">{% endmacro %}
+<section class="panel" id="temporary-controls">
+  <h2>Temporary controls</h2>
+  {% for c in work_control.controls %}
+  <article class="card">
+    <h3>Control #{{ c.id }} · {{ c.hazard_addressed }}</h3>
+    <p><strong>{{ c.measure }}</strong></p>
+    <dl class="facts">
+      <dt>Implemented</dt><dd>{{ c.implemented_by }} · {{ c.implemented_at|dt }} UTC</dd>
+      <dt>Recorded by</dt><dd>{{ c.recorder.name }} · {{ c.recorded_at|dt }} UTC</dd>
+      <dt>Human-assessed temporary residual risk</dt><dd>C{{ c.residual_consequence }} × L{{ c.residual_likelihood }} = {{ c.residual_risk.score }} · {{ c.residual_risk.level }}</dd>
+      <dt>Supervisor review due</dt><dd>{{ c.review_at|dt }} UTC{% if not c.replaced_at and not c.ended_by_verification_at and not c.decisions and c.review_at <= work_control.now %} · <strong>Overdue</strong>{% endif %}</dd>
+      <dt>Expires</dt><dd>{{ c.expires_at|dt }} UTC{% if not c.replaced_at and not c.ended_by_verification_at and c.expires_at <= work_control.now %} · <strong>Expired</strong>{% endif %}</dd>
+      <dt>Decision</dt><dd>{{ work_control.decisions.get(c.decision, 'No decision recorded' if (c.replaced_at or c.ended_by_verification_at) else 'Awaiting supervisor review') }}</dd>
+      {% if c.supersedes_id %}<dt>Replaces</dt><dd>Control #{{ c.supersedes_id }}</dd>{% endif %}
+      {% if c.ended_by_verification_at %}<dt>Ended at verified closure</dt><dd>{{ c.ended_by_verification_at|dt }} UTC</dd>{% endif %}
+      {% if c.replaced_at %}<dt>Replaced</dt><dd>{{ c.replaced_at|dt }} UTC</dd>{% endif %}
+    </dl>
+    {% if c.decisions %}<h4>Decision history</h4><ol>
+    {% for d in c.decisions %}<li><strong>{{ work_control.decisions[d.decision] }}</strong> · {{ d.reviewer.name }} · {{ d.reviewed_at|dt }} UTC. {{ d.reason }}{% if d.conditions %}<br>Conditions · {{ d.conditions }}{% endif %}</li>{% endfor %}
+    </ol>{% endif %}
+    {% if user.role == Role.SUPERVISOR and h.status in services.ACTIVE and not c.replaced_at and not c.ended_by_verification_at %}
+    <details><summary>Record supervisor decision</summary>
+    <form method="post" action="/hazards/{{ h.id }}/temporary-controls/{{ c.id }}/decisions">
+      {{ case_token() }}
+      <label>Decision <select name="decision" required><option value="">Choose a decision</option>{% for code,label in work_control.decisions.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+      <label>Decision reason <textarea name="reason" required maxlength="4000"></textarea></label>
+      <label>Conditions of acceptance (required for conditional acceptance) <textarea name="conditions" maxlength="4000"></textarea></label>
+      <button class="btn secondary" type="submit">Save supervisor decision</button>
+    </form></details>{% endif %}
+  </article>
+  {% else %}<p class="muted">No structured temporary control recorded.</p>{% endfor %}
+  {% if can_act and h.status in services.AWAITING_ACTION %}
+  <details><summary>Record or replace a temporary control</summary>
+    <form method="post" action="/hazards/{{ h.id }}/temporary-controls">
+      {{ case_token() }}
+      {% if work_control.controls %}<label>Control being replaced <select name="supersedes_id"><option value="">Additional control</option>{% for c in work_control.controls if not c.replaced_at and not c.ended_by_verification_at %}<option value="{{ c.id }}">#{{ c.id }} · {{ c.measure }}</option>{% endfor %}</select></label>{% endif %}
+      <label>Hazard addressed <input name="hazard_addressed" required maxlength="4000"></label>
+      <label>Measure actually implemented <textarea name="measure" required maxlength="4000"></textarea></label>
+      <label>Implemented by <input name="implemented_by" required maxlength="150"></label>
+      <label>Implementation time (site local) <input type="datetime-local" name="implemented_at" required></label>
+      <fieldset id="temporary-residual-assessment"><legend>Assess remaining risk with this temporary measure in place</legend>
+      <label>Residual consequence <select name="residual_consequence" required><option value="">Choose 1–5</option>{% for n,desc in risk.consequence_levels().items() %}<option value="{{ n }}">{{ n }} · {{ desc.name }} — {{ desc.definition }}</option>{% endfor %}</select></label>
+      <label>Residual likelihood <select name="residual_likelihood" required><option value="">Choose 1–5</option>{% for n,desc in risk.likelihood_levels().items() %}<option value="{{ n }}">{{ n }} · {{ desc.name }} — {{ desc.definition }}</option>{% endfor %}</select></label>
+      <p role="status" data-temp-score>Choose consequence and likelihood to calculate residual risk.</p></fieldset>
+      <label>Supervisor review due (site local) <input type="datetime-local" name="review_at" required></label>
+      <label>Control expiry (site local) <input type="datetime-local" name="expires_at" required></label>
+      <button class="btn secondary" type="submit">Submit control for review</button>
+    </form>
+  </details>{% endif %}
+</section>
+<section class="panel" id="permanent-actions"><h2>Permanent action items</h2>
+  {% for a in work_control.actions %}<article class="card">
+    <h3>#{{ a.id }} · {{ a.description }}</h3>
+    <p>{{ a.owner.name }} · due {{ a.due_at|dt }} UTC · {{ a.status.replace('_',' ')|capitalize }}{% if not a.completed_at and a.due_at < work_control.now %} · <strong>Overdue</strong>{% endif %}</p>
+    {% if a.evidence %}<p>Completion evidence · {{ a.evidence }}<br>{{ a.completed_by.name }} · {{ a.completed_at|dt }} UTC</p>{% endif %}
+    {% if h.status in services.ACTIVE and not a.completed_at and (a.owner_id == user.id or can_act) %}
+      {% if not a.started_at %}<form method="post" action="/hazards/{{ h.id }}/actions/{{ a.id }}/start">{{ case_token() }}<button class="btn secondary" type="submit">Mark in progress</button></form>{% endif %}
+      <form method="post" action="/hazards/{{ h.id }}/actions/{{ a.id }}/complete">{{ case_token() }}
+        <label>Completion evidence <textarea name="evidence" required maxlength="4000" placeholder="Describe the inspection or identify the supporting work record"></textarea></label>
+        <button class="btn secondary" type="submit">Record completion</button>
+      </form>
+    {% endif %}
+  </article>{% else %}<p class="muted">No separate permanent action items recorded.</p>{% endfor %}
+  {% if can_act and h.status in services.AWAITING_ACTION %}
+  <details><summary>Assign a permanent action</summary>
+    <form method="post" action="/hazards/{{ h.id }}/actions">{{ case_token() }}
+      <label>Action to complete <textarea name="description" required maxlength="4000"></textarea></label>
+      <label>Accountable owner <select name="owner_id" required>{% for owner in work_control.owners %}<option value="{{ owner.id }}"{% if owner.id == h.area.owner_id %} selected{% endif %}>{{ owner.name }}</option>{% endfor %}</select></label>
+      <label>Deadline (site local) <input type="datetime-local" name="due_at" required></label>
+      <button class="btn secondary" type="submit">Assign action</button>
+    </form>
+  </details>{% endif %}
+</section>
+
+{% if can_act and h.status in services.AWAITING_ACTION %}
+<script>
+(() => {
+  const assessment = document.querySelector('#temporary-residual-assessment');
+  const consequence = assessment.querySelector('[name=residual_consequence]');
+  const likelihood = assessment.querySelector('[name=residual_likelihood]');
+  const preview = assessment.querySelector('[data-temp-score]');
+  const bands = {{ risk.matrix_config()['bands']|tojson }};
+  function update() {
+    if (!consequence.value || !likelihood.value) {
+      preview.textContent = 'Choose consequence and likelihood to calculate residual risk.';
+      return;
+    }
+    const score = Number(consequence.value) * Number(likelihood.value);
+    const band = bands.find(row => row.min <= score && score <= row.max);
+    preview.textContent = 'C' + consequence.value + ' × L' + likelihood.value + ' = ' + score + ' · ' + band.level;
+  }
+  assessment.addEventListener('change', update);
+  update();
+})();
+</script>
+{% endif %}

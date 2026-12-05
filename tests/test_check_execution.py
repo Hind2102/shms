@@ -21,11 +21,11 @@ def upload(client, path="/api/hazards"):
     photo = {"photo": ("site_no_hard_hat.jpg", jpeg_bytes(), "image/jpeg")}
     if path == "/report":
         login(client, REPORTER)
-        response = client.post(path, data={"area_id": 3}, files=photo, follow_redirects=False)
+        response = client.post(path, data={"time_unknown": True, "area_id": 3}, files=photo, follow_redirects=False)
         assert response.status_code == 303
         report_id = int(response.headers["location"].split("/")[2])
     else:
-        response = client.post(path, data={"area_code": "DIG"}, files=photo, headers=h(REPORTER))
+        response = client.post(path, data={"time_unknown": True, "area_code": "DIG"}, files=photo, headers=h(REPORTER))
         assert response.status_code == 201
         report_id = response.json()["id"]
     with dbmod.new_session() as session:

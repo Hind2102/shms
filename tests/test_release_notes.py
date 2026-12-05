@@ -41,7 +41,7 @@ def test_confirm_page_labels_the_hard_hat_suggestion(client, shipped_release):
     login(client, REPORTER)
     r = client.post(
         "/report",
-        data={"area_id": 3},
+        data={"time_unknown": True, "area_id": 3},
         files={"photo": ("site_no_hard_hat.jpg", jpeg_bytes(), "image/jpeg")},
         follow_redirects=True,
     )

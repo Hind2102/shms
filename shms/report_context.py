@@ -52,6 +52,8 @@ def update_draft(
         changes.append(f"area {h.area.code} -> {area.code}")
         h.area, h.x, h.y = area, None, None
         # An area change cannot preserve an asset from the previous area.
+        if h.equipment_id:
+            changes.append(f"previous equipment {h.equipment_id} cleared")
         h.equipment_id = None
         suggestions = services.stored_suggestions(h)
         for suggestion in suggestions:
@@ -69,7 +71,10 @@ def update_draft(
     if latitude is not None or longitude is not None:
         lat, lon = (location.latitude, location.longitude) if location else (None, None)
         if (lat, lon) != (h.location_latitude, h.location_longitude):
-            changes.append("report coordinates corrected by reporter; original photo GPS retained")
+            changes.append(
+                f"report coordinates ({h.location_source}) {h.location_latitude}, {h.location_longitude} "
+                f"-> {lat}, {lon}; original photo GPS retained"
+            )
             h.location_latitude, h.location_longitude = lat, lon
             h.location_source = "manual" if location else "none"
             h.location_accuracy_m = None
@@ -110,3 +115,78 @@ def context_for_photo(capture) -> dict:
         "message": message,
         "simulated": fixture,
     }
+
+
+def related_observations(db: Session, h: Hazard, actor: User) -> list[Hazard]:
+    from sqlalchemy import or_, select
+
+    from . import policy
+
+    root_id = h.source_case_id or h.id
+    cases = db.scalars(
+        select(Hazard)
+        .where(Hazard.id != h.id, or_(Hazard.id == root_id, Hazard.source_case_id == root_id))
+        .order_by(Hazard.id)
+    )
+    return [case for case in cases if policy.can_view(actor, case)]
+
+
+def add_observation(db: Session, source: Hazard, actor: User, key: str) -> tuple[Hazard, bool]:
+    """Start another case on the same event. Retry identity binds the reporter, request key and source case."""
+    import hashlib
+
+    from sqlalchemy.exc import IntegrityError
+
+    if source.reporter_id != actor.id:
+        raise services.PermissionDenied("Only the original reporter can add an observation from this photo.")
+    if source.status == Status.DRAFT or not source.photo_path:
+        raise services.WorkflowError("Submit the first observation with a photo before adding another hazard.")
+    identity = hashlib.sha256(f"additional-observation-v1/{source.id}".encode()).hexdigest()
+    if not key.strip():
+        raise services.WorkflowError("A submission key is required for an additional observation.")
+    existing = services.replay_or_conflict(db, actor, key, identity)
+    if existing is not None:
+        return existing, True
+    root_id = source.source_case_id or source.id
+    # Freeze the same source evidence. Each case still needs its own human category, assessment and workflow.
+    case = Hazard(
+        reporter_id=actor.id,
+        area=source.area,
+        source_case_id=root_id,
+        idem_key=key,
+        intake_fingerprint=identity,
+        intake_context=source.intake_context,
+        equipment_id=source.equipment_id,
+        x=source.x,
+        y=source.y,
+        photo_path=source.photo_path,
+        observed_at=source.observed_at,
+        observation_source=source.observation_source,
+        photo_captured_at=source.photo_captured_at,
+        photo_latitude=source.photo_latitude,
+        photo_longitude=source.photo_longitude,
+        location_latitude=source.location_latitude,
+        location_longitude=source.location_longitude,
+        location_accuracy_m=source.location_accuracy_m,
+        location_source=source.location_source,
+        ai_suggestions=source.ai_suggestions,
+        ai_model=source.ai_model,
+        ai_error=source.ai_error,
+        ai_latency_ms=None,
+        feedback_execution=source.feedback_execution,
+        ai_top_code=None,
+        initial_suggestion={"area": source.area.code, "code": None},
+    )
+    try:
+        db.add(case)
+        services._event(
+            db, case, actor, "reported", f"Additional hazard from photo event #{root_id}. Original checks retained."
+        )
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        winner = services.replay_or_conflict(db, actor, key, identity)
+        if winner is None:
+            raise
+        return winner, True
+    return case, False

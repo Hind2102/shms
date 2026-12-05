@@ -11,7 +11,7 @@ from shms import operations_map, services, site_layout, taxonomy
 from shms.models import Area, Hazard, Status
 from shms.seed import ACTION_TEXT, PPE_FINDINGS
 from shms.settings import PACKAGE_DIR, override_settings
-from tests.conftest import jpeg_bytes, login
+from tests.conftest import OPEN_RESPONSE, jpeg_bytes, login
 from tests.test_api import OWNER_DIG, REPORTER, SUPERVISOR, create, h
 
 MANAGER = 9
@@ -124,7 +124,7 @@ def test_supervisor_verifies_from_the_bottom_bar(client):
     client.post(
         f"/api/hazards/{hid}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_hard_hat", "consequence": 2, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_hard_hat", "consequence": 2, "likelihood": 1},
     )
     body = {
         "action": "Hard hat issued",
@@ -151,7 +151,9 @@ def test_consequence_is_chosen_on_large_labelled_cards(client):
 
 def test_report_form_preselects_the_area_of_the_last_report_or_the_linked_area(client, db):
     login(client, REPORTER)
-    client.post("/report", data={"area_id": 7}, files={"photo": ("p.jpg", jpeg_bytes(), "image/jpeg")})
+    client.post(
+        "/report", data={"time_unknown": True, "area_id": 7}, files={"photo": ("p.jpg", jpeg_bytes(), "image/jpeg")}
+    )
     page = client.get("/report").text
     assert re.search(r'<option value="7"[^>]* selected', page) and "area of your last report" in page
     als = db.scalar(select(Area).where(Area.code == "ALS"))

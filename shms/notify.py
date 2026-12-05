@@ -58,3 +58,33 @@ def send(
             _write_eml(u, subject, body or subject, at)
         except OSError:  # a mail problem must never stop a hazard report or a workflow step
             log.exception("Could not write notification e-mail to the outbox")
+
+
+def send_on_commit(
+    db: Session, users: list[User], hazard: Hazard, subject: str, body: str = "", at: datetime | None = None
+) -> None:
+    """Create transactional in-app alerts; emit local test files only for successful workflow transactions."""
+    from sqlalchemy import event
+
+    at = at or utcnow()
+    for u in users:
+        db.add(Notification(user_id=u.id, hazard=hazard, message=subject, created_at=at))
+    if not _mail_enabled:
+        return
+    staging_key = "shms_local_mail"
+    if not db.info.get("shms_mail_listeners"):
+        db.info["shms_mail_listeners"] = True
+
+        def flush_files(session: Session) -> None:
+            for recipient, title, message, when in session.info.pop(staging_key, []):
+                try:
+                    _write_eml(recipient, title, message, when)
+                except OSError:
+                    log.exception("Could not write notification e-mail to the outbox")
+
+        def discard_files(session: Session) -> None:
+            session.info.pop(staging_key, None)
+
+        event.listen(db, "after_commit", flush_files)
+        event.listen(db, "after_rollback", discard_files)
+    db.info.setdefault(staging_key, []).extend((u, subject, body or subject, at) for u in users if u.email)

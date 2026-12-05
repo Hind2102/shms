@@ -21,7 +21,7 @@
 
 {% macro ppe_key(item) -%}
 {%- set t = item | lower -%}
-{%- if 'hard hat' in t or 'helmet' in t %}hat{% elif 'face shield' in t %}shield{% elif 'glasses' in t or 'goggles' in t %}glasses{% elif 'glove' in t %}gloves{% elif 'boot' in t %}boots{% elif 'mask' in t or 'respir' in t %}mask{% elif 'hearing' in t or 'ear' in t %}ears{% elif 'life jacket' in t %}lifejacket{% elif 'coverall' in t or 'suit' in t or 'clothing' in t %}suit{% elif 'harness' in t %}harness{% elif 'coat' in t %}coat{% else %}generic{% endif -%}
+{%- if 'hard hat' in t or 'helmet' in t %}hat{% elif 'face shield' in t %}shield{% elif 'glasses' in t or 'goggles' in t or 'eye protection' in t %}glasses{% elif 'glove' in t %}gloves{% elif 'boot' in t %}boots{% elif 'mask' in t or 'respir' in t %}mask{% elif 'hearing' in t or 'ear' in t %}ears{% elif 'life jacket' in t %}lifejacket{% elif 'coverall' in t or 'suit' in t or 'clothing' in t %}suit{% elif 'harness' in t %}harness{% elif 'coat' in t %}coat{% else %}generic{% endif -%}
 {%- endmacro %}
 
 {% macro ppe_list(items) -%}

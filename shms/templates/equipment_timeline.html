@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Equipment timeline · {{ asset.label }}{% endblock %}
+{% block content %}
+<a href="/equipment/{{ asset.id }}">← {{ asset.label }} · {{ asset.id }}</a>
+<h1>Equipment timeline</h1>
+<p>Events from confirmed cases, newest first. Times shown in site time.</p>
+<ol class="timeline panel">{% for e in events %}<li><a href="/hazards/{{ e.hazard_id }}">Case #{{ e.hazard_id }}</a> · {{ e.at|localtime|dt }}
+  <strong>{{ e.kind|replace('_',' ')|capitalize }}</strong> · {{ e.actor.name }}<p>{{ e.note }}</p>
+  {% if e.evidence_photo_path %}<a href="/photos/{{ e.evidence_photo_path }}">View completion evidence</a>{% endif %}
+</li>{% else %}<li>No recorded events on this page.</li>{% endfor %}</ol>
+<nav aria-label="Timeline pages">{% if page>1 %}<a href="?page={{ page-1 }}">Newer events</a>{% endif %} {% if more %}<a href="?page={{ page+1 }}">Older events</a>{% endif %}</nav>
+{% endblock %}

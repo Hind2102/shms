@@ -8,7 +8,7 @@ Actions are limited by role in services.py (tested in test_workflow_v2.py); here
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.conftest import CLOSE, jpeg_bytes, login
+from tests.conftest import CLOSE, OPEN_RESPONSE, jpeg_bytes, login
 from tests.test_api import OWNER_DIG, REPORTER, SUPERVISOR, create, h
 
 OTHER_REPORTER, MANAGER = 2, 9
@@ -25,7 +25,7 @@ def _confirmed(client):
     client.post(
         f"/api/hazards/{hz['id']}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     return hz
 
@@ -65,7 +65,7 @@ def test_other_reporter_cannot_confirm_someone_elses_draft(client):
     r = client.post(
         f"/api/hazards/{hz['id']}/confirm",
         headers=h(OTHER_REPORTER),
-        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     assert r.status_code in (403, 404)
 
