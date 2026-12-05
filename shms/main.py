@@ -103,7 +103,9 @@ def create_app(database_url: str | None = None, seed_demo: bool = True) -> FastA
     app.include_router(api.router)
     app.include_router(telemetry.router)
     app.include_router(pages.router)
-    from .web import recurrence, work_controls
+    from .web import observations, recurrence, work_controls
+
+    observations.configure(app)
 
     app.include_router(recurrence.router)
     app.include_router(work_controls.router)
@@ -126,7 +128,11 @@ def create_app(database_url: str | None = None, seed_demo: bool = True) -> FastA
         )
 
     def _machine(req: Request) -> bool:
-        return req.url.path.startswith("/api") or req.url.path == "/metrics"
+        return (
+            req.url.path.startswith("/api")
+            or req.url.path == "/metrics"
+            or (req.url.path.startswith("/hazards/") and "/observations/" in req.url.path)
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(req: Request, exc: StarletteHTTPException):

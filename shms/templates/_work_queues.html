@@ -4,7 +4,7 @@
   {% for key,label in [('urgent','New High and Extreme hazards'),('waiting','Temporary controls awaiting review'),('attention','Rejected, expired or overdue temporary controls'),('investigation','Confirmed recurrence requiring investigation'),('verification','Permanent repairs awaiting verification'),('actions','Assigned permanent action items')] %}
     {% set rows=control_queues.groups[key] %}
     <details id="queue-{{ key }}"><summary>{{ label }} ({{ rows|length }})</summary>
-      {% if rows %}<ul>{% for row in rows %}<li><a href="#work-case-{{ row.h.id }}">#{{ row.h.id }} · {{ row.h.area.code }} · {{ row.h.equipment_id or 'Area-level report' }} · {{ row.h.category_code|cat }}</a> · {{ row.next_step }}</li>{% endfor %}</ul>{% else %}<p>No cases in this queue.</p>{% endif %}
+      {% if rows %}<ul>{% for row in rows %}<li><a href="#work-case-{{ row.h.id }}">#{{ row.h.id }} · {{ row.h.area.code }} · {{ row.h.equipment_id or 'Area-level report' }} · {{ row.h|case_label }}</a> · {{ row.next_step }}</li>{% endfor %}</ul>{% else %}<p>No cases in this queue.</p>{% endif %}
     </details>
   {% endfor %}
 </section>
@@ -13,7 +13,7 @@
   {% for row in control_queues.rows %}{% set h=row.h %}
   <article id="work-case-{{ h.id }}">
     <h3><a href="/hazards/{{ h.id }}">#{{ h.id }} · {{ h.area.name }} · {{ h.equipment_id or 'Area-level report' }}</a></h3>
-    <p>{{ h.category_code|cat }} · {{ h.risk_level }} ({{ h.risk_score }}) · {{ h.status.value.replace('_',' ') }}{% if row.overdue %} · <strong>Overdue</strong>{% endif %}</p>
+    <p>{{ h|case_label }} · {{ h.risk_level }} ({{ h.risk_score }}) · {{ h.status.value.replace('_',' ') }}{% if row.overdue %} · <strong>Overdue</strong>{% endif %}</p>
     <p>Case owner · {{ h.assignee.name if h.assignee else h.area.owner.name }}{% if h.due_at %} · target {{ h.due_at|dt }} UTC{% endif %}</p>
     <div class="ops-response-columns">
       <div><h4>Temporary control and decision</h4>

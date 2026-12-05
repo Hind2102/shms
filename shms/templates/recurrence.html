@@ -3,7 +3,7 @@
 {% block title %}Occurrence review · Case #{{ h.id }}{% endblock %}
 {% block content %}
 <header class="workspace-hero"><div><a href="/hazards/{{ h.id }}">Case #{{ h.id }}</a><h1>Occurrence review</h1>
-  <p>{{ h.category_code|cat }} · {{ h.area.name }} · {{ h.equipment_id or 'Equipment unknown' }}</p></div></header>
+  <p>{{ h|case_label }} · {{ h.area.name }} · {{ h.equipment_id or 'Equipment unknown' }}</p></div></header>
 <section class="panel"><h2>Reviewed occurrences</h2>
   {% if summary.occurrence_case_ids|length > 1 %}
     <p>{{ summary.distinct_occurrences|length }} distinct occurrence(s) recorded across {{ summary.occurrence_case_ids|length }} linked reports.</p>

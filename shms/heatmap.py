@@ -27,7 +27,7 @@ from PIL import Image, ImageDraw
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import operations, reporting, site_layout, taxonomy
+from . import classification_reporting, operations, reporting, site_layout, taxonomy
 from .models import Area, Hazard, Status, utcnow
 
 HIGH_LEVELS = ("High", "Extreme")
@@ -61,7 +61,7 @@ class Filters:
     @classmethod
     def parse(cls, window: str = "", category: str = "", status: str = "", area: str = "", level: str = "") -> Filters:
         days = next((d for d in WINDOWS if str(d) == window), 0)
-        cat = category if category in taxonomy.categories() else ""
+        cat = category if taxonomy.valid_filter(category) else ""
         return cls(
             days,
             cat,
@@ -80,7 +80,7 @@ class Filters:
 
     def describe(self) -> str:
         when = f"reported in the last {self.window_days} days" if self.window_days else "any report date"
-        what = taxonomy.get(self.category).name if self.category else "all hazard types"
+        what = taxonomy.name(self.category) if self.category else "all hazard types"
         scope = [STATUSES[self.status], what, when]
         if self.area:
             scope.append(self.area)
@@ -106,7 +106,7 @@ def weight(h: Hazard, now: datetime) -> float:
 
 
 def matches(h: Hazard, f: Filters, now: datetime) -> bool:
-    if h.status == Status.DRAFT or (f.category and h.category_code != f.category):
+    if h.status == Status.DRAFT or (f.category and not classification_reporting.matches_category(h, f.category)):
         return False
     received = reporting.received_at(h)
     if received > now:

@@ -24,6 +24,7 @@ from .. import (
     area_profiles,
     auth,
     check_execution,
+    classification_reporting,
     equipment,
     escalate,
     flow,
@@ -67,6 +68,7 @@ router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=str(PACKAGE_DIR / "templates"))
 templates.env.globals.update(
     taxonomy=taxonomy,
+    case_taxonomy=classification_reporting.for_case,
     risk=risk,
     Status=Status,
     Role=Role,
@@ -81,6 +83,7 @@ templates.env.globals.update(
     review_personas=review_mode.PERSONAS,
     return_link=return_link,
 )
+templates.env.filters["case_label"] = classification_reporting.case_label
 templates.env.filters["cat"] = taxonomy.name
 templates.env.filters["ppe"] = lambda code: taxonomy.get(code).ppe
 templates.env.filters["dt"] = lambda d: d.strftime("%d %b %Y %H:%M") if d else ""
@@ -343,9 +346,16 @@ def operations_csv(request: Request, user: User = Depends(page_user), db: Sessio
             "sum_initial_risk_scores",
             *data["workflow_rows"],
             "reopened_in_period",
+            "submissions_represented_in_area",
+            "distinct_hazard_cases",
+            "category_assignments_including_tags",
+            "historical_categories_needing_review",
         ]
     )
     for row in data["charts"]["areas"]:
+        scoped = classification_reporting.counts(
+            r["hazard"] for r in data["cohort"] if r["hazard"].area.code == row["code"]
+        )
         writer.writerow(
             [
                 data["selection"].start,
@@ -359,6 +369,10 @@ def operations_csv(request: Request, user: User = Depends(page_user), db: Sessio
                 row["score"],
                 *(sum(r["hazard"].area.code == row["code"] for r in rows) for rows in data["workflow_rows"].values()),
                 sum(r["hazard"].area.code == row["code"] for r in data["reopened"]),
+                scoped["submissions"],
+                scoped["cases"],
+                scoped["assignments"],
+                scoped["unmapped_cases"],
             ]
         )
     return Response(
@@ -929,7 +943,7 @@ def _confirm_page(request: Request, user: User, db: Session, h: Hazard, **contex
         photo_review=_photo_review(h),
         consequences=risk.consequence_levels(),
         areas=list(db.scalars(select(Area).order_by(Area.name))),
-        related=equipment.case_history(db, h.equipment_id, h.id),
+        related=equipment.other_equipment_events(db, h),
         **context,
     )
 
@@ -1100,7 +1114,7 @@ def _register_query(status: str, area: str, level: str, category: str, q: str):
     if level:
         stmt = stmt.where(Hazard.risk_level == level)
     if category:
-        stmt = stmt.where(Hazard.category_code == category)
+        stmt = stmt.where(classification_reporting.category_filter(category))
     return stmt
 
 
@@ -1111,7 +1125,7 @@ def _search(hazards: list[Hazard], q: str) -> list[Hazard]:
         return hazards
 
     def text(h: Hazard) -> str:
-        cat = taxonomy.get(h.category_code).name if h.category_code else ""
+        cat = classification_reporting.case_label(h) if h.category_code else ""
         return " ".join(
             [
                 f"#{h.id}",
@@ -1194,18 +1208,28 @@ def hazard_csv(
             "closure_action",
             "control_type",
             "residual_level",
+            "submission_id",
+            "original_category_code",
+            "source_taxonomy_version",
+            "view_taxonomy_version",
+            "observation_group",
+            "primary_category",
+            "subtype",
+            "secondary_tags",
+            "taxonomy_review_needed",
         ]
     )
     now = utcnow()
     for h in hazards:
         c = flow.chip(h, now)
+        classification = classification_reporting.for_case(h)
         w.writerow(
             [
                 h.id,
                 f"{h.created_at:%Y-%m-%d %H:%M}",
                 h.area.code,
                 h.area.name,
-                taxonomy.get(h.category_code).name if h.category_code else "",
+                classification_reporting.case_label(h) if h.category_code else "",
                 h.status.value,
                 c["label"],
                 h.risk_level or "",
@@ -1217,6 +1241,15 @@ def hazard_csv(
                 h.closure_action or "",
                 h.control_type or "",
                 h.residual_level or "",
+                classification_reporting.submission_id(h),
+                h.category_code,
+                classification["source_taxonomy_version"],
+                classification["view_taxonomy_version"],
+                classification["group"],
+                classification["category"],
+                classification["subtype"],
+                json.dumps(classification["tags"]),
+                "yes" if classification["needs_review"] else "no",
             ]
         )
     return Response(
@@ -1271,12 +1304,15 @@ def hazard_detail(
     h = _hazard(db, hazard_id, user)
     if h.status == Status.DRAFT:
         return RedirectResponse(f"/hazards/{h.id}/confirm", status_code=303)
+    from .observations import evidence_for
+
     return render(
         request,
         "hazard.html",
         user,
         db,
         h=h,
+        description_evidence=evidence_for(db, h),
         observation_key=uuid.uuid4().hex,
         related_observations=report_context.related_observations(db, h, user),
         work_control=work_controls.case_context(db, h, user),

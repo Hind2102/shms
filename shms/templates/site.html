@@ -9,7 +9,7 @@
 <header class="map-page-header"><div><span class="eyebrow">ALUMINA REFINERY</span><h1>Site overview</h1><p>Explore equipment, review hazards and follow up on recurring issues.</p></div><a href="/report" class="btn primary">Report a hazard</a></header>
 <form class="filters plan-filters map-filter-bar" method="get" action="/site" aria-label="Heat map filters">
   <div><label for="map-status">Report status</label><select id="map-status" name="status" onchange="this.form.submit()">{% for key,label in statuses.items() %}<option value="{{ key }}" {% if f.status == key %}selected{% endif %}>{{ label.split(' (')[0] }}</option>{% endfor %}</select></div>
-  <div><label for="cat">Hazard type</label><select id="cat" name="category" onchange="this.form.submit()"><option value="">All hazard types</option>{% for group,cats in taxonomy.grouped().items() %}<optgroup label="{{ group }}">{% for c in cats %}<option value="{{ c.code }}" {% if f.category == c.code %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+  <div><label for="cat">Hazard type</label><select id="cat" name="category" onchange="this.form.submit()"><option value="">All hazard types</option>{% from '_category_options.html' import options %}{{ options(f.category) }}</select></div>
   <div><label for="w">Reported</label><select id="w" name="window" onchange="this.form.submit()">{% for d in windows %}<option value="{{ d }}" {% if f.window_days == d %}selected{% endif %}>{{ 'Any date' if d == 0 else 'Last ' ~ d ~ ' days' }}</option>{% endfor %}</select></div>
   {% include '_analysis_scope_filters.html' %}
   <div><label for="unit">Expand an area</label><select id="unit" name="unit"><option value="">Whole site</option>{% for code,z in heat.zones.items() %}<option value="{{ code }}" {% if detail and detail.area.code == code %}selected{% endif %}>{{ z.name }}</option>{% endfor %}</select></div>
@@ -78,7 +78,7 @@
   <p class="entry-summary"><strong>{{ detail.open|length }} active</strong> · <strong>{{ detail.overdue }} overdue</strong> · Highest active risk: {% if detail.open %}{{ risk_badge(detail.open[0].risk_level) }}{% else %}<strong>no active hazards recorded</strong>{% endif %}<span class="small muted"> (all report dates and levels)</span></p>
   {% include '_area_profile.html' %}
   <h3>Open hazards</h3>
-  <ul class="entry-hazards">{% for h in detail.open %}<li>{{ risk_badge(h.risk_level) }} <a href="/hazards/{{ h.id }}">#{{ h.id }} {{ h.category_code | cat }}</a></li>{% else %}<li class="empty">No active hazards recorded in this area.</li>{% endfor %}</ul>
+  <ul class="entry-hazards">{% for h in detail.open %}<li>{{ risk_badge(h.risk_level) }} <a href="/hazards/{{ h.id }}">#{{ h.id }} {{ h|case_label }}</a></li>{% else %}<li class="empty">No active hazards recorded in this area.</li>{% endfor %}</ul>
   <p class="permit-note"><strong>Permits and site rules still apply.</strong> This card shows recorded reports only; it does not replace a permit to work, gas test or the Area Owner's instructions.</p>
   <div class="entry-actions"><a class="btn secondary" href="/report?area={{ detail.area.code }}">Report a hazard here</a> <a class="btn secondary" href="/areas/{{ detail.area.code }}">Full area board</a></div>
   <details><summary>Recent verified closures ({{ detail.recent_closed|length }})</summary><ul>{% for h in detail.recent_closed %}<li><a href="/hazards/{{ h.id }}">#{{ h.id }}</a> {{ h.closure_action }}</li>{% else %}<li class="empty">No verified closures recorded.</li>{% endfor %}</ul></details>

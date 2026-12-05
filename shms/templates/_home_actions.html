@@ -12,7 +12,7 @@
       {% for row in group.cases %}{% set h = row.hazard %}
       <li class="role-case" data-home-case="{{ h.id }}">
         <div class="role-case-meta"><span>#{{ h.id }} · {{ h.area.code }}</span>{{ level(h.risk_level) }}</div>
-        <a class="role-case-title" href="/hazards/{{ h.id }}{{ '/confirm' if h.status.value=='draft' else '' }}">{{ h.category_code|cat if h.category_code else 'Draft report' }}</a>
+        <a class="role-case-title" href="/hazards/{{ h.id }}{{ '/confirm' if h.status.value=='draft' else '' }}">{{ h|case_label if h.category_code else 'Draft report' }}</a>
         <div class="role-case-place">{{ h.area.name }}{% if h.equipment_id %} · {{ h.equipment_id }}{% endif %}</div>
         {% if home.role == 'area_owner' %}<div class="role-case-place">Case owner · {{ h.area.owner.name }}{% if h.due_at %} · due {{ h.due_at|dt }} UTC{% endif %}</div>{% endif %}
         <div class="role-case-foot">

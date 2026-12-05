@@ -2,7 +2,7 @@
 {% block title %}Investigation #{{ inv.id }}{% endblock %}
 {% block content %}
 <header class="workspace-hero"><div><a href="/hazards/{{ h.id }}/recurrence">Occurrence review for case #{{ h.id }}</a>
-  <h1>Investigation #{{ inv.id }}</h1><p>{{ h.area.name }} · {{ h.equipment_id or 'Equipment unknown' }} · {{ h.category_code|cat }}</p></div></header>
+  <h1>Investigation #{{ inv.id }}</h1><p>{{ h.area.name }} · {{ h.equipment_id or 'Equipment unknown' }} · {{ h|case_label }}</p></div></header>
 <section class="panel"><h2>{{ inv.status|title }} investigation</h2>
   <p>Opened {{ inv.created_at|localtime|dt }} site time by {{ actor.name }}. Assigned to {{ owner.name }}. Due {{ inv.due_at|localtime|dt }} site time.</p>
   {% if inv.merged_into_id %}<p>Work continues in <a href="/investigations/{{ inv.merged_into_id }}">investigation #{{ inv.merged_into_id }}</a>.</p>{% endif %}

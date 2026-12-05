@@ -8,6 +8,7 @@
 <fieldset id="action-step" class="intake-step">
   <legend class="sr-only">Action and submit</legend>
   <h2 id="action-heading" tabindex="-1">Action and submit <small>Step 3 of 3</small></h2>
+  <div id="case-dispositions"><fieldset id="first-disposition" class="case-disposition"><legend class="case-heading" hidden></legend>
   <fieldset class="action-choice"><legend>Has the hazard been corrected?</legend>
     {% for value,id,label in [('corrected','fixed','Yes, corrected on the spot'),('temporary','unfixed','No, temporary control in place'),('none','unable','No, unable to act safely')] %}
       <label class="action-option" for="{{ id }}"><input id="{{ id }}" type="radio" name="action_path" value="{{ value }}" required {% if action_path == value %}checked{% endif %}> <span>{{ label }}</span></label>
@@ -67,6 +68,7 @@
     <textarea id="no-safe-action" name="no_safe_action_reason" data-needed rows="2">{{ s.get('no_safe_action_reason','') }}</textarea>
   </fieldset>
   <p class="small route-note" id="owner-routing">The Area Owner receives unfinished cases and plans the permanent action.</p>
+  </fieldset></div>
   <div id="submit-recap" class="submit-recap" hidden>
     <h3>Report summary</h3>
     <dl><dt>Location</dt><dd id="recap-location"></dd><dt>Observed</dt><dd id="recap-time"></dd><dt>Hazard</dt><dd id="recap-hazard"></dd><dt>Initial risk</dt><dd id="recap-risk"></dd><dt>Action</dt><dd id="recap-action"></dd></dl>

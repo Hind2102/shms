@@ -29,6 +29,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
+from .observation_models import CaseClassification
 
 
 def utcnow() -> datetime:
@@ -144,6 +145,7 @@ class Hazard(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     # Idempotency key sent by the client: a double-tap or retry on poor site Wi-Fi returns the same report.
     idem_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    classification: Mapped[CaseClassification | None] = relationship(lazy="selectin")
     intake_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     intake_context: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     photo_exception_reason: Mapped[str | None] = mapped_column(Text, nullable=True)

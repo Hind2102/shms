@@ -148,8 +148,27 @@ def add_observation(db: Session, source: Hazard, actor: User, key: str) -> tuple
     if existing is not None:
         return existing, True
     root_id = source.source_case_id or source.id
+    case = shared_draft(source, actor, key, identity)
+    try:
+        db.add(case)
+        services._event(
+            db, case, actor, "reported", f"Additional hazard from photo event #{root_id}. Original checks retained."
+        )
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        winner = services.replay_or_conflict(db, actor, key, identity)
+        if winner is None:
+            raise
+        return winner, True
+    return case, False
+
+
+def shared_draft(source: Hazard, actor: User, key: str, identity: str) -> Hazard:
+    """Copy the shared intake context without committing or rerunning inference."""
+    root_id = source.source_case_id or source.id
     # Freeze the same source evidence. Each case still needs its own human category, assessment and workflow.
-    case = Hazard(
+    return Hazard(
         reporter_id=actor.id,
         area=source.area,
         source_case_id=root_id,
@@ -160,6 +179,8 @@ def add_observation(db: Session, source: Hazard, actor: User, key: str) -> tuple
         x=source.x,
         y=source.y,
         photo_path=source.photo_path,
+        photo_exception_reason=source.photo_exception_reason,
+        photo_follow_up=source.photo_follow_up,
         observed_at=source.observed_at,
         observation_source=source.observation_source,
         photo_captured_at=source.photo_captured_at,
@@ -177,16 +198,3 @@ def add_observation(db: Session, source: Hazard, actor: User, key: str) -> tuple
         ai_top_code=None,
         initial_suggestion={"area": source.area.code, "code": None},
     )
-    try:
-        db.add(case)
-        services._event(
-            db, case, actor, "reported", f"Additional hazard from photo event #{root_id}. Original checks retained."
-        )
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        winner = services.replay_or_conflict(db, actor, key, identity)
-        if winner is None:
-            raise
-        return winner, True
-    return case, False

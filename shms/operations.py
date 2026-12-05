@@ -16,7 +16,7 @@ from urllib.parse import urlencode
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from . import equipment, recurrence, risk, taxonomy, work_controls
+from . import classification_reporting, equipment, recurrence, risk, taxonomy, work_controls
 from .models import Area, Hazard, Status, utcnow
 from .reporting import confirmed_query, offset, received_at, site_date
 
@@ -105,7 +105,7 @@ class Selection:
 
         area = area if area in REPORTING else ""
         category = params.get("category", "")
-        category = category if category in taxonomy.categories() else ""
+        category = category if taxonomy.valid_filter(category) else ""
         level = params.get("level", "")
         mode = params.get("map_mode", "outstanding")
         return cls(
@@ -356,6 +356,7 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
     ]
     return {
         "selection": selection,
+        "classification_counts": classification_reporting.counts(r["hazard"] for r in cohort),
         "now": now,
         "asof": cutoff,
         "workflow_rows": {key: [r for r in rows if r["hazard"].id in ids] for key, ids in indicators.items()},

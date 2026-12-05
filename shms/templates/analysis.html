@@ -12,7 +12,7 @@
   <div><label for="st">Status</label><select id="st" name="status" onchange="this.form.submit()">{% for k, label in statuses.items() %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
   <div><label for="w">Reported</label><select id="w" name="window" onchange="this.form.submit()">{% for d in windows %}<option value="{{ d }}" {% if f.window_days == d %}selected{% endif %}>{{ 'Any date' if d == 0 else 'Last ' ~ d ~ ' days' }}</option>{% endfor %}</select></div>
   {% include '_analysis_scope_filters.html' %}
-  <div><label for="cat">Hazard type</label><select id="cat" name="category" onchange="this.form.submit()"><option value="">All hazard types</option>{% for cat in taxonomy.categories().values() %}<option value="{{ cat.code }}" {% if f.category==cat.code %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}</select></div>
+  <div><label for="cat">Hazard type</label><select id="cat" name="category" onchange="this.form.submit()"><option value="">All hazard types</option>{% from '_category_options.html' import options %}{{ options(f.category) }}</select></div>
   <noscript><button class="btn secondary" type="submit">Apply</button></noscript>
   <div class="filter-actions"><a class="btn secondary" href="/analysis.csv?{{ f.query() }}" download>Download CSV</a> <a class="btn secondary" href="/site?{{ f.query() }}">Show on the heat map</a></div>
 </form>
@@ -41,7 +41,7 @@
     <h2 id="top-h">Top open High and Extreme</h2>
     <p class="basis small"><strong>Calculation:</strong> {{ basis.top }}</p>
     <ol class="top-list">{% for h in an.top %}
-      <li>{{ risk_badge(h.risk_level) }} <a href="/hazards/{{ h.id }}">#{{ h.id }} {{ h.category_code | cat }}</a> · {{ h.area.name }} · score {{ h.risk_score }}{% if h.due_at and h.due_at < an.now and h.status.value in ('open', 'planned') %} · <span class="overdue">overdue</span>{% endif %}</li>
+      <li>{{ risk_badge(h.risk_level) }} <a href="/hazards/{{ h.id }}">#{{ h.id }} {{ h|case_label }}</a> · {{ h.area.name }} · score {{ h.risk_score }}{% if h.due_at and h.due_at < an.now and h.status.value in ('open', 'planned') %} · <span class="overdue">overdue</span>{% endif %}</li>
     {% else %}<li class="empty">No active High or Extreme hazards are recorded.</li>{% endfor %}</ol>
   </section>
   <section class="panel" aria-labelledby="od-h">

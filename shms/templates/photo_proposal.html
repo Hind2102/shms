@@ -2,7 +2,7 @@
 {% block title %}Propose a photo label · Case #{{ h.id }}{% endblock %}
 {% block content %}
 <h1>Propose a photo label</h1>
-<p><a href="/hazards/{{ h.id }}">Case #{{ h.id }}</a> · {{ h.area.name }} · Reported as {{ h.category_code|cat }}</p>
+<p><a href="/hazards/{{ h.id }}">Case #{{ h.id }}</a> · {{ h.area.name }} · Reported as {{ h|case_label }}</p>
 <section class="panel">
   <a href="/photos/{{ h.photo_path }}" aria-label="Enlarge the report photo"><img src="/photos/{{ h.photo_path }}" width="240" style="max-width:100%;height:auto" alt="Report photo for case #{{ h.id }}"></a>
   {% if h.photo_feedback %}

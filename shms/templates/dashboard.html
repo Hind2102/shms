@@ -55,7 +55,7 @@
     <tr><th>#</th><th>Reported</th><th>Area</th><th>Hazard</th><th>Risk</th><th>Status</th></tr>
     {% for h in recent %}
     <tr><td><a href="/hazards/{{ h.id }}">{{ h.id }}</a></td><td>{{ h.created_at | dt }}</td><td>{{ h.area.code }}</td>
-        <td>{{ h.category_code | cat }}</td><td>{{ level(h.risk_level) }} {{ h.risk_score }}</td><td>{{ status(h.status) }}</td></tr>
+        <td>{{ h|case_label }}</td><td>{{ level(h.risk_level) }} {{ h.risk_score }}</td><td>{{ status(h.status) }}</td></tr>
     {% endfor %}
   </table>
   </div>

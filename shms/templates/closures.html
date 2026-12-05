@@ -36,7 +36,7 @@
     {% for id, item in assets|dictsort %}<option value="{{ id }}" {% if filters.asset == id %}selected{% endif %}>{{ id }} · {{ item.label }}</option>{% endfor %}
   </select></div>
   <div><label for="closure-category">Hazard type</label><select id="closure-category" name="category"><option value="">All types</option>
-    {% for c in taxonomy.categories().values()|sort(attribute='name') %}<option value="{{ c.code }}" {% if filters.category == c.code %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    {% from '_category_options.html' import options %}{{ options(filters.category) }}
   </select></div>
   <div><label for="closure-control">Control type</label><select id="closure-control" name="control"><option value="">All controls</option>
     {% for code, c in risk.control_types().items() %}<option value="{{ code }}" {% if filters.control == code %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
@@ -54,7 +54,7 @@
 {% for h, note in cases %}
   {% set item = assets.get(h.equipment_id) %}
   <article class="panel closure-example">
-    <h2><a href="/hazards/{{ h.id }}">Case #{{ h.id }} · {{ h.category_code|cat }}</a></h2>
+    <h2><a href="/hazards/{{ h.id }}">Case #{{ h.id }} · {{ h|case_label }}</a></h2>
     <p class="small muted">{{ h.area.name }} · {% if h.equipment_id %}{{ h.equipment_id }}{% if item %} ({{ item.label }}){% endif %}{% else %}Area-level report{% endif %} · Verified {{ h.verified_at|localtime|dt }} site time</p>
     {% if h.description %}<p>{{ h.description }}</p>{% endif %}
     <p><strong>Closure action</strong><br>{{ h.closure_action }}</p>

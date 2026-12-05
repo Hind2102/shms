@@ -21,7 +21,7 @@ from statistics import median
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from . import check_execution, equipment, risk, taxonomy
+from . import check_execution, classification_reporting, equipment, risk, taxonomy
 from .detection import DetectorResult
 from .detection.conditions_vlm import ConditionCheck
 from .models import Area, Hazard, HazardEvent, Notification, Role, Status, User, utcnow
@@ -132,7 +132,7 @@ def _move(db: Session, h: Hazard, actor: User, new: Status, kind: str, note: str
 def stored_suggestions(h: Hazard) -> list[dict]:
     """The AI output stored with a report, without hazard types the app no longer uses (reports made before v1.7.1
     can hold a hi-vis vest suggestion). The stored JSON itself is not changed."""
-    return [s for s in json.loads(h.ai_suggestions or "[]") if s.get("code") in taxonomy.categories()]
+    return [s for s in json.loads(h.ai_suggestions or "[]") if s.get("code") in taxonomy.legacy_categories()]
 
 
 def _event(db: Session, h: Hazard, actor: User, kind: str, note: str = "", at: datetime | None = None) -> None:
@@ -374,7 +374,7 @@ def create_draft(
         h.ai_latency_ms = round(result.latency_ms, 1)
         h.ai_error = result.error
         # Detector output for hazard types the app does not use (the evaluated vest check) is dropped.
-        known = [s for s in result.suggestions if s.code in taxonomy.categories()]
+        known = [s for s in result.suggestions if s.code in taxonomy.legacy_categories()]
         if isinstance(experimental, ConditionCheck):
             # An upload supplies the outcome of each call. Legacy callers and synthetic seed
             # records supply no such evidence and keep their original unknown provenance.
@@ -485,7 +485,15 @@ def _open_response(db: Session, h: Hazard, actor: User, c: Confirmation, now: da
 
 
 def confirm(
-    db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime | None = None, *, field_submission: bool = False
+    db: Session,
+    h: Hazard,
+    actor: User,
+    c: Confirmation,
+    at: datetime | None = None,
+    *,
+    field_submission: bool = False,
+    compare_photo: bool = True,
+    defer_outbox: bool = False,
 ) -> Hazard:
     """Reporter confirms or corrects the AI suggestion; risk is scored and the hazard is routed or closed."""
     if h.status != Status.DRAFT:
@@ -516,7 +524,7 @@ def confirm(
     h.category_code = c.category_code
     h.description = c.description.strip()
     offer = _acceptance_suggestion(h)
-    h.ai_accepted = c.category_code == offer if offer else None
+    h.ai_accepted = c.category_code == offer if offer and compare_photo else None
     h.likelihood = c.likelihood
     h.risk_basis = "human_assessed"
     h.assessment_note = c.assessment_note.strip() or None
@@ -568,15 +576,16 @@ def confirm(
 
     from .photo_feedback import capture_confirmation
 
-    capture_confirmation(db, h, actor)
+    if compare_photo:
+        capture_confirmation(db, h, actor)
     reason = risk.alert_reason(r.consequence, r.level)
     if reason:
-        _alert(db, h, actor, now, reason)
+        _alert(db, h, actor, now, reason, defer_outbox=defer_outbox)
     db.flush()
     return h
 
 
-def _alert(db: Session, h: Hazard, actor: User, now: datetime, reason: str) -> None:
+def _alert(db: Session, h: Hazard, actor: User, now: datetime, reason: str, *, defer_outbox: bool) -> None:
     from . import notify
 
     recipients = list(db.scalars(select(User).where(User.role == Role.SUPERVISOR)))
@@ -586,7 +595,8 @@ def _alert(db: Session, h: Hazard, actor: User, now: datetime, reason: str) -> N
         f"{h.risk_level} risk: {taxonomy.get(h.category_code).name} in {h.area.name} "
         f"(score {h.risk_score}, status {h.status.value}). Alerted because: {reason}"
     )
-    notify.send(db, recipients, h, msg, f"Hazard #{h.id}: {msg}. Target close {h.due_at:%Y-%m-%d}.", at=now)
+    send_alert = notify.send_on_commit if defer_outbox else notify.send
+    send_alert(db, recipients, h, msg, f"Hazard #{h.id}: {msg}. Target close {h.due_at:%Y-%m-%d}.", at=now)
     _event(db, h, actor, "alerted", f"Notified {', '.join(u.name for u in recipients)} – {reason}", at=now)
 
 
@@ -674,7 +684,7 @@ def _closure_evidence(
 ) -> None:
     if not photo and not evidence_note.strip():
         raise WorkflowError("Add a closing photo or describe the alternative inspection evidence")
-    if equipment.case_history(db, h.equipment_id, h.id) and not (cause_note.strip() and source_action.strip()):
+    if equipment.other_equipment_events(db, h) and not (cause_note.strip() and source_action.strip()):
         raise WorkflowError("This equipment has earlier reports: record the source investigation and corrective action")
     h.cause_note = cause_note.strip() or None
     h.source_action = source_action.strip() or None
@@ -787,7 +797,9 @@ def dashboard(db: Session, now: datetime | None = None) -> dict:
     closed90 = [h for h in verified if h.closed_at >= since90]
     days_to_close = [(h.closed_at - h.created_at).total_seconds() / 86400 for h in closed90]
 
-    ai_judged = [h for h in confirmed if h.ai_accepted is not None]
+    ai_judged = [
+        h for h in confirmed if h.ai_accepted is not None and h.classification is None and h.source_case_id is None
+    ]
     kpis = {
         "open": len(open_),
         "open_high": sum(1 for h in open_ if h.risk_level in ("High", "Extreme")),
@@ -837,7 +849,8 @@ def dashboard(db: Session, now: datetime | None = None) -> dict:
         "kpis": kpis,
         "areas": area_rows,
         "weeks": weeks,
-        "by_category": [(taxonomy.get(c).name, n) for c, n in by_cat.most_common()],
+        "by_category": [(taxonomy.name(c), n) for c, n in by_cat.most_common()],
+        "classification_counts": {"population": "all confirmed cases", **classification_reporting.counts(confirmed)},
         "by_level": {lvl: by_level.get(lvl, 0) for lvl in ("Extreme", "High", "Moderate", "Low")},
     }
 
@@ -860,9 +873,7 @@ def repeat_hotspots(db: Session, now: datetime | None = None, min_count: int = 3
         counts[(h.area_id, h.category_code)] += 1
     areas = {a.id: a for a in db.scalars(select(Area))}
     rows = [
-        {"area": areas[a], "category": taxonomy.get(c).name, "count": n}
-        for (a, c), n in counts.items()
-        if n >= min_count
+        {"area": areas[a], "category": taxonomy.name(c), "count": n} for (a, c), n in counts.items() if n >= min_count
     ]
     return sorted(rows, key=lambda r: r["count"], reverse=True)
 
@@ -917,12 +928,16 @@ def ai_monitoring(db: Session, now: datetime | None = None) -> dict:
     slo = slo_config()
     since = now - timedelta(days=slo["window_days"])
     rows = list(db.scalars(select(Hazard).where(Hazard.ai_model.is_not(None), Hazard.created_at >= since)))
+    # A shared intake runs the photo model once. Multi-case users may opt into confirming
+    # a photo finding, so those positive-only choices cannot estimate photo acceptance.
+    explicit_photo_confirmations = sum(h.ai_accepted is True and h.classification is not None for h in rows)
+    rows = [h for h in rows if h.source_case_id is None]
     confirmed = [h for h in rows if h.status != Status.DRAFT]
     latencies = [h.ai_latency_ms for h in rows if h.ai_latency_ms is not None and not h.ai_error]
     errors = sum(1 for h in rows if h.ai_error)
-    judged = [h for h in confirmed if h.ai_accepted is not None]
-    comparisons = [(_acceptance_suggestion(h), h.category_code) for h in confirmed]
-    without_suggestion = sum(offer is None for offer, _ in comparisons)
+    judged = [h for h in confirmed if h.ai_accepted is not None and h.classification is None]
+    comparisons = [(_acceptance_suggestion(h), h.category_code) for h in confirmed if h.classification is None]
+    without_suggestion = sum(_acceptance_suggestion(h) is None for h in confirmed)
     acceptance = (sum(h.ai_accepted for h in judged) / len(judged)) if judged else None
 
     corrections = Counter((offer or "no PPE suggestion", chosen) for offer, chosen in comparisons if offer != chosen)
@@ -930,7 +945,7 @@ def ai_monitoring(db: Session, now: datetime | None = None) -> dict:
     for h in rows:
         m = by_model.setdefault(h.ai_model, {"reports": 0, "accepted": 0, "judged": 0, "lat": []})
         m["reports"] += 1
-        if h.ai_accepted is not None:
+        if h.ai_accepted is not None and h.classification is None:
             m["judged"] += 1
             m["accepted"] += int(h.ai_accepted)
         if h.ai_latency_ms is not None and not h.ai_error:
@@ -952,7 +967,13 @@ def ai_monitoring(db: Session, now: datetime | None = None) -> dict:
         wk = [
             h
             for h in db.scalars(
-                select(Hazard).where(Hazard.ai_accepted.is_not(None), Hazard.created_at >= ws, Hazard.created_at < we)
+                select(Hazard).where(
+                    Hazard.ai_accepted.is_not(None),
+                    ~Hazard.classification.has(),
+                    Hazard.source_case_id.is_(None),
+                    Hazard.created_at >= ws,
+                    Hazard.created_at < we,
+                )
             )
         ]
         weeks.append(
@@ -993,6 +1014,7 @@ def ai_monitoring(db: Session, now: datetime | None = None) -> dict:
         "errors": errors,
         "acceptance": acceptance,
         "without_suggestion": without_suggestion,
+        "explicit_photo_confirmations": explicit_photo_confirmations,
         "missed": _reviewed_misses(db, since),
         "latency": {"p50_ms": _pct(latencies, 50), "p95_ms": p95, "n": len(latencies)},
         "checks": checks,

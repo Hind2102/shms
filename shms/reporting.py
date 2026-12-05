@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import Select, select
 
+from . import classification_reporting
 from .models import Area, Hazard, Status
 from .settings import get_settings
 
@@ -26,7 +27,7 @@ def confirmed_query(area: str, category: str, level: str) -> Select[tuple[Hazard
     if area:
         query = query.join(Hazard.area).where(Area.code == area)
     if category:
-        query = query.where(Hazard.category_code == category)
+        query = query.where(classification_reporting.category_filter(category))
     if level:
         query = query.where(Hazard.risk_level == level)
     return query

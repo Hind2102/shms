@@ -3,7 +3,7 @@
   <label>From<input type="date" id="ops-start" name="start" value="{{ selected.start }}"></label><label>Through<input type="date" id="ops-end" name="end" value="{{ selected.end }}"></label>
   <label>Group trend by<select name="group">{% for key,name in operations.GROUPS.items() %}<option value="{{ key }}" {% if selected.group==key %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
   <label>Area<select name="area" id="ops-area"><option value="">{{ 'All assigned areas' if map_scope is not none else 'Whole refinery' }}</option>{% for a in op.areas if map_scope is none or a.code in map_scope or a.code == selected.area %}<option value="{{ a.code }}" {% if selected.area==a.code %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></label>
-  <label>Hazard type<select name="category"><option value="">All hazard types</option>{% for cat in taxonomy.categories().values() %}<option value="{{ cat.code }}" {% if selected.category==cat.code %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}</select></label>
+  <label>Hazard type<select name="category"><option value="">All hazard types</option>{% from '_category_options.html' import options %}{{ options(selected.category) }}</select></label>
   <label>Initial risk<select name="level"><option value="">All risk bands</option>{% for band in operations.LEVELS %}<option value="{{ band }}" {% if selected.level==band %}selected{% endif %}>{{ band }}</option>{% endfor %}</select></label>
   <input type="hidden" name="map_mode" id="ops-map-mode-value" value="{{ selected.map_mode }}"><button class="btn primary" type="submit">Apply period</button>
 </form>

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from . import observation_taxonomy as vocabulary
 from .settings import PACKAGE_DIR
 
 
@@ -17,7 +18,7 @@ class Category:
     name: str
     group: str
     ai: bool
-    default_consequence: int
+    default_consequence: int | None
     why: str = ""
     ppe: str = ""
     # Eligible for an optional experimental observation as well as manual reporting.
@@ -25,9 +26,24 @@ class Category:
 
 
 @lru_cache(maxsize=1)
-def categories() -> dict[str, Category]:
+def legacy_categories() -> dict[str, Category]:
+    """Original app codebook used to interpret saved photo outputs."""
     data = json.loads((PACKAGE_DIR / "config" / "taxonomy.json").read_text())
     return {c["code"]: Category(**c) for c in data["categories"]}
+
+
+@lru_cache(maxsize=1)
+def categories() -> dict[str, Category]:
+    values = legacy_categories().copy()
+    # Compatibility leaf codes permit existing risk, routing and closure services to work unchanged.
+    # No detector capability or default human consequence is implied for new leaves.
+    for code, (category, subtype) in vocabulary.storage_choices().items():
+        if code not in values:
+            group = vocabulary.by_id()[category]["group"]
+            values[code] = Category(
+                code, vocabulary.display_choice(category, subtype), vocabulary.GROUP_NAMES[group], False, None
+            )
+    return values
 
 
 def get(code: str) -> Category:
@@ -42,6 +58,9 @@ def name(code: str | None) -> str:
     retired instead of failing the page."""
     if not code:
         return "Not classified"
+    parent = vocabulary.parent_filter(code)
+    if parent:
+        return vocabulary.display_choice(parent)
     c = categories().get(code)
     return c.name if c else "Retired hazard type"
 
@@ -112,10 +131,24 @@ def enabled_codes() -> list[str]:
     return [c for c in ai_codes() if c in approved]
 
 
+def valid_filter(code: str) -> bool:
+    return code in categories() or vocabulary.parent_filter(code) is not None
+
+
+def filter_options() -> dict[str, list[tuple[str, str]]]:
+    options = vocabulary.category_filter_options()
+    leaves = vocabulary.storage_choices()
+    options["Recorded subtype or historical category"] = [
+        (c.code, c.name) for c in categories().values() if not c.code.startswith("v2_") or leaves[c.code][1] is not None
+    ]
+    return options
+
+
 def grouped() -> dict[str, list[Category]]:
     out: dict[str, list[Category]] = {}
-    for c in categories().values():
-        out.setdefault(c.group, []).append(c)
+    for code, (parent, _) in vocabulary.storage_choices().items():
+        group = vocabulary.GROUP_NAMES[vocabulary.by_id()[parent]["group"]]
+        out.setdefault(group, []).append(get(code))
     return out
 
 

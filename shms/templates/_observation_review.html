@@ -1,0 +1,44 @@
+<section id="observation-review" aria-labelledby="observations-heading" hidden data-endpoint="/hazards/{{ h.id }}/observations">
+  <div class="review-toolbar">
+    <button type="button" class="btn secondary" id="suggest-categories">Suggest hazard categories</button>
+    <span id="suggest-status" class="small" role="status" aria-live="polite"></span>
+  </div>
+  <h3 id="observations-heading">Observations</h3>
+  <p class="small muted">Confirm each distinct hazard. Use secondary categories when several labels describe the same observation.</p>
+  <div id="observation-cards"></div>
+  <button type="button" id="add-observation" class="btn secondary">Add another hazard manually</button>
+</section>
+<template id="observation-card-template">
+  <article class="observation-card">
+    <header><h4 tabindex="-1" data-el="heading"></h4><span class="observation-state" data-el="state"></span></header>
+    <p data-el="classification"></p>
+    <div data-el="evidence"></div>
+    <p class="small" data-el="stale" hidden>Description changed. Review this observation again before submitting.</p>
+    <div class="observation-editor" data-el="editor" hidden>
+      <div class="field-grid">
+        <label>Group<select data-el="group" aria-label="Group"><option value="">Choose group</option><option value="act">Unsafe Act</option><option value="condition">Unsafe Condition</option></select></label>
+        <label>Search categories<input type="search" data-el="search" autocomplete="off" placeholder="Filter this group"></label>
+      </div>
+      <label>Category<select data-el="category" aria-label="Category"></select></label>
+      <label data-el="subtypeLabel" hidden>Subtype<select data-el="subtype" aria-label="Subtype"></select></label>
+      <p class="small muted" data-el="definition"></p>
+      <label>Observation title<input data-el="title" maxlength="120" autocomplete="off" placeholder="Short description of this observation"></label>
+      <details><summary>Secondary categories</summary>
+        <div class="tag-options" data-el="tags"></div>
+      </details>
+    </div>
+    <div class="review-toolbar" data-el="buttons">
+      <button type="button" class="btn secondary" data-el="confirm">Confirm</button>
+      <button type="button" class="btn secondary" data-el="edit">Edit</button>
+      <button type="button" class="btn secondary" data-el="photo" hidden>Apply photo suggestion to this observation</button>
+      <button type="button" class="btn secondary" data-el="dismiss">Dismiss</button>
+      <button type="button" class="btn secondary" data-el="restore" hidden>Restore</button>
+    </div>
+    <details data-el="organize"><summary>Split or combine observations</summary>
+      <button type="button" class="btn secondary" data-el="split">Split into two observations</button>
+      <div class="combine-observations"><label>Keep this observation and combine with<select data-el="target"></select></label>
+        <button type="button" class="btn secondary" data-el="combine">Combine</button>
+      </div>
+    </details>
+  </article>
+</template>

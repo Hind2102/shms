@@ -17,7 +17,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 from sqlalchemy.orm import Session
 
-from . import policy, recurrence, work_controls
+from . import classification_reporting, observation_evidence, policy, recurrence, work_controls
 from .feedback_export import export_image
 from .models import Hazard, Role, Status, User
 from .settings import get_settings
@@ -147,7 +147,10 @@ def build(db: Session, cases: list[Hazard], user: User, filters: dict, scope: st
                 name = cached[stored]
                 return dict(role=role, event_id=event_id, file=name, availability="included" if name else "unavailable")
 
+            draft_ids = {h.classification.submission_id if h.classification else h.id for h in cases}
+            runs_by_draft = observation_evidence.read_runs(db, sorted(draft_ids))
             for h in cases:
+                draft_id = h.classification.submission_id if h.classification else h.id
                 files, names = [], {}
                 for role, stored in (
                     ("Reporting photo", h.photo_path),
@@ -181,7 +184,10 @@ def build(db: Session, cases: list[Hazard], user: User, filters: dict, scope: st
                         area=h.area.code,
                         equipment=h.equipment_id,
                         category=h.category_code,
+                        classification=classification_reporting.for_case(h),
+                        description_review=observation_evidence.for_case(db, h, runs=runs_by_draft.get(draft_id, [])),
                         observation_id=h.source_case_id or h.id,
+                        submission_id=classification_reporting.submission_id(h),
                         status=h.status.value,
                         description=h.description,
                         confirmed_at=_date(h.confirmed_at),

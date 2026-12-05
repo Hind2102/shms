@@ -59,7 +59,7 @@
     <div class="feedback-body">
       <a class="feedback-photo small" href="/monitoring/photo-feedback/{{ s.id }}/photo" aria-label="Enlarge photo for case #{{ h.id }}"><img loading="lazy" src="/monitoring/photo-feedback/{{ s.id }}/photo" alt="Reported photo for case #{{ h.id }}">Enlarge photo</a>
       <dl class="feedback-facts">
-        <div><dt>Selected case category</dt><dd>{{ h.category_code|cat }}</dd></div>
+        <div><dt>Selected case category</dt><dd>{{ h|case_label }}</dd></div>
         <div><dt>Proposed photo label</dt><dd><strong>{{ s.proposed_label|replace('_',' ')|capitalize }}</strong> · {{ s.proposer.name }}</dd></div>
         <div><dt>Current reviewed label</dt><dd>{% if latest and latest.label %}{{ latest.label|replace('_',' ')|capitalize }}{% elif s.status == 'rejected' %}Rejected{% else %}Awaiting review{% endif %}</dd></div>
         <div><dt>Category check</dt><dd>{{ check.status|capitalize }}{% if check.prediction %} · Predicted {{ check.prediction }}{% endif %}</dd></div>

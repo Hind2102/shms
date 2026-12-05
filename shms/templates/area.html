@@ -11,7 +11,7 @@
     <table>
       <tr><th>#</th><th>Hazard</th><th>Reported equipment / location</th><th>Risk</th><th>Reported</th><th>Planned action</th></tr>
       {% for h in open %}
-      <tr><td><a href="/hazards/{{ h.id }}">{{ h.id }}</a></td><td>{{ h.category_code | cat }}</td><td>{% if h.equipment_id %}<a href="/equipment/{{ h.equipment_id }}">{{ h.equipment_id }}</a>{% else %}{{ area.name }} · area only{% endif %}</td><td>{{ level(h.risk_level) }}</td><td>{{ h.created_at | dt }}</td><td class="small">{{ h.planned_action or '–' }}</td></tr>
+      <tr><td><a href="/hazards/{{ h.id }}">{{ h.id }}</a></td><td>{{ h|case_label }}</td><td>{% if h.equipment_id %}<a href="/equipment/{{ h.equipment_id }}">{{ h.equipment_id }}</a>{% else %}{{ area.name }} · area only{% endif %}</td><td>{{ level(h.risk_level) }}</td><td>{{ h.created_at | dt }}</td><td class="small">{{ h.planned_action or '–' }}</td></tr>
       {% else %}<tr><td colspan="6" class="muted">No open hazards in this area.</td></tr>{% endfor %}
     </table>
   </div>
@@ -30,7 +30,7 @@
     </div>
     <div class="card">
       <h2>Recently closed – what worked</h2>
-      {% for h in recent_closed %}<p class="small"><a href="/hazards/{{ h.id }}">#{{ h.id }}</a> {{ h.category_code | cat }}: {{ h.closure_action }}</p>
+      {% for h in recent_closed %}<p class="small"><a href="/hazards/{{ h.id }}">#{{ h.id }}</a> {{ h|case_label }}: {{ h.closure_action }}</p>
       {% else %}<p class="muted small">None yet.</p>{% endfor %}
     </div>
   </div>

@@ -19,7 +19,7 @@
   <tr><th>#</th><th>Area</th><th>Hazard</th><th>Risk</th>{% if 'due' in show %}<th>Target date</th>{% endif %}<th>Status</th><th>Progress</th></tr>
   {% for h in items %}
   <tr{% if 'due' in show and h.due_at and h.due_at < home.now %} class="late"{% endif %}>
-    <td><a href="/hazards/{{ h.id }}">{{ h.id }}</a></td><td>{{ h.area.code }}</td><td>{{ h.category_code | cat if h.category_code else 'Not confirmed yet' }}</td>
+    <td><a href="/hazards/{{ h.id }}">{{ h.id }}</a></td><td>{{ h.area.code }}</td><td>{{ h|case_label if h.category_code else 'Not confirmed yet' }}</td>
     <td>{% if h.risk_level %}{{ level(h.risk_level) }} {{ h.risk_score }}{% else %}–{% endif %}</td>
     {% if 'due' in show %}<td>{{ h.due_at | dt }}{% if h.due_at and h.due_at < home.now %} <strong class="late-tag">overdue</strong>{% endif %}</td>{% endif %}
     <td>{{ status(h.status) }}{% if h.escalation_level %} <span class="small">escalated to level {{ h.escalation_level }}</span>{% endif %}</td>

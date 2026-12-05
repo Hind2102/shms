@@ -2,7 +2,7 @@
 
 from collections import Counter
 
-from . import equipment, taxonomy
+from . import classification_reporting, equipment, observation_taxonomy, taxonomy
 
 EVIDENCE_TITLES = {
     "pending_controls": "Cases with a temporary control awaiting first review at period end",
@@ -66,10 +66,12 @@ def build(overview: dict) -> dict:
         for a in areas
         if a["reports"]
     ][:8]
-    known = taxonomy.categories()
-    groups = Counter()
-    for (_, code), count in counts.items():
-        groups[known[code].group if code in known else "Unclassified or retired"] += count
+    groups = Counter(
+        observation_taxonomy.GROUP_NAMES.get(
+            classification_reporting.for_case(r["hazard"])["group"], "Historical category needs review"
+        )
+        for r in cohort
+    )
     priority_areas = _leaders(overview["charts"]["areas"], "high")
     reported_areas = _leaders(areas, "reports")
     most_reported = {area["code"] for area in reported_areas}
