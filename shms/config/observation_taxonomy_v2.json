@@ -1,0 +1,381 @@
+{
+  "version": "shms-observations-v2.0",
+  "groups": {
+    "act": "Unsafe Act",
+    "condition": "Unsafe Condition"
+  },
+  "categories": [
+    {
+      "group": "act",
+      "id": "ppe",
+      "name": "Required PPE not worn correctly",
+      "definition": "The reporter describes a required item as absent or incorrectly worn.",
+      "include": "Gloves absent while handling material where gloves are required.",
+      "exclude": "Gloves are visible but the material's chemical suitability is unknown.",
+      "subtypes": [
+        {
+          "id": "hard_hat",
+          "name": "Hard hat"
+        },
+        {
+          "id": "eye_face",
+          "name": "Eye or face protection"
+        },
+        {
+          "id": "gloves",
+          "name": "Gloves"
+        },
+        {
+          "id": "other_ppe",
+          "name": "Other required PPE"
+        }
+      ]
+    },
+    {
+      "group": "act",
+      "id": "restricted_entry",
+      "name": "Entering a restricted or exposed area",
+      "definition": "Entry or presence in a described restricted area or line of exposure.",
+      "include": "A person walked beneath a suspended load.",
+      "exclude": "A person standing near equipment with no described restriction or exposure.",
+      "subtypes": []
+    },
+    {
+      "group": "act",
+      "id": "isolation",
+      "name": "Working without confirmed isolation",
+      "definition": "Work on equipment with isolation explicitly reported absent or unconfirmed.",
+      "include": "Maintenance started before the isolation check.",
+      "exclude": "An image of a worker beside a valve says nothing about isolation.",
+      "subtypes": []
+    },
+    {
+      "group": "act",
+      "id": "equipment_use",
+      "name": "Using equipment outside approved conditions",
+      "definition": "Equipment use that the reporter describes as outside a stated operating limit or approved use.",
+      "include": "A hoist was used beyond its posted capacity.",
+      "exclude": "A hoist is visible without information about its use.",
+      "subtypes": []
+    },
+    {
+      "group": "act",
+      "id": "protective_bypass",
+      "name": "Bypassing a protective measure",
+      "definition": "A described action bypassed, defeated or removed a protective measure.",
+      "include": "An interlock was held open while operating the machine.",
+      "exclude": "A fixed guard is damaged with no observed bypass.",
+      "subtypes": []
+    },
+    {
+      "group": "act",
+      "id": "handling",
+      "name": "Unsafe handling or positioning",
+      "definition": "The reporter describes a person's handling or position creating exposure.",
+      "include": "Hands placed between a moving pallet and a wall.",
+      "exclude": "A damaged lifting attachment is a physical condition.",
+      "subtypes": []
+    },
+    {
+      "group": "act",
+      "id": "vehicle_behaviour",
+      "name": "Unsafe vehicle or pedestrian behaviour",
+      "definition": "Observed movement or operation in a traffic area with a described conflict.",
+      "include": "A forklift reversed through an occupied pedestrian crossing.",
+      "exclude": "A missing separation barrier alone is a physical condition.",
+      "subtypes": []
+    },
+    {
+      "group": "act",
+      "id": "work_controls",
+      "name": "Required work controls not followed",
+      "definition": "A specified procedural control is described as omitted during work.",
+      "include": "A task started before its required permit check.",
+      "exclude": "Unknown permit status or assumed intent based on appearance.",
+      "subtypes": []
+    },
+    {
+      "group": "act",
+      "id": "other_act",
+      "name": "Other observed act",
+      "definition": "A concrete reported activity with no closer act category.",
+      "include": "A worker threw a tool between elevated platforms.",
+      "exclude": "Something seems unsafe, with no observation described.",
+      "subtypes": []
+    },
+    {
+      "group": "condition",
+      "id": "liquid_leak",
+      "name": "Liquid spill or leaking equipment",
+      "definition": "Liquid reported on a surface or escaping from equipment.",
+      "include": "A clear puddle beneath a pump, identity unknown.",
+      "exclude": "A hypothetical leak, or a repaired leak with the floor now dry.",
+      "subtypes": [
+        {
+          "id": "unidentified_liquid",
+          "name": "Liquid of unknown identity"
+        },
+        {
+          "id": "reported_caustic",
+          "name": "Caustic identified by reporter"
+        },
+        {
+          "id": "other_liquid",
+          "name": "Other liquid identified by reporter"
+        }
+      ]
+    },
+    {
+      "group": "condition",
+      "id": "access_housekeeping",
+      "name": "Obstructed access or poor housekeeping",
+      "definition": "A described obstruction or disordered storage affects access or housekeeping.",
+      "include": "A hose crosses the walkway.",
+      "exclude": "A spill, wet floor and slip potential may describe just one liquid observation.",
+      "subtypes": [
+        {
+          "id": "walkway_obstruction",
+          "name": "Obstructed access"
+        },
+        {
+          "id": "housekeeping",
+          "name": "Other housekeeping concern"
+        }
+      ]
+    },
+    {
+      "group": "condition",
+      "id": "walking_surface",
+      "name": "Damaged walking surface or fall protection",
+      "definition": "Walking surfaces, grating, edges or fall-protection structures reported damaged or missing.",
+      "include": "A section of grating is missing at the stair landing.",
+      "exclude": "A sound surface is wet after a spill.",
+      "subtypes": [
+        {
+          "id": "floor_opening",
+          "name": "Floor opening or missing grating"
+        },
+        {
+          "id": "fall_protection",
+          "name": "Missing or damaged edge or fall protection"
+        },
+        {
+          "id": "damaged_surface",
+          "name": "Damaged walking surface"
+        }
+      ]
+    },
+    {
+      "group": "condition",
+      "id": "moving_parts",
+      "name": "Exposed moving parts or trapping points",
+      "definition": "Accessible machinery motion or a trapping point is described.",
+      "include": "An exposed drive belt can be reached through a missing guard.",
+      "exclude": "A machine panel is open but no moving parts are identified.",
+      "subtypes": []
+    },
+    {
+      "group": "condition",
+      "id": "damaged_equipment",
+      "name": "Damaged tools, equipment or protective gear",
+      "definition": "Reported physical deterioration of tools, equipment or protective gear.",
+      "include": "A pump casing has visible surface corrosion.",
+      "exclude": "Do not diagnose structural failure from appearance alone.",
+      "subtypes": [
+        {
+          "id": "corrosion",
+          "name": "Visible surface corrosion"
+        },
+        {
+          "id": "equipment_damage",
+          "name": "Tool or equipment damage"
+        },
+        {
+          "id": "protective_gear",
+          "name": "Damaged protective gear"
+        }
+      ]
+    },
+    {
+      "group": "condition",
+      "id": "electrical",
+      "name": "Electrical damage or exposed components",
+      "definition": "Reported electrical damage, exposed electrical components or a related electrical concern.",
+      "include": "Insulation is broken on an extension cable.",
+      "exclude": "An open unidentified cabinet does not establish an electrical condition or energisation.",
+      "subtypes": []
+    },
+    {
+      "group": "condition",
+      "id": "falling_objects",
+      "name": "Unsecured materials or falling-object potential",
+      "definition": "Materials are described as unsecured or liable to fall.",
+      "include": "Unsecured fittings rest on a platform edge.",
+      "exclude": "A person entering a suspended load zone is a separate act only if independently described.",
+      "subtypes": []
+    },
+    {
+      "group": "condition",
+      "id": "traffic_separation",
+      "name": "Inadequate vehicle–pedestrian separation",
+      "definition": "Physical arrangements fail to separate vehicle routes and pedestrian space.",
+      "include": "A designated pedestrian lane has a gap in its separation barrier.",
+      "exclude": "Vehicle movement contrary to posted rules alone is an act.",
+      "subtypes": []
+    },
+    {
+      "group": "condition",
+      "id": "chemical_atmosphere",
+      "name": "Chemical, dust or atmospheric concern",
+      "definition": "Reported chemical, airborne dust, or atmospheric concern without inferred identity or concentration.",
+      "include": "A visible dust plume is escaping from a transfer chute.",
+      "exclude": "A clear liquid alone does not identify a chemical.",
+      "subtypes": [
+        {
+          "id": "dust",
+          "name": "Dust release"
+        },
+        {
+          "id": "chemical",
+          "name": "Reported chemical concern"
+        },
+        {
+          "id": "atmosphere",
+          "name": "Atmospheric concern"
+        }
+      ]
+    },
+    {
+      "group": "condition",
+      "id": "exposure",
+      "name": "Heat, noise or weather exposure concern",
+      "definition": "The reporter describes a heat, noise or weather exposure concern.",
+      "include": "A noisy pump station, unguarded hot pipe or wind affecting a work area.",
+      "exclude": "An ordinary photograph does not measure noise, temperature or dose.",
+      "subtypes": [
+        {
+          "id": "noise",
+          "name": "Noise exposure"
+        },
+        {
+          "id": "heat",
+          "name": "Heat or hot-surface exposure"
+        },
+        {
+          "id": "weather",
+          "name": "Weather exposure"
+        }
+      ]
+    },
+    {
+      "group": "condition",
+      "id": "emergency_protection",
+      "name": "Emergency protection unavailable or obstructed",
+      "definition": "Emergency response equipment or access to it is reported unavailable or obstructed.",
+      "include": "A pallet blocks access to an eyewash station.",
+      "exclude": "A routine passage is blocked but no emergency protection is involved.",
+      "subtypes": []
+    },
+    {
+      "group": "condition",
+      "id": "pressure_lifting",
+      "name": "Lifting or pressurized-system defect",
+      "definition": "A defect or leakage is described involving lifting equipment or a pressure system.",
+      "include": "Steam escapes from a valve or a lifting sling has a visible defect.",
+      "exclude": "Liquid under a pump alone cannot identify a pressure-system failure.",
+      "subtypes": [
+        {
+          "id": "steam_leak",
+          "name": "Steam leakage"
+        },
+        {
+          "id": "pressure_defect",
+          "name": "Other pressure-system defect"
+        },
+        {
+          "id": "lifting_defect",
+          "name": "Lifting-system defect"
+        }
+      ]
+    },
+    {
+      "group": "condition",
+      "id": "other_condition",
+      "name": "Other physical condition",
+      "definition": "A specific physical condition outside the listed categories.",
+      "include": "An unattended refrigerator door opens into a working station.",
+      "exclude": "An unspecified concern needs clarification.",
+      "subtypes": []
+    }
+  ],
+  "legacy_mapping": {
+    "no_hard_hat": [
+      "ppe",
+      "hard_hat"
+    ],
+    "no_eye_protection": [
+      "ppe",
+      "eye_face"
+    ],
+    "no_gloves": [
+      "ppe",
+      "gloves"
+    ],
+    "unsafe_access": [
+      "restricted_entry",
+      null
+    ],
+    "unsafe_manual_handling": [
+      "handling",
+      null
+    ],
+    "floor_liquid": [
+      "liquid_leak",
+      "unidentified_liquid"
+    ],
+    "caustic_leak": [
+      "liquid_leak",
+      "reported_caustic"
+    ],
+    "walkway_obstruction": [
+      "access_housekeeping",
+      "walkway_obstruction"
+    ],
+    "floor_opening": [
+      "walking_surface",
+      "floor_opening"
+    ],
+    "steam_leak": [
+      "pressure_lifting",
+      "steam_leak"
+    ],
+    "excessive_noise": [
+      "exposure",
+      "noise"
+    ],
+    "hot_surface": [
+      "exposure",
+      "heat"
+    ],
+    "dust_release": [
+      "chemical_atmosphere",
+      "dust"
+    ],
+    "electrical_hazard": [
+      "electrical",
+      null
+    ],
+    "other_condition": [
+      "other_condition",
+      null
+    ]
+  },
+  "legacy_review": {
+    "open_panel": "An open machine panel does not specify electrical damage or exposed moving parts.",
+    "surface_corrosion": "The recorded surface could be equipment, a walking surface or a structure.",
+    "work_at_height": "The code could describe an activity, a control gap or missing structural protection.",
+    "confined_space": "The code does not distinguish entry, procedure and atmospheric conditions.",
+    "unsafe_equipment_use": "The legacy code spans use outside approved conditions and unconfirmed isolation.",
+    "no_hi_vis_vest": "Retired photo check. Original evaluation and historical migration events retain their documented meaning."
+  }
+}
