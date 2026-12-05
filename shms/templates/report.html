@@ -1,59 +1,96 @@
 {% extends "base.html" %}
-{% block title %}Report a hazard{% endblock %}
-{% block content %}
+{% block title %}Photo and location · Report a hazard{% endblock %}
+{% block head %}
 <link rel="stylesheet" href="/static/site-plan.css">
 <link rel="stylesheet" href="/static/pins.css">
-<div class="card report-card">
-  <span class="eyebrow">FIELD REPORTING</span><h1>Report a hazard</h1>
-  <ol class="steps" aria-label="Report steps"><li aria-current="step">Photo and area</li><li>Confirm</li><li>Sent</li></ol>
-  <p>Confirm where and when you observed the hazard before reviewing suggestions.</p>
-  {% if error %}<div class="alert err" role="alert">{{ error }}</div>{% endif %}
+<link rel="stylesheet" href="/static/report-intake.css">
+{% endblock %}
+{% block content %}
+<div class="card report-card report-intake">
+  <h1>Report a hazard</h1>
+  <ol class="steps" aria-label="Report steps"><li aria-current="step">Photo and location</li><li>Hazard and risk</li><li>Action and submit</li></ol>
+  <h2>Photo and location <small>Step 1 of 3</small></h2>
+  <div id="intake-error" class="alert err" role="alert" tabindex="-1" {% if not error %}hidden{% endif %}>{{ error|default('') }}</div>
   <form method="post" action="/report" enctype="multipart/form-data" id="hazard-report">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="hidden" name="idem_key" value="{{ idem_key }}">
-    <label for="photo" class="photo-drop"><span class="photo-icon" aria-hidden="true">
-      <svg viewBox="0 0 48 48" width="40" height="40"><rect x="5" y="13" width="38" height="27" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 13l3-5h8l3 5" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="26" r="7" fill="none" stroke="currentColor" stroke-width="3"/></svg></span>
-      <span><strong>1 · Take or choose a photo</strong><br><span class="small">Capture time and GPS are read from the photo when available.</span></span></label>
-    {# No capture attribute: on phones it opens only the camera, so photos already in the library could not be chosen. #}
-    <input id="photo" type="file" name="photo" accept="image/*,.heic,.heif" aria-describedby="photo-status" data-max-mb="{{ max_upload_mb }}">
-    <div id="photo-status" class="photo-status small" role="status" aria-live="polite">JPEG, HEIC, PNG or WebP, up to {{ max_upload_mb }} MB. Large photos are reduced automatically.</div>
-    <img id="photo-preview" class="photo-preview" alt="Your selected hazard photo" hidden><div class="autofill-card" id="photo-context" hidden role="status" aria-live="polite"></div>
-    <details {% if photo_exception_reason or photo_follow_up %}open{% endif %}>
+    <fieldset id="intake-fields" aria-label="Photo and location details">
+    <p class="small">Immediate danger? Follow site emergency procedures before reporting.</p>
+    <div class="photo-drop">
+      <div class="intake-tools">
+        <button type="button" id="take-photo" class="btn secondary" hidden>Take photo</button>
+        <label class="btn secondary intake-file">Upload photo
+          <input id="photo" type="file" name="photo" accept="image/*,.heic,.heif" aria-describedby="photo-status" data-max-mb="{{ max_upload_mb }}">
+        </label>
+      </div>
+      <div id="photo-status" class="photo-status small" role="status">JPEG, HEIC, PNG or WebP, up to {{ max_upload_mb }} MB.</div>
+      <img id="photo-preview" class="photo-preview" alt="Selected hazard photo" hidden>
+    </div>
+    <details id="photo-exception" class="intake-disclosure" {% if photo_exception_reason or photo_follow_up %}open{% endif %}>
       <summary>Photography is unsafe or prohibited</summary>
-      <label for="photo-reason">Why is photography unsafe or prohibited here?</label>
-      <textarea id="photo-reason" name="photo_exception_reason" maxlength="2000">{{ photo_exception_reason|default('') }}</textarea>
-      <label for="photo-follow-up">How will the condition be documented or checked safely?</label>
-      <textarea id="photo-follow-up" name="photo_follow_up" maxlength="2000">{{ photo_follow_up|default('') }}</textarea>
+      <label for="photo-reason">Why can’t you take a photo safely?</label>
+      <textarea id="photo-reason" name="photo_exception_reason" rows="2" maxlength="2000">{{ photo_exception_reason|default('') }}</textarea>
+      <label for="photo-follow-up">How will someone check or document the hazard?</label>
+      <textarea id="photo-follow-up" name="photo_follow_up" rows="2" maxlength="2000">{{ photo_follow_up|default('') }}</textarea>
     </details>
-    <div class="field-grid"><div><label for="report-observed-at">Observation time</label><input id="report-observed-at" name="observed_at" type="text" value="{{ observed_at|default('') }}" placeholder="Filled from the photo when available"></div><div><label>&nbsp;</label><button type="button" class="btn secondary" id="report-now">I am observing this now</button></div></div><label><input type="checkbox" name="time_unknown" id="time-unknown" value="true" {% if time_unknown %}checked{% endif %}> Observation time is unknown</label><p class="small muted">Photo capture time and submission time are kept separately. Use “now” only when reporting on the spot.</p>
-    {% if get_settings().review_mode %}<details class="learning-guidance"><summary>Try photo time and location autofill</summary><p>Download the labelled GPS fixture, then upload it here. It contains a test timestamp and simulated coordinates. Choose Pump 210 from the nearby-equipment list. Your real location is not moved onto the synthetic map.</p><a class="btn secondary" href="/report/location-sample.jpg" download>Download location test photo</a><p class="small">Use this only to test metadata. It is not a hazard-detection evaluation image.</p></details>{% endif %}
+    <div class="intake-grid">
+      <div class="intake-field">
+        <label for="report-observed-at">Observation time</label>
+        <input id="report-observed-at" name="observed_at" type="text" value="{{ observed_at|default('') }}" placeholder="YYYY-MM-DD HH:MM" aria-describedby="time-source">
+        <div class="intake-tools time-actions">
+          <button type="button" class="btn secondary" id="report-now" hidden>Use current time</button>
+          <label><input type="checkbox" name="time_unknown" id="time-unknown" value="true" {% if time_unknown %}checked{% endif %}> Observation time is unknown</label>
+        </div>
+        <p class="small muted" id="time-source" role="status"></p>
+      </div>
+      <div class="intake-field">
+        <div id="equipment-finder" hidden>
+          <label for="equipment-search">Find equipment</label>
+          <input id="equipment-search" type="search" autocomplete="off" placeholder="Search equipment name or ID" aria-describedby="equipment-status">
+          <div id="equipment-results" class="equipment-results" hidden></div>
+          <div id="equipment-status" class="small" role="status"></div>
+        </div>
+        <div id="registered-select">
+          <label for="equipment-id">Registered equipment</label>
+          <noscript><input type="hidden" name="area_from_equipment" value="true"><p class="small">Selecting equipment also selects its registered area.</p></noscript>
+          <select id="equipment-id" name="equipment_id">
+            <option value="">Area only / equipment unknown</option>
+            {% for item in assets.values() %}
+            <option value="{{ item.id }}" data-area="{{ item.area_code }}" data-x="{{ item.x }}" data-y="{{ item.y }}" {% if equipment_id == item.id %}selected{% endif %} data-aliases="{{ item.aliases|join(' ') }}">{{ item.id }} · {{ item.label }}{% if item.label != item.name %} · {{ item.name }}{% endif %}{% if item.map_label %} ({{ item.map_label }}){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <details id="manual-area" class="intake-disclosure" open>
+          <summary>Area only / equipment unknown</summary>
+          <label for="area">Reporting area</label>
+          <select id="area" name="area_id">
+            {% if not area_id %}<option value="" selected disabled>Choose the area</option>{% endif %}
+            {% for a in areas %}
+            {% set u = bounds.get(a.code) %}
+            <option value="{{ a.id }}" data-code="{{ a.code }}" {% if area_id == a.id %}selected{% endif %}
+                    {% if u %}data-x="{{ u.x }}" data-y="{{ u.y }}" data-w="{{ u.w }}" data-h="{{ u.h }}" data-points="{{ u.points_attr }}"{% endif %}>{{ a.name }} ({{ a.code }})</option>
+            {% endfor %}
+          </select>
+          <button id="choose-area-only" type="button" class="btn secondary" hidden>Use this area only</button>
+        </details>
+        <p class="small muted" id="area-hint" role="status">{% if area_id and area_source %}{{ 'Area from the link you followed.' if area_source == 'link' else 'Pre-selected area of your last report. Check that it matches this observation.' }}{% endif %}</p>
+      </div>
+    </div>
+    <div class="autofill-card" id="photo-context" hidden role="status"></div>
     <div id="nearby-equipment" class="autofill-card" hidden></div>
-    <label for="area">2 · Where is the hazard?</label>
-    <select id="area" name="area_id" required>
-      {% if not area_id %}<option value="" selected disabled>Choose the area</option>{% endif %}
-      {% for a in areas %}
-      {% set u = bounds.get(a.code) %}
-      <option value="{{ a.id }}" data-code="{{ a.code }}" {% if area_id == a.id %}selected{% endif %}
-              {% if u %}data-x="{{ u.x }}" data-y="{{ u.y }}" data-w="{{ u.w }}" data-h="{{ u.h }}" data-points="{{ u.points_attr }}"{% endif %}>{{ a.name }} ({{ a.code }})</option>
-      {% endfor %}
-    </select>
-    <label for="equipment-search">Find the nearest equipment</label><input id="equipment-search" type="search" placeholder="Search equipment name or ID in this area"><label for="equipment-id">Equipment (optional)</label>
-    <select id="equipment-id" name="equipment_id"><option value="">Area only / equipment unknown</option>{% for item in assets.values() %}<option value="{{ item.id }}" data-area="{{ item.area_code }}" data-x="{{ item.x }}" data-y="{{ item.y }}" {% if equipment_id == item.id %}selected{% endif %}>{{ item.id }} · {{ item.label }}{% if item.label != item.name %} · {{ item.name }}{% endif %}{% if item.map_label %} ({{ item.map_label }}){% endif %}</option>{% endfor %}</select>
-    <p class="small muted">Choose a pump or tank to connect repeated reports and place the hotspot on the map.</p>
-
-    {% if area_id and area_source %}<p class="small muted" id="area-hint">{{ 'Area from the link you followed.' if area_source == 'link' else 'Pre-selected: the area of your last report. Change it if you are somewhere else.' }}</p>{% endif %}
-    <fieldset class="locate">
-      <legend>3 · Your location (optional)</legend>
-      <p class="small">The photo’s GPS takes priority. Only share your current location if it is also where the hazard was observed. You can correct the details on the next screen.</p>
-      <button type="button" id="use-location" class="btn secondary" hidden>Use my current location</button>
-      <div id="location-status" class="small" role="status" aria-live="polite"><noscript>Sharing your location needs JavaScript.</noscript></div>
-      <input type="hidden" name="device_lat" id="device-lat" value="">
-      <input type="hidden" name="device_lon" id="device-lon" value="">
-      <input type="hidden" name="device_accuracy" id="device-accuracy" value="">
-    </fieldset>
-    <details id="pin-picker" {% if x is defined and (x is not none or y is not none) %}open{% endif %}>
+    <details class="intake-disclosure" id="device-picker">
+      <summary>Use my current location</summary>
+      <p class="small">Share your device location only if you are at the hazard. Photo GPS takes priority.</p>
+      <button type="button" id="use-location" class="btn secondary" hidden>Share device location</button>
+      <button type="button" id="clear-device" class="btn secondary" hidden>Remove device location</button>
+      <div id="location-status" class="small" role="status"><noscript>Device location requires JavaScript.</noscript></div>
+      <input type="hidden" name="device_lat" id="device-lat">
+      <input type="hidden" name="device_lon" id="device-lon">
+      <input type="hidden" name="device_accuracy" id="device-accuracy">
+    </details>
+    <details id="pin-picker" class="intake-disclosure" {% if x is defined and (x is not none or y is not none) %}open{% endif %}>
       <summary>Add a map pin (optional)</summary>
-      <p>The selected equipment sets the initial pin. Tap a more precise point in the outlined zone, or leave it empty to report by area. The map is a concept layout; positions are indicative.</p>
+      <p class="small">Choose a point inside the outlined area on the illustrative site map.</p>
       <svg id="report-map" class="map-detail-zoom" viewBox="0 0 {{ site_layout.VIEW_W }} {{ site_layout.VIEW_H }}" role="img" aria-label="Refinery illustration focused on the selected reporting area" hidden>
         {% with map_legacy_fallback=true %}{% include "_illustrated_art.html" %}{% endwith %}
         <polygon id="pin-bounds" fill="#ffffff" fill-opacity=".18" stroke="#263b43" stroke-dasharray="6 4" stroke-width="2.5"/>
@@ -68,9 +105,10 @@
       </div></details>
       <noscript><p>Coordinate ranges on the concept map</p><ul>{% for code, u in bounds.items() %}<li>{{ code }} · X {{ u.x }}–{{ u.x + u.w }}, Y {{ u.y }}–{{ u.y + u.h }}</li>{% endfor %}</ul></noscript>
     </details>
+    {% if get_settings().review_mode %}<details class="intake-disclosure"><summary>Try a photo with simulated GPS</summary><p class="small">The location test photo includes a capture time and nearby demo equipment. Upload it to try the lookup.</p><a class="btn secondary" href="/report/location-sample.jpg" download>Download location test photo</a></details>{% endif %}
+    </fieldset>
+    <div id="analysing" class="analysing" role="status" hidden><span class="spinner" aria-hidden="true"></span><strong id="upload-progress">Analysing your photo…</strong></div>
     <button class="btn primary block desktop-only" type="submit">Confirm location and time, then review</button>
-    <div id="analysing" class="analysing" role="status" aria-live="assertive" hidden><span class="spinner" aria-hidden="true"></span>
-      <span><strong id="upload-progress">Analysing your photo…</strong><br><span class="small">Uploading and checking it usually takes a few seconds. Keep this page open.</span></span></div>
   </form>
 </div>
 <script type="application/json" id="report-map-assets">{{ operations_map.assets()|tojson }}</script>

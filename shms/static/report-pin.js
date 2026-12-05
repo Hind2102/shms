@@ -1,6 +1,8 @@
 (() => {
   const form = document.querySelector('#hazard-report');
+  if (!form) return;
   const area = form.elements.area_id;
+  area.required = true;
   const x = form.elements.x;
   const y = form.elements.y;
   const map = document.querySelector('#report-map');
@@ -61,7 +63,10 @@
   clear.addEventListener('click', clearPoint);
   for (const input of [x, y]) {
     input.addEventListener('input', updatePoint);
-    input.addEventListener('invalid', () => { picker.open = true; });
+    input.addEventListener('invalid', () => {
+      picker.open = true;
+      input.closest('details').open = true;
+    });
   }
   map.addEventListener('click', event => {
     event.preventDefault();
@@ -75,13 +80,119 @@
     y.value = py;
     updatePoint();
   });
-  form.addEventListener('submit', () => {
-    for (const submit of document.querySelectorAll('#hazard-report button[type=submit], button[type=submit][form=hazard-report]')) {
-      submit.disabled = true;
-      submit.textContent = 'Analysing photo…';
-    }
-  });
   map.removeAttribute('hidden');
   clear.hidden = false;
   updateArea();
+
+  const equipment = form.elements.equipment_id;
+  const search = document.getElementById('equipment-search');
+  const results = document.getElementById('equipment-results');
+  const matches = document.getElementById('equipment-status');
+  const manual = document.getElementById('manual-area');
+  const areaHint = document.getElementById('area-hint');
+  const areaOnly = document.getElementById('choose-area-only');
+  const options = Array.from(equipment.options).filter(option => option.value);
+  let derivedArea = false;
+
+  function showSelection() {
+    const asset = equipment.selectedOptions[0];
+    if (asset?.value) {
+      const target = Array.from(area.options).find(option => option.dataset.code === asset.dataset.area);
+      if (!target) return;
+      if (area.value !== target.value) {
+        derivedArea = true;
+        area.value = target.value;
+        area.dispatchEvent(new Event('change'));
+        derivedArea = false;
+      }
+      x.value = asset.dataset.x;
+      y.value = asset.dataset.y;
+      areaHint.textContent = `Area from equipment · ${target.textContent.trim()}`;
+      search.value = asset.textContent.trim();
+      manual.open = false;
+    } else {
+      clearPoint();
+      search.value = '';
+    }
+    updatePoint();
+    results.hidden = true;
+    matches.textContent = '';
+    search.setCustomValidity('');
+  }
+
+  function selectEquipment(id) {
+    equipment.value = id;
+    equipment.dispatchEvent(new Event('change'));
+  }
+  equipment.addEventListener('change', showSelection);
+  function useAreaOnly() {
+    if (!area.value) { area.reportValidity(); return; }
+    selectEquipment('');
+    areaHint.textContent = `Area only · ${area.selectedOptions[0].textContent.trim()}`;
+    manual.open = false;
+    manual.querySelector('summary').focus();
+  }
+  area.addEventListener('change', () => { if (!derivedArea) useAreaOnly(); });
+  area.addEventListener('invalid', () => { manual.open = true; });
+  areaOnly.addEventListener('click', useAreaOnly);
+
+  function searchEquipment() {
+    const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const hits = options.filter(option => {
+      const description = (option.textContent + ' ' + option.dataset.aliases).toLowerCase();
+      return terms.every(term => description.includes(term));
+    });
+    results.replaceChildren();
+    results.hidden = !terms.length;
+    matches.textContent = '';
+    if (!terms.length) { search.setCustomValidity(''); return; }
+    search.setCustomValidity('Choose a matching equipment record or use Area only.');
+    if (!hits.length) {
+      matches.textContent = 'No equipment matches. Try another name or ID, or choose Area only.';
+      return;
+    }
+    for (const option of hits.slice(0, 6)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.equipment = option.value;
+      button.textContent = option.textContent.trim();
+      button.addEventListener('click', () => { selectEquipment(option.value); search.focus(); });
+      results.append(button);
+    }
+    matches.textContent = hits.length > 6 ? `Showing 6 of ${hits.length}. Type more to narrow the list.` :
+      `${hits.length} matching equipment ${hits.length === 1 ? 'record' : 'records'}.`;
+  }
+  search.addEventListener('input', () => {
+    // A new search must never silently submit a previously selected piece of equipment.
+    if (equipment.value) {
+      equipment.value = '';
+      clearPoint();
+      areaHint.textContent = area.value ? `Area · ${area.selectedOptions[0].textContent.trim()}` : '';
+    }
+    searchEquipment();
+  });
+  search.addEventListener('focus', () => { if (equipment.value) search.select(); });
+  search.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !results.hidden) {
+      event.preventDefault();
+      if (results.children.length === 1) results.firstElementChild.click();
+      else results.firstElementChild?.focus();
+    }
+  });
+  document.getElementById('registered-select').hidden = true;
+  document.getElementById('equipment-finder').hidden = false;
+  areaOnly.hidden = false;
+  manual.open = false;
+  if (equipment.value) {
+    // An HTML validation response can already contain a more precise pin.
+    const previousX = x.value, previousY = y.value;
+    showSelection();
+    if (previousX !== '' && previousY !== '') {
+      x.value = previousX;
+      y.value = previousY;
+      updatePoint();
+    }
+  } else if (area.value) {
+    areaHint.textContent = `${area.selectedOptions[0].textContent.trim()} · ${areaHint.textContent.trim()}`;
+  }
 })();

@@ -1,152 +1,107 @@
 {% extends "base.html" %}
 {% from "_macros.html" import photo %}
-{% block title %}Confirm report #{{ h.id }}{% endblock %}
-{% block bottom_action %}<button class="btn primary" type="submit" form="confirm-form">Submit report</button>{% endblock %}
+{% block title %}Report a hazard · #{{ h.id }}{% endblock %}
+{% block body_class %}confirm-intake{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/report-confirm.css">{% endblock %}
+{% block bottom_action %}<button class="btn primary" type="submit" form="confirm-form" data-submit>Submit report</button>{% endblock %}
 {% block content %}
-{% set req = suggestions | selectattr('required') | list %}{% set matches = req | selectattr('code','equalto',h.ai_top_code) | list %}{% set top = matches[0] if matches else None %}
-<span class="eyebrow">REVIEW BEFORE SUBMITTING</span><h1>Confirm observation #{{ h.id }}</h1>
-<ol class="steps" aria-label="Report steps"><li>Photo and area</li><li aria-current="step">Confirm</li><li>Sent</li></ol>
-{% if error %}<div class="alert err" role="alert">{{ error }}</div>{% endif %}
-<div class="grid two confirm-evidence">
-  <div class="card">
-    {% if h.photo_path %}
-      {% set ev = [] %}{% for s in suggestions %}{% for b in s.evidence %}{% set _ = ev.append(b) %}{% endfor %}{% endfor %}
-      {{ photo(h.photo_path, ev) }}
-      {% include "_photo_capture.html" %}
-    {% else %}<p class="muted">Photography exception: {{ h.photo_exception_reason or "No photo attached." }}{% if h.photo_follow_up %}<br>Follow-up: {{ h.photo_follow_up }}{% endif %}</p>{% include "_photo_capture.html" %}{% endif %}
-  </div>
-  <div class="card">
-    <h2>Photo review</h2>
-    {% if h.photo_path %}<p><strong>Review the whole photo.</strong> Check the equipment, floor, access routes, activity and PPE. Record each distinct hazard separately. After submitting, choose “Add another hazard from this photo.”</p>{% endif %}
-    <p>An unidentified liquid may be hazardous even when clear. Assess the exposure independently of colour. <a href="/process#liquid-observation">Limits of visual identification</a></p>
-    {% if h.ai_model and 'mock' in h.ai_model %}<div class="alert info small"><strong>Demo mode:</strong> these are artificial predictions for testing the workflow. They are not an analysis of this photo.</div>{% endif %}
-    {% if h.ai_error %}
-      <div class="alert err small">The AI could not analyse this photo ({{ h.ai_error }}). Please classify it yourself.</div>
-    {% elif not h.ai_model %}
-      <p class="muted">{{ "No photo, so no AI suggestion." if not h.photo_path else "No AI check is recorded for this photo." }}</p>
-    {% elif req %}
-      {% for s in req %}
-      <div class="sugg"><div><strong>{{ s.code | cat }}</strong>{% set note = taxonomy.release_note(s.code) %}{% if note %}<br><span class="caveat small">AI check {{ note }}</span>{% endif %}<br><span class="muted small">{{ s.explanation }}</span></div>
-        <span class="sugg-score">Review required</span></div>
-      {% endfor %}
-    {% elif not h.area.check_codes %}
-      <div class="alert info small">No AI checks are enabled for this model and area. Please classify the observation yourself.</div>
-    {% else %}
-      <div class="alert info small">The AI found none of the checked items missing ({{ h.area.check_codes | map('ppe') | join(', ') }}). This is not a confirmation that the scene is in order: if you can see missing PPE, choose it below – your correction is recorded.</div>
-    {% endif %}
-    {% set exp = suggestions | selectattr('experimental') | list %}
-    {% if exp %}
-    <div class="alert info small"><strong>Experimental check</strong> (experimental model; refinery accuracy is unknown): {% for s in exp %}{{ s.code | cat }}{% if not loop.last %}; {% endif %}{% endfor %}. Choose it below
-      only if you can see it yourself.</div>
-    {% endif %}
-    {% for s in suggestions if not s.required and not s.experimental %}<p class="muted small">Also seen, not checked here (not required in this area or not released): {{ s.code | cat }}</p>{% endfor %}
-    {% if h.area.unchecked_ppe %}<p class="muted small">Not checked by the AI here: {{ h.area.unchecked_ppe | join(', ') }}.</p>{% endif %}
-    {% if h.ai_model %}<p class="muted small">Model {{ h.ai_model }}{% if h.ai_latency_ms is not none %} · {{ (h.ai_latency_ms/1000)|round(1) }} s.{% else %} · Original photo check.{% endif %} Checked against the PPE this area requires. PPE object detection and rule-derived suggestions have different evidence; see AI monitoring.</p>{% endif %}
-  </div>
+{% set s = submitted|default({}) %}
+{% set req = suggestions|selectattr('required')|list %}
+{% set matches = req|selectattr('code','equalto',h.ai_top_code)|list %}
+{% set top = matches[0] if matches and photo_review.state in ['suggestion','mock'] else none %}
+{% set action_path = s.get('action_path', 'corrected' if s.get('fixed_on_spot') == 'true' else ('temporary' if s.get('immediate_action') else ('none' if s.get('no_safe_action_reason') else ''))) %}
+{% set asset = equipment.all_equipment().get(h.equipment_id) %}
+<div class="card intake-card">
+  <h1>Report a hazard</h1>
+  <ol class="steps" aria-label="Report steps"><li>Photo and location</li><li id="risk-marker" aria-current="step">Hazard and risk</li><li id="action-marker">Action and submit</li></ol>
+  <div id="confirm-error" class="alert err" role="alert" tabindex="-1" {% if not error %}hidden{% endif %}><span>{{ error or '' }}</span> <a hidden>Open case</a></div>
+  <form method="post" action="/hazards/{{ h.id }}/confirm" enctype="multipart/form-data" id="confirm-form" data-area-id="{{ h.area_id }}" data-equipment-id="{{ h.equipment_id or '' }}" data-related="{{ 'true' if related else 'false' }}" data-reporter="{{ user.name }}" data-site-offset="{{ get_settings().site_utc_offset_h }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="workflow_revision" value="{{ s.get('workflow_revision',h.workflow_revision) }}">
+    <input type="hidden" name="combined_observation" value="true">
+    <section id="risk-step" aria-labelledby="risk-heading">
+      <h2 id="risk-heading" tabindex="-1">Hazard and risk <small>Step 2 of 3</small></h2>
+      <div class="intake-context">
+        <strong id="context-summary">{{ h.area.name }}{% if asset %} · {{ asset.label }} · {{ asset.id }}{% endif %}</strong>
+        <span id="time-summary">{{ h.observed_at or 'Observation time unknown' }}</span>
+      </div>
+      <details id="correct-context"><summary>Correct location or observation time</summary>{% include '_observation_fields.html' %}</details>
+      <div class="photo-decision">
+        {% if h.photo_path %}<a href="/photos/{{ h.photo_path }}" target="_blank" rel="noopener" class="intake-thumb" aria-label="Open the full observation photo in a new tab"><img src="/photos/{{ h.photo_path }}" alt="Observation photo"></a>{% endif %}
+        <div id="photo-finding">
+          {% if top %}<p class="small muted">{{ 'Demo AI suggestion · simulated' if photo_review.state == 'mock' else 'AI suggestion · unverified' }}</p>
+            <strong>{{ top.code|cat }}</strong>
+            {% if taxonomy.release_note(top.code) %}<small>{{ taxonomy.release_note(top.code) }}</small>{% endif %}
+          {% elif photo_review.state == 'mock' %}<strong>Demo check · classify manually</strong><p>The simulated result reads “The AI found none of the checked items missing.” This is not a confirmation that the scene is in order. This demo did not analyse the photo.</p>
+          {% elif photo_review.state == 'failed' %}<strong>The AI could not analyse this photo.</strong><p>Choose the hazard you observed.</p>
+          {% elif photo_review.state == 'no_photo' %}<strong>Photography exception</strong><p>{{ h.photo_exception_reason or 'No photo attached.' }}{% if h.photo_follow_up %} Follow-up: {{ h.photo_follow_up }}{% endif %}</p>
+          {% elif photo_review.state == 'negative' %}<strong>No gap flagged for {{ photo_review.negative_labels|join(', ') }}.</strong><p>{% if photo_review.incomplete %}Other checks have no comparable result. {% endif %}Choose the hazard you observed.</p>
+          {% elif photo_review.state == 'unassessable' %}<strong>No assessable PPE evidence</strong><p>Choose the hazard you observed.</p>
+          {% elif photo_review.state == 'disabled' %}<strong>No eligible AI check</strong><p>Choose the hazard you observed.</p>
+          {% else %}<strong>AI result unknown</strong><p>Choose the hazard you observed.</p>{% endif %}
+        </div>
+        {% if h.photo_path %}<p id="changed-area-review" hidden>The original photo check used {{ h.area.name }}. Choose the hazard you observed in the corrected area.</p>{% endif %}
+      </div>
+      {% if h.photo_path %}<p class="small">AI checks specified PPE only. A PPE result cannot establish scene safety. Inspect the whole photo.</p>{% endif %}
+      <div class="category-choices">
+      {% if top %}<div class="suggestion-controls" id="suggestion-controls" data-code="{{ top.code }}" hidden>
+        <button class="btn secondary" id="confirm-suggestion" type="button" aria-pressed="false">Confirm suggestion</button>
+      </div>{% endif %}
+      <div id="manual-hazard">
+        <label id="category-label" for="cat">{{ "Change hazard" if top else "Hazard type" }}</label>
+        <select id="cat" name="category_code" required>
+          <option value="" disabled {% if not s.get('category_code') %}selected{% endif %}>Choose the observed hazard</option>
+          {% for group,cats in taxonomy.grouped().items() %}<optgroup label="{{ group }}">{% for c in cats %}
+            <option value="{{ c.code }}" {% if s.get('category_code') == c.code %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}</optgroup>{% endfor %}
+        </select>
+      </div>
+      </div>
+      {% if h.photo_path %}
+      <details id="photo-check-details"><summary>Photo, checks and limitations</summary>
+        {% set ev = [] %}{% for suggestion in suggestions %}{% for b in suggestion.evidence %}{% set _ = ev.append(b) %}{% endfor %}{% endfor %}
+        {{ photo(h.photo_path, ev) }}
+        <p>Review the whole photo, including the equipment, floor, access routes, activity and PPE. Each distinct hazard can be reported separately using this photo.</p>
+        {% if h.ai_model and 'mock' in h.ai_model %}<p>Demo mode uses artificial predictions for testing the workflow.</p>{% endif %}
+        {% if h.ai_error %}<p>Photo check error: {{ h.ai_error }}</p>{% endif %}
+        {% for suggestion in req %}<p><strong>{{ suggestion.code|cat }}</strong> · {{ suggestion.explanation }}{% if taxonomy.release_note(suggestion.code) %}<br>AI check {{ taxonomy.release_note(suggestion.code) }}{% endif %}</p>{% endfor %}
+        {% for suggestion in suggestions if suggestion.experimental %}<div><strong>Experimental check</strong> · {{ suggestion.code|cat }}. Refinery accuracy is unknown. Choose it only if you see it.</div>{% endfor %}
+        {% for suggestion in suggestions if not suggestion.required and not suggestion.experimental %}<p>Outside the checks for this area: {{ suggestion.code|cat }}</p>{% endfor %}
+        {% if h.area.unchecked_ppe %}<p>Not checked by the AI here: {{ h.area.unchecked_ppe|join(', ') }}.</p>{% endif %}
+        {% if h.ai_model %}<p>Recorded model: {{ h.ai_model }}{% if h.ai_latency_ms is not none %} · {{ (h.ai_latency_ms/1000)|round(1) }} s{% endif %}.</p>{% endif %}
+        <p>An unidentified liquid may be hazardous even when clear. <a href="/process#liquid-observation">Limits of visual identification</a></p>
+        {% include '_photo_capture.html' %}
+      </details>{% endif %}
+      <fieldset class="cons-cards"><legend>Worst credible consequence</legend>
+        {% for n,spec in consequences.items() %}
+          <label class="cons-card cons-{{ n }}" title="{{ spec.definition }}">
+            <input type="radio" name="consequence" value="{{ n }}" required {% if s.get('consequence') == n|string %}checked{% endif %}>
+            <span><b>{{ n }}</b> {{ spec.name }}</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+      <label for="likelihood">Likelihood of harm</label>
+      <select id="likelihood" name="likelihood" required><option value="" disabled {% if not s.get('likelihood') %}selected{% endif %}>Choose 1–5</option>
+        {% for n,spec in risk.likelihood_levels().items() %}<option value="{{ n }}" {% if s.get('likelihood') == n|string %}selected{% endif %}>{{ n }} · {{ spec.name }}</option>{% endfor %}
+      </select>
+      <div id="risk-preview" class="risk-preview" aria-live="polite">Choose consequence and likelihood to see initial risk.</div>
+      <label for="assessment-note">What did you observe, and why could it cause harm?</label>
+      <p class="small muted" id="basis-help">Include the likely harm, exposure and controls behind your assessment.</p>
+      <textarea id="assessment-note" name="assessment_note" required rows="2" aria-describedby="basis-help">{{ s.get('assessment_note','') }}</textarea>
+      {% if s.get('description') and s.description != s.get('assessment_note') %}<details><summary>Previously entered observation</summary><p>{{ s.description }}</p><input type="hidden" name="description" value="{{ s.description }}"></details>{% endif %}
+      <details><summary>How risk is calculated</summary>
+        <p>Confirm and assess the worst credible harm if the hazard occurs. {{ risk.LIKELIHOOD_NOTE }}</p>
+        {% include '_risk_quick_guide.html' %}
+        <details><summary>Production loss and cost guidance</summary><ul>{% for n,spec in consequences.items() %}<li><strong>{{ n }} · {{ spec.name }}</strong> {{ spec.production_loss }} {{ spec.cost }}</li>{% endfor %}</ul></details>
+        {% include '_learning_guidance.html' %}
+      </details>
+      <button type="button" id="continue-action" class="btn primary" hidden>Continue to action</button>
+    </section>
+    {% include '_confirm_action.html' %}
+  </form>
+  <p id="submit-status" class="small" role="status" hidden></p>
 </div>
-
-<form class="card" method="post" action="/hazards/{{ h.id }}/confirm" enctype="multipart/form-data" id="confirm-form">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <input type="hidden" name="workflow_revision" value="{{ h.workflow_revision }}">
-  <h2>Observation details</h2>
-  {% include "_observation_fields.html" %}
-  <h2>Confirm and assess</h2>
-  <p class="muted small">Confirm what you observed, then assess the credible consequence and likelihood. A photograph alone cannot identify a liquid or measure temperature, noise or pressure.</p>
-  {% include '_learning_guidance.html' %}
-  <label for="cat">Hazard type</label>
-  <select id="cat" name="category_code" required>
-    <option value="" disabled {% if not top %}selected{% endif %}>Choose the observed hazard</option>
-    {% for group,cats in taxonomy.grouped().items() %}<optgroup label="{{ group }}">{% for c in cats %}
-      <option value="{{ c.code }}" {% if top and top.code == c.code %}selected{% endif %}>{{ c.name }}{% if taxonomy.release_note(c.code) %} (AI: unverified suggestion){% endif %}{% if top and top.code == c.code %} (AI suggestion){% endif %}</option>
-    {% endfor %}</optgroup>{% endfor %}
-  </select>
-  <p class="muted small">PPE choices follow the selected area's requirements. Review the area profile for task-specific controls.</p>
-
-  <fieldset class="cons-cards"><legend>Worst credible consequence (ADOSH-SF Table 1)</legend>
-  {% for lvl, spec in consequences.items() %}
-    <label class="cons-card cons-{{ lvl }}"><input type="radio" name="consequence" value="{{ lvl }}" required >
-      <span class="cons-num" aria-hidden="true">{{ lvl }}</span>
-      <span><strong>{{ spec.name }}</strong><br><span class="small">{{ spec.definition }}</span></span></label>
-  {% endfor %}
-  </fieldset>
-  <details class="small"><summary>Production loss and cost guidance (ADOSH-SF Table 1)</summary>
-    <ul>{% for lvl, spec in consequences.items() %}<li><strong>{{ lvl }} {{ spec.name }}:</strong> {{ spec.production_loss }} {{ spec.cost }}</li>{% endfor %}</ul></details>
-  <label for="likelihood">Likelihood of harm</label><select id="likelihood" name="likelihood" required><option value="" disabled selected>Assess likelihood</option>{% for lvl,spec in risk.likelihood_levels().items() %}<option value="{{ lvl }}">{{ lvl }} · {{ spec.name }} — {{ spec.definition }}</option>{% endfor %}</select>
-  <p class="small muted likelihood-note">{{ risk.LIKELIHOOD_NOTE }}</p>
-  <label for="assessment-note">Assessment rationale</label><textarea id="assessment-note" name="assessment_note" required placeholder="Exposure, current controls and why this likelihood is credible"></textarea>
-  <div id="risk-preview" class="risk-preview" aria-live="polite">Select consequence and likelihood to preview the risk.</div>
-  <details class="inline-risk-guide"><summary>Risk scoring reference</summary>{% include '_risk_quick_guide.html' %}</details>
-
-  <label for="desc">What did you observe?</label>
-  <textarea id="desc" name="description" placeholder="Describe the equipment, task and control gap. Avoid names or blame."></textarea>
-
-  <fieldset><legend>Have you completed the corrective action?</legend>
-    <label><input type="radio" name="fixed_on_spot" id="fixed" value="true" required> Yes, submit completion evidence for independent verification</label>
-    <label><input type="radio" name="fixed_on_spot" id="unfixed" value="false" required> No, route to the Area Owner</label>
-  </fieldset>
-  <fieldset id="openfields"><legend>Immediate protection and permanent follow-up</legend>
-    <p>Record the temporary measure below, or explain why no immediate action could safely be taken.</p>
-    <label for="immediate-action">What temporary action was taken?</label>
-    <textarea id="immediate-action" name="immediate_action" placeholder="Describe the control actually put in place"></textarea>
-    <label>Who implemented the measure?<input name="implemented_by" type="text"></label>
-    <label>When was it implemented? (site time)<input name="implemented_at" type="datetime-local"></label>
-    <label>Consequence with the temporary control<select name="temporary_consequence"><option value="">Assess consequence</option>{% for n,d in consequences.items() %}<option value="{{ n }}">{{ n }} · {{ d.name }} — {{ d.definition }}</option>{% endfor %}</select></label>
-    <label>Likelihood with the temporary control<select name="temporary_likelihood"><option value="">Assess likelihood</option>{% for n,d in risk.likelihood_levels().items() %}<option value="{{ n }}">{{ n }} · {{ d.name }} — {{ d.definition }}</option>{% endfor %}</select></label>
-    <p id="temporary-risk-preview" aria-live="polite"></p>
-    <label>Review or expiry time (site time)<input name="review_at" type="datetime-local"></label>
-    <label>Separate expiry, if later<input name="expires_at" type="datetime-local"></label>
-    <label for="no-safe-action">No immediate action could safely be taken — explain why</label>
-    <textarea id="no-safe-action" name="no_safe_action_reason"></textarea>
-    <details><summary>Record a permanent action now</summary>
-      <label>Permanent action<textarea name="follow_up_action"></textarea></label>
-      <label>Responsible person<select name="action_owner_id"><option value="">Area Owner</option>{% for owner in owners %}<option value="{{ owner.id }}">{{ owner.name }}</option>{% endfor %}</select></label>
-      <label>Deadline (site time)<input name="action_due_at" type="datetime-local"></label>
-    </details>
-    <p class="small">The Area Owner receives the case immediately. The risk band sets the target deadline. The owner can record a permanent action from the case.</p>
-  </fieldset>
-  <fieldset id="fixfields"><legend>Completed corrective action</legend>
-    <label for="act">Action taken</label>
-    <textarea id="act" name="closure_action" placeholder="Describe the corrective action taken"></textarea>
-    {% with prefix='fx', required_controls=false %}{% include "_closure_controls.html" %}{% endwith %}
-    <label for="cphoto">After-photo showing the completed action</label>
-    <input id="cphoto" type="file" name="closure_photo" accept="image/*,.heic,.heif">
-  </fieldset>
-  <br><button class="btn primary block desktop-only" type="submit">Submit report</button>
-  <p class="small"><a href="/report">Back: start a new report</a></p>
-</form>
-<script>
-  const fixed = document.getElementById('fixed'), unfixed = document.getElementById('unfixed');
-  const completedFields = document.getElementById('fixfields'), openFields = document.getElementById('openfields');
-  function showBranch() {
-    completedFields.hidden = completedFields.disabled = !fixed.checked;
-    openFields.hidden = openFields.disabled = !unfixed.checked;
-  }
-  fixed.addEventListener('change',showBranch);
-  unfixed.addEventListener('change',showBranch);
-  const preview = document.getElementById('risk-preview');
-  const bands = {{ risk.matrix_config()['bands']|tojson }};
-  const cLevels = {{ risk.consequence_levels()|tojson }}, lLevels = {{ risk.likelihood_levels()|tojson }};
-  function renderRisk(output, c, l) {
-    if (!c || !l) { output.textContent='Choose both consequence and likelihood to calculate risk.'; return; }
-    const score=Number(c)*Number(l), band=bands.find(b=>score>=b.min&&score<=b.max);
-    output.textContent = `Consequence ${c} × likelihood ${l} = ${score} · ${band.level}. ${cLevels[c].name}: ${cLevels[c].definition} ${lLevels[l].name}: ${lLevels[l].definition}`;
-  }
-  function updateRisk() {
-    renderRisk(preview, form.elements.consequence.value, form.elements.likelihood.value);
-    renderRisk(document.getElementById('temporary-risk-preview'),form.elements.temporary_consequence.value,form.elements.temporary_likelihood.value);
-  }
-  document.querySelectorAll('input[name=consequence], #likelihood, select[name^=temporary_]').forEach(el=>el.addEventListener('change',updateRisk));
-  const submitted = {{ submitted|default({})|tojson }};
-  const form = document.getElementById('confirm-form');
-  for (const [name,value] of Object.entries(submitted)) {
-    for (const field of form.elements) {
-      if (field.name !== name || field.type === 'file') continue;
-      if (field.type === 'radio' || field.type === 'checkbox') field.checked = field.value === value;
-      else field.value = value;
-    }
-  }
-  showBranch(); updateRisk();
-  form.querySelectorAll('input[name=residual_consequence], select[name=residual_consequence], select[name=residual_likelihood]').forEach(el=>el.dispatchEvent(new Event('change')));
-</script>
+<script type="application/json" id="confirm-bands">{{ risk.matrix_config()['bands']|tojson }}</script>
 <script src="/static/observation.js" defer></script>
+<script src="/static/report-confirm.js" defer></script>
 {% endblock %}

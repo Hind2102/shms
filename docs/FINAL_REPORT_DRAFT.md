@@ -12,13 +12,13 @@ A leaking connection can generate several reports before repair and another afte
 
 ## 2. Architecture and implementation
 
-FastAPI serves browser pages and an authenticated API. SQLAlchemy commits case revisions, decisions and audit events together in SQLite. Alembic manages schema changes. The reporter confirms equipment, location and time, reviews the whole photograph and records each distinct hazard as its own case. A shared reference preserves the photo event. A reporter who cannot photograph safely records the reason and follow-up. Capture metadata survives corrections, and request fingerprints distinguish retries from different submissions.
+FastAPI serves browser pages and an authenticated API. SQLAlchemy commits case revisions, decisions and audit events together in SQLite. Alembic manages schema changes. Three short steps cover photo and location, hazard and risk, then action and submission. Equipment supplies the area. One observation explains the risk. Each distinct hazard has its own case and shares the photo reference. A reporter who cannot photograph safely records the reason and follow-up. Capture metadata survives corrections, and request fingerprints distinguish retries from different submissions.
 
 Figure 1. The shared workflow maintains the audit history and supplies the management views.
 
 The reporter selects both consequence and likelihood, explains the assessment and sees the product and risk band on the ADOSH-SF v4.0 matrix. The original proposal estimated likelihood from report history. Human assessment now accounts for exposure and existing controls. Recurrence remains a separate observation.
 
-A completed repair needs an after-photo or alternative evidence, residual consequence and likelihood, and independent verification. An incomplete repair goes to the Area Owner with the temporary measure or the reason no immediate action was safe. Supervisors review temporary risk and expiry. Each permanent action has an owner, deadline and completion evidence. Rejection and reopening retain earlier events and photographs.
+A corrected hazard goes to independent verification with an after-photo or explicit alternative, control type and residual risk. An incomplete repair goes to the Area Owner with the temporary measure or the reason no immediate action was safe. Supervisors review temporary risk and expiry. Each permanent action has an owner, deadline and completion evidence. Rejection and reopening retain earlier events and photographs.
 
 ## 3. Testing, evaluation and results
 
@@ -33,7 +33,7 @@ Table 1. Proposal objectives, implementation and evidence. Timings apply to the 
 | Document closure and routing | Area Owner, controls, action evidence and separate verifier | Exercise closure, rejection, reopening and stale decisions | Case and prior evidence retained | Synthetic cases, physical repair untested |
 | Connect cases and show area history | Candidate and confirmed repeats, investigation, area map | Distinguish duplicates and distinct occurrences | Confirmed repeats linked to case history | Matching needs a human decision |
 
-Software verification covers missing evidence, self-verification, duplicate submissions, concurrent decisions, migrations, temporary controls, assigned work and audit downloads. Chromium also exercises authenticated photo-label review, keyboard navigation, a mobile view and export after restart.
+Software verification covers duplicate submissions, stale decisions, permissions, migrations and audit exports. On a 390-pixel Chromium viewport, the visible risk step fell from 475 words to 132. Three scripted paths used 11, 15 and 18 interactions after revision, against 11, 16 and 18 before. Human task time was unmeasured.
 
 The real timing check uses an Apple M5 Pro with a 15-core CPU and 24 GB unified memory. After one warm-up call, it uploads the same labelled image three times. The table reports maxima. The dashboard and map clocks start immediately before the confirmation request. The dashboard count is checked first and the heat-map pixels are compared afterward. Cold start, human decision time and refinery-network latency remain unmeasured.
 

@@ -1,132 +1,317 @@
-// Report form: photo check before upload, "Analysing…" state, and the optional device location.
-(() => {
-  const form = document.querySelector('#hazard-report');
-  if (!form) return;
-  const photo = form.querySelector('#photo');
-  const photoStatus = document.querySelector('#photo-status');
-  const maxMb = Number(photo.dataset.maxMb || 30);
-  const help = photoStatus.textContent;
-
-  photo.addEventListener('change', () => {
-    const file = photo.files[0];
-    photo.setCustomValidity('');
-    if (!file) { photoStatus.textContent = help; return; }
-    const mb = file.size / (1024 * 1024);
-    if (mb > maxMb) {
-      const msg = `This photo is ${mb.toFixed(1)} MB; the limit is ${maxMb} MB. Choose a smaller copy or take a screenshot of it.`;
-      photo.setCustomValidity(msg);
-      photoStatus.textContent = msg;
-      photoStatus.classList.add('err');
-      return;
-    }
-    photoStatus.classList.remove('err');
-    photoStatus.textContent = `Selected: ${file.name} (${mb.toFixed(1)} MB).`;
-  });
-
-  form.addEventListener('submit', () => {
-    if (!form.checkValidity()) return;
-    const box = document.querySelector('#analysing');
-    document.getElementById('upload-progress').textContent = photo.files.length ? 'Analysing your photo…' : 'Preparing your report…';
-    box.hidden = false;
-    box.scrollIntoView({ block: 'center' });  // centre: on phones the bottom action bar covers the lower edge
-  });
-
-  // Browser location: only after the reporter taps the button; needs https or localhost (a secure context).
-  const button = document.querySelector('#use-location');
-  const status = document.querySelector('#location-status');
-  const lat = document.querySelector('#device-lat');
-  const lon = document.querySelector('#device-lon');
-  const acc = document.querySelector('#device-accuracy');
-  if (!('geolocation' in navigator)) {
-    status.textContent = 'This browser cannot share a location. You can still report by area and map pin.';
-    return;
-  }
-  if (!window.isSecureContext) {
-    status.textContent = 'Location sharing needs a secure (https) connection. You can still report by area and map pin.';
-    return;
-  }
-  button.hidden = false;
-  button.addEventListener('click', () => {
-    button.disabled = true;
-    status.textContent = 'Asking your device for its location…';
-    navigator.geolocation.getCurrentPosition(pos => {
-      lat.value = pos.coords.latitude.toFixed(6);
-      lon.value = pos.coords.longitude.toFixed(6);
-      acc.value = Math.round(pos.coords.accuracy);
-      status.textContent = `Location added (accurate to about ${Math.round(pos.coords.accuracy)} m). It is used only if the photo has no GPS.`;
-      form.dispatchEvent(new CustomEvent('device-location',{detail:{latitude:lat.value,longitude:lon.value,accuracy:acc.value}}));
-      button.textContent = 'Update my location';
-      button.disabled = false;
-    }, err => {
-      const reasons = {
-        1: 'Location permission was refused. You can allow it in the browser settings, or report by area and map pin.',
-        2: 'Your device could not find its location. Try again outdoors, or report by area and map pin.',
-        3: 'Finding your location took too long. Try again, or report by area and map pin.',
-      };
-      status.textContent = reasons[err.code] || 'Location is not available. Report by area and map pin.';
-      button.disabled = false;
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
-  });
-})();
-
-// Preview and metadata assistance. Late responses never overwrite a user's selection.
-(() => {
-  const form=document.getElementById('hazard-report');if(!form)return;
-  const photo=form.elements.photo,area=form.elements.area_id,equipment=form.elements.equipment_id;
-  const preview=document.getElementById('photo-preview'),context=document.getElementById('photo-context');
-  let objectUrl,controller,sequence=0,areaEdited=false,timeEdited=false,photoHasGps=false;
-  const when=document.getElementById('report-observed-at'),nearby=document.getElementById('nearby-equipment'),search=document.getElementById('equipment-search');
-  form.elements.time_unknown.addEventListener('change',()=>{timeEdited=true;});
-  when?.addEventListener('input',()=>{timeEdited=true;});
-  document.getElementById('report-now')?.addEventListener('click',()=>{when.value=new Date().toISOString();timeEdited=true;});
-  function chooseCandidate(candidate){const option=[...area.options].find(o=>o.dataset.code===candidate.area_code);if(!option)return;areaEdited=true;search.value='';area.value=option.value;area.dispatchEvent(new Event('change'));equipment.value=candidate.id;equipment.dispatchEvent(new Event('change'));nearby.querySelectorAll('button').forEach(b=>b.classList.toggle('primary',b.dataset.asset===candidate.id));}
-  function showCandidates(data){if(!nearby)return;nearby.replaceChildren();nearby.hidden=!(data.candidates?.length);if(nearby.hidden)return;const title=document.createElement('strong');title.textContent=data.simulated?'Nearby equipment · simulated GPS test':'Nearby registered equipment · confirm your choice';nearby.append(title);for(const c of data.candidates){const b=document.createElement('button');b.type='button';b.className='btn secondary';b.dataset.asset=c.id;b.textContent=`${c.id} · ${c.name} · ${c.distance_m} m${data.simulated?' (simulated)':''}`;b.addEventListener('click',()=>chooseCandidate(c));nearby.append(b);}}
-  form.addEventListener('device-location',async e=>{if(photoHasGps)return;const body=new FormData();body.append('csrf_token',form.elements.csrf_token.value);for(const [k,v] of Object.entries(e.detail))body.append(k,v);try{const response=await fetch('/report/device-context',{method:'POST',body});if(!response.ok)throw new Error();const data=await response.json();if(photoHasGps)return;showCandidates(data);document.getElementById('location-status').textContent=data.message;}catch{document.getElementById('location-status').textContent='Device location retained. Nearby matching is unavailable; choose equipment manually.';}});
-
-  function filterEquipment(){const code=area.selectedOptions[0]?.dataset.code;for(const option of equipment.options){option.hidden=Boolean(option.value&&(option.dataset.area!==code||(search?.value&&!option.textContent.toLowerCase().includes(search.value.toLowerCase()))));option.disabled=option.hidden;}if(equipment.selectedOptions[0]?.disabled)equipment.value='';}
-  area.addEventListener('change',e=>{if(e.isTrusted)areaEdited=true;filterEquipment();});
-  equipment.addEventListener('change',e=>{if(e.isTrusted)areaEdited=true;const selected=equipment.selectedOptions[0];if(selected?.value){form.elements.x.value=selected.dataset.x;form.elements.y.value=selected.dataset.y;form.elements.x.dispatchEvent(new Event('input'));form.elements.y.dispatchEvent(new Event('input'));}});
-  search?.addEventListener('input',filterEquipment);
-  filterEquipment();
-  photo.addEventListener('change',async()=>{
-    const file=photo.files[0],current=++sequence;controller?.abort();if(objectUrl)URL.revokeObjectURL(objectUrl);preview.hidden=true;context.hidden=true;photoHasGps=false;if(nearby)nearby.hidden=true;if(when&&!timeEdited)when.value='';
-    if(!file||!photo.validity.valid)return;
-    objectUrl=URL.createObjectURL(file);preview.src=objectUrl;preview.hidden=false;preview.onerror=()=>{preview.hidden=true;};
-    context.hidden=false;context.textContent='Reading the photo’s capture time and GPS…';
-    const body=new FormData();body.append('photo',file);body.append('csrf_token',form.elements.csrf_token.value);controller=new AbortController();
-    try{
-      const response=await fetch('/report/photo-context',{method:'POST',body,signal:controller.signal});if(!response.ok)throw new Error('Metadata unavailable');
-      const data=await response.json();if(current!==sequence)return;photoHasGps=data.latitude!==null;showCandidates(data);if(when&&!timeEdited)when.value=data.captured_at||'';context.replaceChildren();
-      const title=document.createElement('strong');title.textContent='Photo details';context.append(title);
-      const time=document.createElement('p');time.textContent=data.captured_at?`Captured: ${data.captured_at}`:'Capture time not recorded in this photo.';context.append(time);
-      const location=document.createElement('p');location.textContent=data.message;context.append(location);
-      if(data.latitude!==null){const gps=document.createElement('p');gps.className='small';gps.textContent=`Photo GPS: ${data.latitude}, ${data.longitude}`;context.append(gps);}
-      if(data.equipment_id&&!areaEdited){const candidate=data.candidates[0],option=[...area.options].find(o=>o.dataset.code===candidate.area_code);if(option){area.value=option.value;area.dispatchEvent(new Event('change'));equipment.value=data.equipment_id;equipment.dispatchEvent(new Event('change'));}}
-    }catch(error){if(error.name==='AbortError'||current!==sequence)return;context.textContent='Photo details could not be read yet. You can still upload and confirm them manually.';}
-  });
-  const drop=document.querySelector('.photo-drop');for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add('dragover');});for(const event of ['dragleave','drop'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.remove('dragover');});drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length===1){photo.files=e.dataTransfer.files;photo.dispatchEvent(new Event('change'));}});
-})();
-
+// Read capture metadata before submission. The photo and unfinished fields stay in the open form.
 (() => {
   const form = document.getElementById('hazard-report');
   if (!form) return;
-  const {photo, photo_exception_reason: reason, photo_follow_up: followUp, observed_at: time, time_unknown: unknown} = form.elements;
-  function review() {
-    const exception = Boolean(reason.value.trim() || followUp.value.trim());
-    photo.required = !exception;
-    reason.required = followUp.required = exception;
-    unknown.setCustomValidity(unknown.checked && time.value.trim() ? 'Choose a time or mark it unknown.' : '');
+  const byId = id => document.getElementById(id);
+  const {photo, observed_at: time, time_unknown: unknown, equipment_id: equipment} = form.elements;
+  const reason = form.elements.photo_exception_reason;
+  const followUp = form.elements.photo_follow_up;
+  const exception = byId('photo-exception');
+  const status = byId('photo-status');
+  const preview = byId('photo-preview');
+  const context = byId('photo-context');
+  const nearby = byId('nearby-equipment');
+  const deviceStatus = byId('location-status');
+  const timeSource = byId('time-source');
+  const errorBox = byId('intake-error');
+  const help = status.textContent;
+  const maxMb = Number(photo.dataset.maxMb);
+  const now = byId('report-now');
+  let objectUrl, photoRequest, deviceResult, photoResult;
+  let waitingForDevice = false;
+  let submitting = false;
+  let manualTime = Boolean(time.value || unknown.checked);
+  let exactTime = time.value;
+
+  function updateTime(value, caption) {
+    // datetime-local displays the wall time. Retain any original offset and seconds for the POST.
+    exactTime = value || '';
+    time.value = exactTime.slice(0, 19);
+    timeSource.textContent = caption;
+    time.disabled = unknown.checked;
     time.required = !unknown.checked;
   }
-  [photo, reason, followUp, time, unknown].forEach(field => field.addEventListener('input', review));
+  time.type = 'datetime-local';
+  time.step = '1';
+  updateTime(exactTime, '');
+  time.addEventListener('input', () => {
+    manualTime = true;
+    exactTime = time.value;
+    timeSource.textContent = 'Entered by you.';
+  });
   unknown.addEventListener('change', () => {
-    if (unknown.checked) time.value = '';
-    review();
+    manualTime = true;
+    const captured = exception.open ? '' : photoResult?.captured_at;
+    updateTime(unknown.checked ? '' : captured, unknown.checked ? 'Marked unknown by you.' :
+      (captured ? 'From photo capture time.' : ''));
+    if (!unknown.checked && !time.value) time.focus();
   });
-  document.getElementById('report-now').addEventListener('click', () => {
+  now.hidden = false;
+  now.addEventListener('click', () => {
+    manualTime = true;
     unknown.checked = false;
-    review();
+    const stamp = new Date();
+    const offset = stamp.getTimezoneOffset();
+    const local = new Date(stamp.getTime() - offset * 60000).toISOString().slice(0, 19);
+    const minutes = Math.abs(offset);
+    const tz = (offset > 0 ? '-' : '+') + String(Math.floor(minutes / 60)).padStart(2, '0') + ':' +
+      String(minutes % 60).padStart(2, '0');
+    updateTime(local + tz, 'From your device clock, selected by you.');
   });
-  form.addEventListener('submit', review);
-  review();
+
+  function validateException() {
+    const active = exception.open;
+    reason.setCustomValidity(active && !reason.value.trim() ? 'Explain why photography is unsafe or prohibited.' : '');
+    followUp.setCustomValidity(active && !followUp.value.trim() ? 'Describe the safe follow-up.' : '');
+  }
+  function evidenceMode() {
+    const useException = exception.open;
+    photo.disabled = useException;
+    photo.required = !useException;
+    reason.disabled = followUp.disabled = !useException;
+    reason.required = followUp.required = useException;
+    validateException();
+    byId('take-photo').disabled = useException;
+    if (!manualTime) updateTime(useException ? '' : photoResult?.captured_at,
+      !useException && photoResult?.captured_at ? 'From photo capture time.' : '');
+    preview.hidden = useException || !objectUrl || !preview.naturalWidth;
+    context.hidden = useException || !photo.files.length;
+    updateLocation();
+  }
+  exception.addEventListener('toggle', evidenceMode);
+  reason.addEventListener('input', validateException);
+  followUp.addEventListener('input', validateException);
+
+  function updateLocation() {
+    const capture = exception.open ? null : photoResult;
+    const data = capture?.source === 'photo' ? capture : deviceResult;
+    nearby.replaceChildren();
+    nearby.hidden = !data?.candidates?.length;
+    if (!nearby.hidden) {
+      const title = document.createElement('strong');
+      title.textContent = data.simulated ? 'Nearby equipment · simulated photo GPS' :
+        (data === deviceResult ? 'Nearby equipment · device GPS' : 'Nearby equipment · photo GPS');
+      nearby.append(title);
+      for (const candidate of data.candidates) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn secondary';
+        button.dataset.asset = candidate.id;
+        button.textContent = `${candidate.name} · ${candidate.id} · ${candidate.distance_m} m`;
+        button.addEventListener('click', () => {
+          equipment.value = candidate.id;
+          equipment.dispatchEvent(new Event('change'));
+          byId('equipment-search').focus();
+        });
+        nearby.append(button);
+      }
+    }
+    if (deviceResult) {
+      const accuracy = byId('device-accuracy').value;
+      deviceStatus.textContent = capture?.source === 'photo' ? 'Photo GPS takes priority over the shared device location.' :
+        `Device GPS shared (± ${accuracy} m). ${deviceResult.message}`;
+    }
+  }
+  const deviceButton = byId('use-location');
+  const clearDevice = byId('clear-device');
+  let deviceRequest = 0;
+  clearDevice.addEventListener('click', () => {
+    deviceRequest++;
+    waitingForDevice = false;
+    deviceResult = null;
+    for (const id of ['device-lat', 'device-lon', 'device-accuracy']) byId(id).value = '';
+    clearDevice.hidden = true;
+    deviceButton.disabled = false;
+    deviceButton.textContent = 'Share device location';
+    deviceStatus.textContent = 'Device location removed.';
+    updateLocation();
+  });
+  if (navigator.geolocation && window.isSecureContext) {
+    deviceButton.hidden = false;
+    deviceButton.addEventListener('click', () => {
+      deviceButton.disabled = true;
+      clearDevice.hidden = false;
+      clearDevice.textContent = 'Cancel location sharing';
+      const request = ++deviceRequest;
+      deviceStatus.textContent = 'Requesting location from your device…';
+      waitingForDevice = true;
+      navigator.geolocation.getCurrentPosition(async position => {
+        if (request !== deviceRequest) return;
+        const body = new FormData();
+        body.set('csrf_token', form.elements.csrf_token.value);
+        for (const [key, id, value] of [
+          ['latitude', 'device-lat', position.coords.latitude.toFixed(6)],
+          ['longitude', 'device-lon', position.coords.longitude.toFixed(6)],
+          ['accuracy', 'device-accuracy', String(Math.round(position.coords.accuracy))]
+        ]) {
+          byId(id).value = value;
+          body.set(key, value);
+        }
+        waitingForDevice = false;
+        clearDevice.textContent = 'Remove device location';
+        deviceResult = {message: 'Looking for registered equipment nearby.', candidates: []};
+        updateLocation();
+        try {
+          const response = await fetch('/report/device-context', {method: 'POST', body});
+          if (!response.ok) throw new Error();
+          const data = await response.json();
+          if (request !== deviceRequest) return;
+          deviceResult = data;
+        } catch {
+          if (request !== deviceRequest) return;
+          deviceResult = {message: 'Nearby matching is unavailable. Choose equipment or an area manually.'};
+        }
+        updateLocation();
+        deviceButton.textContent = 'Update device location';
+        deviceButton.disabled = false;
+      }, error => {
+        if (request !== deviceRequest) return;
+        clearDevice.hidden = !deviceResult;
+        clearDevice.textContent = 'Remove device location';
+        deviceButton.disabled = false;
+        waitingForDevice = false;
+        const message = {1: 'Location permission denied.', 2: 'Device location unavailable.', 3: 'The location request timed out.'};
+        const fallback = deviceResult ? ' Your previous shared location is still selected.' : ' Choose equipment or an area manually.';
+        deviceStatus.textContent = (message[error.code] || 'Device location unavailable.') + fallback;
+      }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000});
+    });
+  } else {
+    deviceStatus.textContent = 'Device location needs a supported browser and secure connection. Choose equipment or an area manually.';
+  }
+
+  function contextText(message) {
+    context.hidden = exception.open || !message;
+    context.textContent = message;
+  }
+  const camera = byId('take-photo');
+  let fromCamera = false;
+  camera.hidden = false;
+  camera.addEventListener('click', () => {
+    fromCamera = true;
+    try { photo.click(); } finally { fromCamera = false; }
+  });
+  photo.addEventListener('click', () => {
+    if (fromCamera) photo.setAttribute('capture', 'environment');
+    else photo.removeAttribute('capture');
+  });
+
+  photo.addEventListener('change', async () => {
+    photoRequest?.abort();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = null;
+    photoResult = null;
+    preview.hidden = true;
+    preview.removeAttribute('src');
+    photo.removeAttribute('capture');
+    photo.setCustomValidity('');
+    status.classList.remove('err');
+    contextText('');
+    if (!manualTime) updateTime('', '');
+    updateLocation();
+    const file = photo.files[0];
+    if (!file) { status.textContent = help; return; }
+    if (!file.size || file.size > maxMb * 1024 * 1024) {
+      const message = file.size ? `This photo exceeds ${maxMb} MB. Choose a smaller copy.` : 'This file is empty. Choose another photo.';
+      photo.setCustomValidity(message);
+      status.textContent = message;
+      status.classList.add('err');
+      return;
+    }
+    status.textContent = file.name;
+    objectUrl = URL.createObjectURL(file);
+    preview.onload = () => { preview.hidden = exception.open; };
+    preview.onerror = () => { preview.hidden = true; };
+    preview.src = objectUrl;
+    const request = new AbortController();
+    photoRequest = request;
+    const body = new FormData();
+    body.set('photo', file);
+    body.set('csrf_token', form.elements.csrf_token.value);
+    contextText('Reading photo capture time and GPS…');
+    try {
+      const response = await fetch('/report/photo-context', {method: 'POST', body, signal: request.signal});
+      if (request.signal.aborted) return;
+      if (response.status === 413 || response.status === 422) {
+        const message = 'This photo could not be read. Choose a supported JPEG, HEIC, PNG or WebP photo within the size limit.';
+        photo.setCustomValidity(message);
+        status.textContent = message;
+        status.classList.add('err');
+        contextText('');
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (request.signal.aborted) return;
+      photoResult = data;
+      if (!manualTime && !exception.open) updateTime(data.captured_at, data.captured_at ?
+        'From photo capture time.' : 'No capture time in this photo.');
+      const gps = data.source === 'photo' ? `Photo GPS · ${data.latitude}, ${data.longitude}. ` : '';
+      const captureTime = data.captured_at ? `Captured ${data.captured_at.replace('T', ' ')}. ` : '';
+      const location = data.source === 'photo' ? data.message : 'No GPS in this photo.';
+      contextText(`Photo details · ${captureTime}${gps}${location}`);
+      updateLocation();
+    } catch {
+      if (request.signal.aborted) return;
+      contextText('Photo details are unavailable. Choose the observation time and location manually.');
+    }
+  });
+  const drop = form.querySelector('.photo-drop');
+  for (const eventName of ['dragenter', 'dragover', 'dragleave', 'drop']) {
+    drop.addEventListener(eventName, event => {
+      event.preventDefault();
+      drop.classList.toggle('dragover', !exception.open && ['dragenter', 'dragover'].includes(eventName));
+      if (eventName === 'drop' && !exception.open && event.dataTransfer.files.length === 1) {
+        photo.files = event.dataTransfer.files;
+        photo.dispatchEvent(new Event('change'));
+      }
+    });
+  }
+
+  const buttons = Array.from(form.elements).filter(field => field.type === 'submit');
+  const progress = byId('analysing');
+  function busy(active) {
+    submitting = active;
+    byId('intake-fields').disabled = active;
+    buttons.forEach(button => { button.disabled = active; });
+    progress.hidden = !active;
+    form.setAttribute('aria-busy', String(active));
+  }
+  form.addEventListener('formdata', event => {
+    event.formData.set('observed_at', unknown.checked ? '' : exactTime);
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submitting || !form.reportValidity()) return;
+    if (waitingForDevice) {
+      byId('device-picker').open = true;
+      deviceStatus.textContent = 'Waiting for the requested device location. Respond to your browser’s permission prompt.';
+      deviceStatus.scrollIntoView({block: 'center'});
+      return;
+    }
+    const body = new FormData(form);
+    busy(true);
+    errorBox.hidden = true;
+    byId('upload-progress').textContent = exception.open ? 'Preparing your report…' : 'Analysing your photo…';
+    try {
+      const response = await fetch(form.action, {method: 'POST', headers: {Accept: 'application/json'}, body});
+      if (response.redirected || response.status === 401 || response.status === 403) {
+        throw new Error('Your session needs attention. Open SHMS in another tab to sign in, then retry here.');
+      }
+      const result = response.headers.get('content-type')?.includes('application/json') ? await response.json() : {};
+      if (!response.ok) {
+        if (response.status === 409 && result.idem_key) form.elements.idem_key.value = result.idem_key;
+        throw new Error(result.error || (typeof result.detail === 'string' ? result.detail : 'Check the report fields and retry.'));
+      }
+      if (!/^\/hazards\/\d+\/confirm$/.test(result.case_url)) throw new Error('The server response could not be confirmed. Retry this step.');
+      window.location.assign(result.case_url);
+    } catch (error) {
+      busy(false);
+      errorBox.textContent = error instanceof TypeError ?
+        'Connection interrupted. Your photo and entries are still here. Reconnect and retry.' : error.message;
+      errorBox.hidden = false;
+      errorBox.focus();
+    }
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted) busy(false); });
+  evidenceMode();
 })();
