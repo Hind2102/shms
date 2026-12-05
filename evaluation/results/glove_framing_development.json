@@ -1,0 +1,1362 @@
+{
+  "protocol": "sh17-development-hand-framing-v1",
+  "manifest_sha256": "da03b530302b2e994d35ccaa5a763d7d9be467149f2921536f445dc1b347298d",
+  "weights_sha256": "5ac6ac236da0f5cee84418f38170de67e314404f7a63a97c74ba5d172e33f39d",
+  "confidence_threshold": 0.35,
+  "input_size": 640,
+  "device": "cpu",
+  "source_images": 100,
+  "eligible_images": 88,
+  "counts": {
+    "reference_bare": {
+      "tight": {
+        "no_matching_hand_assessment": 31,
+        "missing_glove_suggested": 45
+      },
+      "padded": {
+        "missing_glove_suggested": 55,
+        "no_matching_hand_assessment": 21
+      },
+      "wider": {
+        "missing_glove_suggested": 60,
+        "no_matching_hand_assessment": 15,
+        "hand_assessed_without_alert": 1
+      }
+    },
+    "annotated_glove": {
+      "tight": {
+        "no_matching_hand_assessment": 10,
+        "missing_glove_suggested": 2
+      },
+      "padded": {
+        "no_matching_hand_assessment": 11,
+        "hand_assessed_without_alert": 1
+      },
+      "wider": {
+        "no_matching_hand_assessment": 12
+      }
+    }
+  },
+  "samples": [
+    {
+      "image": "pexels-photo-7674899.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.7395,
+        0.5616665,
+        0.9975,
+        0.6973334999999999
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-3182781.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.7248330000000001,
+        0.7320180000000001,
+        0.800333,
+        0.843656
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-12576219.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.302,
+        0.28483349999999996,
+        0.35325,
+        0.3485005
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-8960933.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.5762685,
+        0.790771,
+        0.7778795,
+        0.908203
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4985334.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.3451435,
+        0.504929,
+        0.40371450000000003,
+        0.5927990000000001
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "missing_glove_suggested",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-4620608.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.5679379999999999,
+        0.394,
+        0.95928,
+        0.596286
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4491857.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.500721,
+        0.8439105,
+        0.718269,
+        0.9408654999999999
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-3846269.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.6162105,
+        0.625781,
+        0.7710935000000001,
+        0.716797
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-8942075.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.34149999999999997,
+        0.8391449999999999,
+        0.46825,
+        0.996625
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-2383649.jpeg",
+      "reference": "annotated_glove",
+      "box_xyxy": [
+        0.35483349999999997,
+        0.76475,
+        0.3661665,
+        0.78075
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-8067820.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.1857145,
+        0.33319000000000004,
+        0.21485749999999998,
+        0.37433
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-8942724.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.30900000000000005,
+        0.6516689999999999,
+        0.4395,
+        0.804275
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-17683585.jpeg",
+      "reference": "annotated_glove",
+      "box_xyxy": [
+        0.592,
+        0.391833,
+        0.707,
+        0.44483300000000003
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-7388928.jpeg",
+      "reference": "annotated_glove",
+      "box_xyxy": [
+        0.20550050000000003,
+        0.34550000000000003,
+        0.3848335,
+        0.6625
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-5974357.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.04064999999999999,
+        0.07801799999999998,
+        0.29725599999999996,
+        0.5894079999999999
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-12902876.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.12225000000000003,
+        0.7283335,
+        0.463,
+        0.8626665
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-12899131.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.0049999999999999975,
+        0.6976665000000001,
+        0.08675,
+        0.7328335
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-18700678.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.47721749999999996,
+        0.5401695,
+        0.7981385,
+        0.7774325
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4489748.jpeg",
+      "reference": "annotated_glove",
+      "box_xyxy": [
+        0.3963645,
+        0.661861,
+        0.4304435,
+        0.695675
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-6611180.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.157879,
+        0.35860000000000003,
+        0.31755500000000003,
+        0.4756
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-7475045.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.4779999999999999,
+        0.23249999999999998,
+        0.5894999999999999,
+        0.4025
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-8691838.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.45162299999999994,
+        0.8789545000000001,
+        0.720453,
+        0.9832615
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-7698798.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.11533299999999999,
+        0.8300000000000001,
+        0.243333,
+        1.0
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-8424530.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.44626299999999997,
+        0.7111945000000001,
+        0.499807,
+        0.8190995
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-6995629.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.3763515,
+        0.7090195,
+        0.45029650000000004,
+        0.8222225
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5974296.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.47483299999999995,
+        0.74075,
+        0.532833,
+        0.8162499999999999
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4491469.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.721217,
+        0.46198799999999995,
+        0.8371710000000001,
+        0.582054
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-6147025.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.3392855,
+        0.669435,
+        0.43535650000000004,
+        0.8451649999999999
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-7299932.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.7325715,
+        0.3669095,
+        0.7737145,
+        0.4149165
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5061273.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.708946,
+        0.203055,
+        0.8618279999999999,
+        0.32299100000000003
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-10375942.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.47604199999999997,
+        0.7754464999999999,
+        0.5875,
+        0.8645095
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-9062804.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.2637045,
+        0.3072555,
+        0.43879749999999995,
+        0.4990245
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-3966779.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.79987,
+        0.57207,
+        0.8501299999999999,
+        0.618164
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-8374273.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.307,
+        0.666333,
+        0.533,
+        0.802833
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5974382.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.1718495,
+        0.0,
+        0.4080745,
+        0.362424
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5619452.jpeg",
+      "reference": "annotated_glove",
+      "box_xyxy": [
+        0.36450150000000003,
+        0.674236,
+        0.5155025,
+        0.847098
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "hand_assessed_without_alert",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-5061269.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.7776875,
+        0.90321,
+        0.8242405,
+        0.992894
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-3912476.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.22271150000000003,
+        0.5931375,
+        0.6096585,
+        0.8819765
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-4489421.jpeg",
+      "reference": "annotated_glove",
+      "box_xyxy": [
+        0.5421065,
+        0.3782695,
+        0.6133415,
+        0.42474850000000003
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-9077354.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.799655,
+        0.6914925000000001,
+        0.917505,
+        0.8017915
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-2382665.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.4270835,
+        0.490625,
+        0.4854165,
+        0.547049
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "missing_glove_suggested",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-5726838.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.1412765,
+        0.295718,
+        0.42626949999999997,
+        0.816262
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-1928079.jpeg",
+      "reference": "annotated_glove",
+      "box_xyxy": [
+        0.6116634999999999,
+        0.88725,
+        0.6321025,
+        0.9522499999999999
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-5699502.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.6835,
+        0.41874999999999996,
+        0.8420000000000001,
+        0.6799999999999999
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5647221.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.4069445,
+        0.652797,
+        0.4804335,
+        0.726095
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-7480733.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.14825,
+        0.42433350000000003,
+        0.37375,
+        0.5720005
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4872076.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.5699654999999999,
+        0.513802,
+        0.6489585,
+        0.6
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-12911950.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.41175,
+        0.3191665,
+        0.4835,
+        0.40699949999999996
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-8837580.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.37725,
+        0.690333,
+        0.57775,
+        0.790833
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-6205473.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.587607,
+        0.8253199999999999,
+        0.638711,
+        0.852564
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "missing_glove_suggested",
+        "wider": "hand_assessed_without_alert"
+      }
+    },
+    {
+      "image": "pexels-photo-6875307.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.407776,
+        0.358974,
+        0.422802,
+        0.388278
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5726801.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.6293945000000001,
+        0.7511575,
+        0.7631835,
+        1.0000005
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-1633415.jpeg",
+      "reference": "annotated_glove",
+      "box_xyxy": [
+        0.552329,
+        0.7286315,
+        0.570531,
+        0.7682805
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-7014919.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.4255,
+        0.59425,
+        0.553,
+        0.7565
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5231082.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.46330150000000003,
+        0.4653845,
+        0.4929485,
+        0.5161055
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-7651957.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.643518,
+        0.8289605,
+        0.7573300000000001,
+        0.9452155
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-7585823.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.3139995,
+        0.29375000000000007,
+        0.6506665,
+        0.6695
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5710874.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.4567305,
+        0.5354165,
+        0.6774035,
+        0.6059295
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-7221090.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.4393485,
+        0.5945715,
+        0.5580795,
+        0.6871425
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4350049.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.668308,
+        0.4567865,
+        0.852972,
+        0.7970174999999999
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-8447855.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.4911255,
+        0.71879,
+        0.6083065,
+        0.810028
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-15057432.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.5604750000000001,
+        0.7062115,
+        0.755787,
+        0.9089505
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-7845235.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.632887,
+        0.685937,
+        0.7191970000000001,
+        0.758705
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4492079.jpeg",
+      "reference": "annotated_glove",
+      "box_xyxy": [
+        0.08124999999999999,
+        0.344391,
+        0.59399,
+        0.540865
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-5230888.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.3225965,
+        0.6456725,
+        0.5920675,
+        0.8636214999999999
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-16468064.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.6346655,
+        0.5721189999999999,
+        0.6544785000000001,
+        0.596521
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-4559611.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.0768335,
+        0.47875,
+        0.2835005,
+        0.71225
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5727892.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.3303335,
+        0.741,
+        0.40616650000000004,
+        0.8742500000000001
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5061271.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.5454545,
+        0.466645,
+        0.6083915,
+        0.512779
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-6195114.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.570872,
+        0.6086885,
+        0.659138,
+        0.6683975
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-7658241.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.8209369999999999,
+        0.5038450000000001,
+        0.899825,
+        0.566867
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5711702.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.22091400000000003,
+        0.5232370000000001,
+        0.579808,
+        0.744711
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4021798.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.04397300000000001,
+        0.5499999999999999,
+        0.439955,
+        0.761756
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5720976.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.600598,
+        0.8499005000000001,
+        0.721614,
+        0.9130655
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-5691515.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.4260525,
+        0.3933785000000001,
+        0.6402635,
+        0.7800555
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4487365.jpeg",
+      "reference": "annotated_glove",
+      "box_xyxy": [
+        0.354808,
+        0.5235075,
+        0.37,
+        0.5563885
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-7925807.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.38175000000000003,
+        0.2033335,
+        0.60175,
+        0.37950049999999996
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4904447.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.00025849999999999485,
+        0.34340950000000003,
+        0.3868875,
+        0.5234065
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-8424580.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.5080895000000001,
+        0.8346800000000001,
+        0.7174505,
+        1.0
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-8123818.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.40921399999999997,
+        0.43030799999999997,
+        0.552026,
+        0.73767
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-15211876.jpeg",
+      "reference": "annotated_glove",
+      "box_xyxy": [
+        0.5330005,
+        0.4625,
+        0.5603335,
+        0.501
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    },
+    {
+      "image": "pexels-photo-7492877.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.5990665000000001,
+        0.6185740000000001,
+        0.6986715,
+        0.745626
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-7653986.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.41250000000000003,
+        0.8462055,
+        0.549256,
+        1.0000005
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4173256.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.2541665,
+        0.5144099999999999,
+        0.39374950000000003,
+        0.63125
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-6851182.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.643155,
+        0.32837350000000004,
+        0.736905,
+        0.3876985
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "no_matching_hand_assessment",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-8837515.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.5691665,
+        0.6649999999999999,
+        0.7223335000000001,
+        0.79825
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "no_matching_hand_assessment",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4620607.jpeg",
+      "reference": "reference_bare",
+      "box_xyxy": [
+        0.658286,
+        0.45563600000000004,
+        0.826572,
+        0.643806
+      ],
+      "outcomes": {
+        "tight": "missing_glove_suggested",
+        "padded": "missing_glove_suggested",
+        "wider": "missing_glove_suggested"
+      }
+    },
+    {
+      "image": "pexels-photo-4021813.jpeg",
+      "reference": "annotated_glove",
+      "box_xyxy": [
+        0.0002749999999999697,
+        0.327093,
+        0.719713,
+        0.843429
+      ],
+      "outcomes": {
+        "tight": "no_matching_hand_assessment",
+        "padded": "no_matching_hand_assessment",
+        "wider": "no_matching_hand_assessment"
+      }
+    }
+  ]
+}
