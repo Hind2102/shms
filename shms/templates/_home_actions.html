@@ -3,7 +3,7 @@
   <div class="role-panel-heading"><h2 id="current-hazards-heading">Current unclosed hazards</h2>
     <a href="/hazards?status=unclosed">View all ({{ home.outstanding|length }})</a>
   </div>
-  <p class="queue-scope">Site-wide · Highest risk first</p>
+  <p class="queue-scope">Site-wide, across all report dates. Sorted from the most severe assessed risk to the least severe.</p>
   <ol class="role-case-list">
     {% for row in current_cases %}{% set h = row.hazard %}
     <li class="role-case" data-home-case="{{ h.id }}">
@@ -14,7 +14,7 @@
       <div class="role-case-foot">{{ deadline(h, home.now) }}
         {% if map_scope is none or h.area.code in map_scope %}
         <a class="locate-case" href="{{ '/equipment/' ~ h.equipment_id if h.equipment_id else '/site?unit=' ~ h.area.code ~ '#unit-detail' }}" data-locate-case="{{ h.id }}" data-area="{{ h.area.code }}" data-equipment="{{ h.equipment_id or '' }}" {% if row.x is not none %}data-pin-x="{{ row.x }}" data-pin-y="{{ row.y }}"{% endif %} aria-label="Locate report {{ h.id }} on the map">{{ 'Show on map' if h.equipment_id or row.x is not none else 'Show area' }}</a>
-        {% else %}<a href="/site?unit={{ h.area.code }}#unit-detail">View area</a>{% endif %}
+        {% else %}<a href="/?{{ selected.query(area=h.area.code) }}#risk-map">View area</a>{% endif %}
       </div>
     </li>
     {% else %}<li class="role-list-empty">No unclosed hazards are recorded.</li>{% endfor %}

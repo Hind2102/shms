@@ -35,8 +35,13 @@ button, summary { cursor: pointer; }
 .entrance-mark {
   align-self: flex-start;
   max-width: 100%;
+  padding: .55em .8em .55em .72em;
+  border-inline-start: 3px solid #ed9a0b;
+  background-color: rgb(9 31 50 / 88%);
   font-size: clamp(1.45rem, 2.35vw, 2.5rem);
+  line-height: 1;
 }
+.entrance-mark .shms-wordmark { display: flex; }
 .entrance-mark .shms-wordmark, .entrance-mark .shms-wordmark .brand-name { color: white; }
 .entrance-mark .shms-wordmark .shms-mark { color-scheme: dark; }
 .entrance-mark .shms-wordmark b { font-size: 2.15em; }
@@ -65,8 +70,8 @@ h1 { margin: 0; font-size: clamp(2rem, 2.75vw, 3rem); font-weight: 660; line-hei
 .role-choice:hover, .owner-choice[open] { background: #f2f7fa; }
 .role-copy { display: grid; flex: 1; gap: 4px; min-width: 0; }
 .role-copy strong { font-size: 1.0625rem; font-weight: 640; line-height: 1.25; }
-.role-icon { display: grid; flex: 0 0 42px; height: 42px; place-items: center; background: var(--role-paper); color: var(--role-ink); border-radius: 10px; }
-.role-icon svg { width: 24px; height: 24px; }
+.role-icon { display: grid; flex: 0 0 44px; height: 42px; place-items: center; color: var(--role-ink); border-inline-start: 2px solid currentColor; }
+.role-icon svg { width: 28px; height: 28px; }
 .chevron { flex: 0 0 17px; width: 17px; height: 17px; margin-right: 4px; color: #567183; }
 .owner-choice[open] .chevron { transform: rotate(90deg); }
 .sign-in, .owner-form { display: grid; gap: 8px; }
@@ -106,7 +111,7 @@ input:not([type="hidden"]), select {
   h1 { font-size: 2rem; }
   .intro { margin: 8px 0 22px; }
   .role-choice { min-height: 74px; gap: 12px; padding-inline: 2px; }
-  .role-icon { flex-basis: 36px; height: 36px; border-radius: 8px; }
+  .role-icon { flex-basis: 39px; height: 34px; }
   .owner-form { padding: 0 8px 16px; }
 }
 @media (max-width: 360px) {

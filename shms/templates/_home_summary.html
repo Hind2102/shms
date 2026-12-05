@@ -3,7 +3,6 @@
 {% endmacro %}
 {% set evidence_url = '/?' ~ selected.query(fixed_dates=true) ~ '&evidence=' %}
 {% if home.role == 'manager' %}
-{% include '_management_periods.html' %}
 {% include '_management_findings.html' %}
 <section class="role-summary manager-summary" aria-label="Management indicators">
   {{ kpi('Open cases', op.kpis.active, 'Outstanding at period end', evidence_url ~ 'active') }}
@@ -18,6 +17,7 @@
          evidence_url ~ 'reported_areas') }}
 </section>
 {% elif home.role == 'area_owner' %}
+<p><a class="btn secondary" href="/queue?focus=verification#focused-heading">Closures to verify ({{ home.to_verify|length }})</a></p>
 <section class="area-summary" aria-labelledby="owner-areas-heading"><h2 id="owner-areas-heading">My areas today</h2><div class="owner-area-list">{% for t in home.today %}<a href="/site?unit={{ t.area.code }}#unit-detail"><strong>{{ t.area.code }}</strong> {{ t.area.name }} <span>{{ t.active }} active · {{ t.high }} High/Extreme · {{ t.overdue }} overdue</span></a>{% else %}<p>No areas assigned.</p>{% endfor %}</div></section>
 {% elif home.role == 'supervisor' %}
 <section class="role-summary" aria-label="Supervisor priorities">

@@ -8,7 +8,7 @@ SHMS links a refinery hazard observation to equipment, temporary protection, an 
 
 ## 1. Motivation and objectives
 
-A leaking connection can generate several reports before repair and another after a repair fails. Counting all reports as incidents obscures both the exposure and the effectiveness of the repair. The proposal sought a photo-based second look, evidence of how each hazard was closed and a refinery-wide view of outstanding risk. Its measurable targets were reporter acceptance of at least 80%, suggestions within 20 seconds and new reports visible on the dashboard and heat map within five minutes.
+The proposal identified four gaps in the existing reporting process. Cases were handled separately, staff had limited visibility of local hazards, closure records omitted how repairs were verified, and familiarity could make hazards easier to overlook. A leaking connection illustrates the first gap: two people may report the same leak, while a new leak after repair warrants investigation. SHMS links observations to equipment, gives each plant a live view, and retains repair evidence for subsequent teams. Photo suggestions give reporters a second look at visible PPE. The targets were 80% reporter acceptance, a suggestion within 20 seconds and dashboard and heat-map updates within five minutes.
 
 ## 2. Architecture and implementation
 
@@ -18,7 +18,7 @@ Figure 1. The shared workflow maintains the audit history and supplies the manag
 
 The reporter selects both consequence and likelihood, explains the assessment and sees the product and risk band on the ADOSH-SF v4.0 matrix. The original proposal estimated likelihood from report history. Human assessment now accounts for exposure and existing controls. Recurrence remains a separate observation.
 
-A corrected hazard goes to independent verification with an after-photo or explicit alternative, control type and residual risk. An incomplete repair goes to the Area Owner with the temporary measure or the reason no immediate action was safe. Supervisors review temporary risk and expiry. Each permanent action has an owner, deadline and completion evidence. Rejection and reopening retain earlier events and photographs.
+A corrected hazard goes to independent verification with an after-photo or explicit alternative, control type and residual risk. The accountable Area Owner can check another person’s repair in their plant. A participant in the repair must hand verification to an eligible colleague. An unresolved hazard goes to the Area Owner with its temporary measure or the reason no immediate action was safe. Supervisors review temporary risk and expiry. The case retains assignments, evidence, rejections and earlier closures.
 
 ## 3. Testing, evaluation and results
 
@@ -62,16 +62,16 @@ Hind Alhmoudi, the project author, states that she (R1) and two safety superviso
 
 Repository: https://github.com/Hind2102/shms
 
-The source ZIP includes the application, migrations, synthetic data, sample photographs, tests and evaluation records. Model weights and full datasets are obtained separately under the terms in the README. The verification record identifies the source revision, archive checksum and commands. The walkthrough links 130 equipment records to six Area Owners. Employee profiles have staff IDs and a principal area. Home shows outstanding cases in risk order.
+The repository and matching source ZIP contain the application, migrations, sample photographs, synthetic records, tests and evaluation results. The README gives model and dataset access instructions. The walkthrough links 130 equipment records to six Area Owners. On Home, employees and owners first see their plant’s map, open hazards and entry PPE. They can switch areas or inspect the full refinery. A report can use a movable equipment pin on the illustrative layout.
 
 With Python 3.11 or newer, install the project in a virtual environment with the dev and yolo extras plus matplotlib. Use `python scripts/download_models.py --all` for the documented weights. From the project root, run `python scripts/start_review.py` and visit http://127.0.0.1:8766/welcome. The loopback walkthrough selects real YOLOv9e when available and labels mock suggestions otherwise. For optional text suggestions, start Ollama with `qwen2.5vl:7b` installed. Manual entry works offline. Back up an existing database and uploads before `alembic upgrade head`.
 
 A supervisor or area owner reviews candidate matches for the same equipment and hazard type. Area-only matches carry weaker evidence. A reviewer distinguishes another observation of the same event from a distinct recurrence. The academic trigger opens an investigation after three confirmed occurrences within 30 days or a confirmed return after independent verification. First-report High or Extreme risk still alerts the supervisor immediately. Investigation records distinguish findings, corrective actions and effectiveness review.
 
-Management can compare reporting frequency, assessed risk and recurring locations by week or month. Received, outstanding and verified cases have separate counts. A manager or supervisor in the authenticated workspace can download a case or filtered-period audit package with a PDF summary, structured records, available evidence images and file checksums. Temporary-control decisions and closure verification remain separate from photo-label approval. Conflicting approved labels for one image and question stay out of the training export until reviewed.
+Management Overview combines reporting frequency, assessed risk, recurring locations and trends for a chosen date range. Reports received, cases outstanding at period end and verified closures have separate counts. High and Extreme reports notify management and safety staff in the app. An owner receives the case requiring action. The prototype writes test email to a local outbox. A deployment would need a configured mail service and delivery checks to reach staff off-site. Authorized managers and supervisors can export a filtered audit package with case history, evidence and file checksums.
 
 ## 5. Conclusion
 
-SHMS demonstrates traceable reporting, temporary protection, permanent repair and review of repeat hazards on synthetic refinery records. Local tests establish software behaviour and response times. External model performance, shared annotation prefills and the absence of a field acceptance study limit claims about refinery operation. The layout and GPS fixture are illustrative. Physical phone scanning and surveyed positioning remain unverified.
+SHMS demonstrates how a worker can check local exposure, an owner can trace a repair, and management can investigate repeated reports. Tests on synthetic records establish software behaviour and local response times. Refinery-wide benefit and regulatory compliance require field evidence. External model performance, shared prefills and unmeasured reporter acceptance limit operational claims. Physical phone scanning and surveyed positioning remain unverified.
 
 Sources: H. M. Ahmad and A. Rahimi, SH17 (2024). Abu Dhabi Public Health Centre, Process of Risk Management, version 4.0 (2024). The repository records dataset terms, checksums and evaluation protocols.

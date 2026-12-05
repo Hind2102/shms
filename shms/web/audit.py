@@ -69,12 +69,17 @@ def period(request: Request, user: User = Depends(authorized), db: Session = Dep
     filters = dict(
         start=selected.start.isoformat(),
         end=selected.end.isoformat(),
+        available_through=data["available_end"].isoformat() if data["available_end"] else None,
         area=selected.area,
         category=selected.category,
         level=selected.level,
         map_mode=selected.map_mode,
     )
     scope = f"{'Outstanding at period end' if population == 'outstanding' else 'Confirmed during period'} | {selected.start} to {selected.end} | {selected.area or 'all areas'} | {selected.category or 'all categories'} | {selected.level or 'all risk bands'}"
+    if data["available_end"] != selected.end:
+        scope += (
+            f" | Recorded through {data['available_end']}" if data["available_end"] else " | Period has not started"
+        )
     ids = [row["hazard"].id for row in rows]
     return download(
         audit_package.build(db, [r["hazard"] for r in rows], user, filters, scope, {population: ids}),

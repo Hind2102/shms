@@ -89,8 +89,14 @@
       <input type="hidden" name="device_accuracy" id="device-accuracy">
     </details>
     <details id="pin-picker" class="intake-disclosure" {% if x is defined and (x is not none or y is not none) %}open{% endif %}>
-      <summary>Add a map pin (optional)</summary>
-      <p class="small">Choose a point inside the outlined area on the illustrative site map.</p>
+      <summary>Map pin (optional)<span id="pin-summary"></span></summary>
+      <input type="hidden" id="pin-source" value="{{ pin_source|default('auto', true) }}">
+      <noscript><label>Pin source<select name="pin_source">
+        <option value="auto">Use the registered equipment point if available</option>
+        <option value="manual" {% if pin_source == 'manual' %}selected{% endif %}>Use the coordinates entered below</option>
+        <option value="none" {% if pin_source == 'none' %}selected{% endif %}>Omit the pin</option>
+      </select></label></noscript>
+      <p class="small">A registered equipment point can start the pin on this illustration. Choose a point inside the outlined area to adjust it, or clear it.</p>
       <svg id="report-map" class="map-detail-zoom" viewBox="0 0 {{ site_layout.VIEW_W }} {{ site_layout.VIEW_H }}" role="img" aria-label="Refinery illustration focused on the selected reporting area" hidden>
         {% with map_legacy_fallback=true %}{% include "_illustrated_art.html" %}{% endwith %}
         <polygon id="pin-bounds" fill="#ffffff" fill-opacity=".18" stroke="#263b43" stroke-dasharray="6 4" stroke-width="2.5"/>

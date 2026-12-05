@@ -38,8 +38,27 @@
   const $=id=>document.getElementById(id), $$=s=>Array.from(document.querySelectorAll(s));
   const form=$('overview-filters'), plan=$('ops-plan'), detail=$('ops-asset-detail');
   const submit=()=>form.requestSubmit ? form.requestSubmit() : form.submit();
+  $('ops-area')?.addEventListener('change', event => {
+    form.elements.namedItem('map_scope').value = event.target.value ? '' : 'site';
+  });
+  $('ops-map-area')?.addEventListener('change', event => {
+    const choice = event.target.value;
+    form.elements.namedItem('area').value = ['assigned', 'site'].includes(choice) ? '' : choice;
+    form.elements.namedItem('map_scope').value = choice === 'site' ? 'site' : '';
+    form.action = event.target.form.action;
+    submit();
+  });
   function applyFilter(name,value) { const input=form.elements.namedItem(name); if(input){input.value=value;submit();} }
-  ['ops-start','ops-end'].forEach(id=>$(id).addEventListener('change',()=>{$('ops-period').value='custom';}));
+  const startDate = $('ops-start'), endDate = $('ops-end'), period = $('ops-period');
+  function validateDates() {
+    const reversed = period.value === 'custom' && startDate.value && endDate.value && startDate.value > endDate.value;
+    endDate.setCustomValidity?.(reversed ? 'Choose a To date on or after the From date.' : '');
+  }
+  [startDate, endDate].forEach(field => field.addEventListener('change', () => {
+    period.value = 'custom';
+    validateDates();
+  }));
+  period.addEventListener('change', validateDates);
   $('ops-map-mode').addEventListener('change',event=>{$('ops-map-mode-value').value=event.target.value;submit();});
   ['zone','heat','known'].forEach(kind=>$( `ops-${kind}-toggle`).addEventListener('change',e=>{
     $(kind==='zone'?'ops-zones':`ops-${kind}`).toggleAttribute('hidden',!e.target.checked);
@@ -93,9 +112,17 @@
   $('ops-search').addEventListener('input',filterAssets);
   $('ops-kind').addEventListener('change',filterKinds);
   const raw=plan.dataset.baseBox.split(' ').map(Number),base={x:raw[0],y:raw[1],w:raw[2],h:raw[3]};let view={...base},drag=null,suppressClick=false;
+  const labels = plan.hasAttribute?.('data-scoped-map');
+  function sizeAreaLabels() {
+    if (!labels) return;
+    const scale = plan.getScreenCTM()?.a;
+    if (scale > 0) plan.style.setProperty('--area-label-scale', 1 / scale);
+  }
+  if (labels && typeof ResizeObserver !== 'undefined') new ResizeObserver(sizeAreaLabels).observe(plan);
   function renderView() {
     view = clampView(base, view);
     plan.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
+    sizeAreaLabels();
     const detailZoom = base.w / view.w >= 1.35 || (Boolean(focusedArea) && view.w < base.w);
     plan.classList.toggle('map-detail-zoom', detailZoom);
   }

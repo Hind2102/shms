@@ -27,14 +27,14 @@ Two local AI back-ends are compared: **YOLO** detectors trained on SH17 and a **
 
 On first use, install the dependencies under [Installation](#installation). For an existing walkthrough, stop its server, back up `review-instance/shms_review.db` and its uploads, then run `SHMS_DATABASE_URL=sqlite:///review-instance/shms_review.db alembic upgrade head` in the project environment. Run **`python scripts/start_review.py`** from the project root and open **http://127.0.0.1:8766/welcome**. Choose a workspace on the photo entrance. The local walkthrough binds only to loopback, uses the persistent `review-instance/shms_review.db` and lets you switch personas. In normal mode, the entrance requires sign-in with a username and password.
 
-Home shows the refinery's confirmed, unclosed hazards beside the interactive equipment map. The list puts the highest assessed risk first and shows the accountable Area Owner and deadline status. All four roles can report from any area. Choose a person in the local Employee or Area Owner selector to see that person's work.
+Home shows the refinery's confirmed, unclosed hazards beside the interactive equipment map. The list puts the highest assessed risk first and shows the accountable Area Owner and deadline status. Employees and Area Owners start with a map of their own plant and its associated facilities. Select another area to check its active cases and entry PPE, or choose the entire refinery. A known area hazard or additional PPE requirement comes from the area profile and adds no points to reported hazard intensity. Use **From** and **To** for any reporting period in the available three-year history, including dates in different years. If the end is in the future, the dashboard identifies the last day with available data. Action queues and the control-room board show current work. AI Monitoring uses the selected photo intake dates; service-call telemetry covers the running process. All four roles can report from any area. Choose a person in the local Employee or Area Owner selector to see that person's work.
 
 | Workspace | Where to look |
 |---|---|
 | Employee | **My reports** shows that employee's own reports, including their drafts. Home shows current refinery hazards. |
-| Area Owner | **Area actions** shows what needs action in the owner's facilities and which deadlines have passed. |
+| Area Owner | **Area actions** follows work in the owner's facilities. Choose **Closures to verify**, open a repair and inspect the evidence. Record what you checked, then select **Verify and close**, or give a reason to return the repair. An owner who reported the hazard or participated in the repair must use another eligible reviewer. |
 | Safety Supervisor | **Verification queue** groups cases by the decision they need. Sara can open the case and its evidence. |
-| Manager | Yusuf, the Refinery Operations Director, can review report frequency, highest assessed risk, repeated locations and the change in reporting over time. Switch weeks or months and follow the underlying cases. |
+| Manager | Yusuf, the Refinery Operations Director, can review report frequency, highest assessed risk, repeated locations and the change in reporting over time. Use **From** and **To** to choose an inclusive site-local period and follow the underlying cases in **Management overview**. |
 
 The sidebar and phone menu use blue for Employee, teal for Area Owner, amber for Safety Supervisor and violet for Manager. Home, Site map, management analysis, the control-room board and the report pin picker share the illustrated refinery. All 130 equipment records are selectable. Selecting an area or zooming to 1.35× hides the area signs; **Fit** restores the overview. The walkthrough includes synthetic equipment history and six employee profiles. Photo capture time and GPS remain separate from device location at upload.
 
@@ -52,7 +52,7 @@ See the [field changes and release verification procedure](docs/reporting-verifi
 2. **Hazard and risk.** Inspect the whole photo. Confirm the offered PPE category or choose the observation manually. Choose consequence and likelihood and describe the observation and its risk basis once. The score and band appear immediately. Expand the guidance to see the matrix or the photo details to inspect the recorded AI evidence. **Correct location or observation time** reopens the captured context when needed.
 3. **Action and submit.** Answer **Has the hazard been corrected?** A corrected hazard needs the action, control type, residual assessment and after-photo or explicit alternative evidence for independent verification. For an unresolved hazard, record the temporary control and its review time, or explain why no immediate action was safe. The Area Owner receives the case and plans permanent work. Check the summary and submit once. The receipt links to the case. **Add another hazard from this photo** creates a distinct case with its own decisions and a shared observation reference.
 4. Open **My workspace** for current work. Supervisors record temporary-control decisions, justification and conditions. In a case, open **Occurrence review** to compare equipment and category, including earlier verified cases. A human records whether reports concern one occurrence, distinct recurrences, or unrelated events. The configurable project rule opens an investigation for three confirmed distinct occurrences in 30 days or a confirmed return after verification. It preserves the reporter’s original risk. Reading an alert does not approve a control.
-5. In **Management analysis**, **Last six months** rolls with the site-local date. On 5 December it starts on 6 June, while **This half-year** starts on 1 July. Reports use confirmation dates, the backlog uses recorded state at the end of the period, and closures use verification events. Structured actions and checks have recorded dates; historical rows without those records cannot establish their existence. Use the equipment timeline, linked counts and closure library to inspect the supporting evidence.
+5. In **Management overview**, **Last six months** rolls with the site-local date. On 5 December it starts on 6 June, while **This half-year** starts on 1 July. Reports use confirmation dates, the backlog uses recorded state at the end of the period, and closures use verification events. Structured actions and checks have recorded dates; historical rows without those records cannot establish their existence. Use the equipment timeline, linked counts and closure library to inspect the supporting evidence.
 
 In normal authenticated mode, managers and safety supervisors can **Download audit package** from a case or the filtered management view. The latter uses the selected map population. A ZIP contains a readable PDF, full available case history through export, JSON, sanitized evidence copies and a SHA-256 manifest. Images omit embedded metadata; notes and visible image content remain sensitive. Use the archive for authorized internal audit support. Keep it out of public repositories. The anonymous-style local walkthrough and public demonstration do not offer downloads.
 
@@ -383,17 +383,12 @@ Main workflow:
 3. **Plan, close, verify** – the hazard goes to the Area Owner (e.g. *Khalid* for Digestion); High and Extreme
    hazards, and any hazard with consequence 4 or 5, alert the safety supervisor (*Sara*); the alert says why. The owner
    plans an action (action owner + deadline) and closes it with what was done, the type of control (elimination …
-   PPE), residual consequence and residual likelihood. A photo or recorded completion evidence is required. Recurring equipment cases also need an investigation note and source action. A closure is final only after **verification** by the supervisor or the reporter – never
-   by the person who closed it; they can also **reject** it (back to open, reason required). A verified hazard can
+   PPE), residual consequence and residual likelihood. A photo or recorded completion evidence is required. Recurring equipment cases also need an investigation note and source action. A closure is final after independent **verification**. The current Area Owner for the facility, a safety supervisor or the original reporter can review according to their permissions. The person who submitted the repair and anyone who owned or completed a permanent action in that repair cycle cannot verify it. An eligible reviewer may return it to open with a reason. A verified hazard can
    be **reopened** with a reason. Every status change is a rule in `services.ALLOWED_TRANSITIONS` and is kept in
    the audit trail with from/to status, who and when.
    `draft → open → planned → pending verification → closed`, with `pending verification → open` (reject) and
    `closed → open` (reopen).
-4. **Monitor** – each role starts on its own **home page**: the reporter sees their reports and closures to
-   check; the Area Owner their open hazards by deadline; the supervisor the verification queue, urgent and escalated
-   hazards; the manager site priorities, overdue actions and closure performance (verified closures by the target
-   date, median days to verified closure). **v1.7.0:** every home page opens with *what needs my action now*: three
-   counts per role (queue, overdue, awaiting verification), each linking to the list behind it, plus quick actions.
+4. **Monitor.** Home shows the current unclosed cases, with the most severe first. Switch to **My workspace** for personal or assigned work. The supervisor can jump to the queue for each type of decision. Management Overview combines period totals, recurring locations, trends and the supporting cases. A historical period ends on the selected date; work requiring action now is labelled separately.
    The **risk map** (`/site`) shows the Al Taweelah **illustrative concept image** with 16 project-defined reporting
    zones (`shms/config/site_zones.json`; see `docs/site_layout.md` for the image source). It is a **weather-style heat
    map** computed from live data:
@@ -403,8 +398,7 @@ Main workflow:
    - the legend states the scale, calculation, window and denominator.
 
    Opening, closing or escalating a hazard changes the map on the next page load.
-   **Analysis** (`/analysis`): area × hazard-type matrix, top open High/Extreme, overdue by area, six-month trend and
-   most common hazard per area, with CSV export; every block states its calculation.
+   **Management overview** (`/dashboard`) includes the area × hazard-type matrix and links to the underlying cases and CSV. Existing analysis links remain usable.
    **Hazard register** (`/hazards`): search, status chips with counts, a progress chip, one-click Plan / Close / Verify
    for people allowed to act, and CSV export.
    Every **hazard page** shows the **process flow**: the current stage highlighted, completed stages ticked with who and
@@ -416,7 +410,7 @@ Main workflow:
    Select a reporting zone to see its **area profile** (typical hazards and required PPE as pictograms; project
    assumptions), active cases, overdue actions and recent closures.
    **Check before entering** shows area hazards and PPE. The synthetic map does not provide entry-route guidance.
-   Reports can include an optional point inside the chosen zone's polygon, selected by tap or by entering coordinates.
+   A selected asset with a registered point starts with a pin on the illustrative map. The reporter can move or clear it. Unknown equipment and missing location evidence can remain unpinned. Photo GPS is separate from the illustrated map point.
    The map groups nearby pins and links to the contributing cases.
    **Concept layout only — roads, equipment and facility positions are indicative and require a verified site plot
    plan.** The illustrated layout, zone codes and PPE lists are project assumptions. 16 reporting areas (BXH, DIG, GRD, CLR, FLT, PRC, EVP, CAL, HYD, ALS, TNK, LIM, PWR, WKS, WTR, LAB). See [site layout](docs/site_layout.md) and
@@ -425,8 +419,7 @@ Main workflow:
 **Overdue escalation** (project rule): an open or planned hazard past its target date is escalated to the safety
 supervisors (level 1) and, 7 days later, to the manager (level 2), once each. It runs on page loads (at most once a
 minute) and can be scheduled, e.g. with cron: `python -m shms.escalate`. Notifications appear in the app and are
-also written as `.eml` files to `outbox/` – a **test mail backend**; no e-mail is ever sent (demo addresses use the
-reserved `shms.example` domain).
+also written as `.eml` files to `outbox/`, a **local test mail backend**. The demo uses the reserved `shms.example` domain. A deployment could offer a general staff digest and time-sensitive messages to accountable owners, supervisors and management. That would require an approved recipient directory, authenticated mail transport and verified delivery and retry handling.
 
 Supervisors and the manager also see **AI monitoring** (latency, errors and reporter acceptance against the SLOs
 in `shms/config/slo.json`). The JSON API is documented at <http://127.0.0.1:8000/docs>. API calls and the

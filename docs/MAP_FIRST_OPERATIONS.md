@@ -1,6 +1,6 @@
 # Map-first SHMS operations overview
 
-The home page and `/dashboard` now present the approved detailed refinery drawing first, followed by management analysis and then live role responsibilities. `/work` provides a dedicated role workspace. All authenticated roles can report a hazard; management access does not grant authority to close another person's case.
+Each role’s Home shows its calendar, current work and interactive refinery map. Management overview at `/dashboard` adds rankings, detailed tables, supporting cases and CSV downloads. Existing `/analysis` bookmarks open the consolidated view. `/work` provides the current role workspace. All authenticated roles can report a hazard.
 
 ## Equipment and location preservation
 
@@ -10,7 +10,7 @@ Display positions align existing default equipment pins with the approved drawin
 
 ## One period definition for map and analysis
 
-`operations.Selection` interprets dates using the configured site UTC offset (default +4). Current month is the default. Presets cover current week, month, quarter, half-year, year and the last three years; custom dates use inclusive local calendar days. Future dates are capped at today and the maximum lookback is three years. Trend buckets support daily, weekly, monthly, quarterly and half-yearly grouping; daily ranges over 120 days use monthly grouping with an explanation.
+`operations.Selection` uses the configured site UTC offset (default +4). The default period is the current month. Choose **From** and **To** on any role’s Home or on Management overview to include both local calendar dates. The maximum lookback is three years. For a period of 15 November through 15 December viewed on 5 December, the calendar retains 15 December and the results cover records available through 5 December. A period that has yet to start has no period results. The trend supports daily, weekly, monthly, quarterly and half-yearly grouping. Daily ranges longer than 120 days use monthly groups with an explanation.
 
 The map defaults to **outstanding at period end**, including older unresolved carryover. **Reported during period** instead maps cases confirmed in that period, with their state at period end. Area and hazard-type filters apply to both map and analysis. The heat PNG and CSV use the same selection parser. Historical states come from audit transitions, not today's status. Cases without sufficient historical transitions are excluded and counted explicitly. A later reopen can replace a target date; such a case is not classified historically overdue using the replacement deadline.
 

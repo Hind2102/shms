@@ -79,7 +79,7 @@ def test_site_local_periods_and_boundaries(settings):
 
 def test_invalid_and_long_ranges_are_bounded_and_explained(settings):
     value = selection("2027-01-05", "2020-01-01", group="day", area="bad", category="bad")
-    assert value.start == date(2023, 12, 3) and value.end == date(2026, 12, 3)
+    assert value.start == date(2023, 12, 3) and value.end == date(2027, 1, 5)
     assert value.group == "month" and value.area == value.category == ""
     assert len(value.messages) == 4
     assert ops.Selection.parse({"period": "nope", "group": "nope"}, NOW).period == "month"

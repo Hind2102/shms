@@ -167,3 +167,20 @@
   .queue-options a { line-height: 1.25; }
   .queue-case { grid-template-columns: 1fr; gap: .6rem; }
 }
+.home-map-area { padding:8px 16px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line); }
+.workspace .home-map-area label { margin:0; white-space:nowrap; }
+.workspace .home-map-area select { width:auto; max-width:100%; min-width:0; margin:0; }
+.map-area-briefing { border-top:1px solid var(--line); padding:12px 16px; }
+.map-area-briefing h3,.map-area-briefing p { margin:0 0 6px; }
+.map-area-briefing h3 { font-size:1rem; }
+.map-area-briefing details { font-size:.85rem; }
+.map-area-briefing summary { padding:6px 0; cursor:pointer; font-weight:600; }
+.area-entry-ppe { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:4px 0; }
+.area-live-cases ul { max-height:11rem; overflow:auto; padding-left:22px; }
+.area-live-cases li { padding:3px 0; }
+.map-area-briefing h4 { margin:8px 0; font-size:.9rem; }
+.map-area-briefing article { font-size:.85rem; }
+.area-count-label { transform:scale(var(--area-label-scale, 2.5)); }
+.area-count-label text { font:700 11px system-ui,sans-serif; fill:white; }
+#ops-plan[data-scoped-map] .ops-ring { vector-effect:non-scaling-stroke; stroke-width:3px; }
+.area-count-caption { margin:0; padding:6px 16px; color:var(--muted); font-size:.8rem; }

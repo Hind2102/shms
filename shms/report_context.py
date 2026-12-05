@@ -8,9 +8,36 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
-from . import equipment, services
+from . import equipment, operations_map, services
 from .models import Area, Hazard, Role, Status, User
 from .settings import get_settings
+
+
+def intake_pin(
+    area: Area, equipment_id: str, x: int | None, y: int | None, source: str | None
+) -> tuple[int | None, int | None, str | None]:
+    """Resolve the optional illustration point and retain the reporter's choice."""
+    if source is None:
+        # Older intake clients use a missing pair to request the registered point.
+        x, y = services.report_pin(area, equipment_id, x, y)
+        return x, y, None
+    if source not in {"auto", "equipment", "manual", "none"}:
+        raise services.WorkflowError("Choose a registered map point, place a pin or clear it.")
+    coordinates = (x, y)
+    empty = coordinates == (None, None)
+    if source == "none" and not empty:
+        raise services.WorkflowError("Clear both coordinates to omit the map pin.")
+    asset = equipment.all_equipment().get(equipment_id)
+    registered = (asset.x, asset.y) if asset and operations_map.has_registered_point(asset) else None
+    if source == "equipment" and (not registered or (not empty and coordinates != registered)):
+        raise services.WorkflowError("Choose the registered equipment again or place the pin manually.")
+    if registered and (source == "equipment" or (empty and source == "auto")):
+        x, y = registered
+        source = "equipment"
+    else:
+        source = "none" if empty else "manual"
+    x, y = services.report_pin(area, equipment_id, x, y, use_equipment_point=False)
+    return x, y, source
 
 
 def observation_time(value: str | None) -> str | None:
@@ -64,7 +91,8 @@ def update_draft(
     if equipment_id is not None and equipment_id != (h.equipment_id or ""):
         changes.append(f"equipment {h.equipment_id or 'not recorded'} -> {equipment_id or 'not recorded'}")
         h.equipment_id = equipment_id or None
-        h.x, h.y = (asset.x, asset.y) if asset else (None, None)
+        known = asset and (not (h.intake_context or {}).get("pin_source") or operations_map.has_registered_point(asset))
+        h.x, h.y = (asset.x, asset.y) if known else (None, None)
     if observed_at is not None and when != h.observed_at:
         changes.append(f"observation time {h.observed_at or 'unknown'} -> {when or 'unknown'}")
         h.observed_at, h.observation_source = when, "reporter" if when else None

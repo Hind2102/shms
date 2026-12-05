@@ -1,5 +1,5 @@
 {% include '_illustrated_art.html' %}
-<image id="ops-heat" href="/overview/heat.png?{{ selected.query() }}{{ '&scope=assigned' if map_scope is not none else '' }}"
+<image id="ops-heat" href="/overview/heat.png?{{ selected.query() }}{{ '&scope=assigned' if assigned_view else '' }}"
        width="{{ site_layout.VIEW_W }}" height="{{ site_layout.VIEW_H }}" opacity="0.54" preserveAspectRatio="none" pointer-events="none"/>
 <g id="ops-zones" pointer-events="none">
   {% for area in op.charts.areas if map_scope is none or area.code in map_scope %}
@@ -7,6 +7,21 @@
     <polygon points="{{ zones[area.code].points_attr }}" fill="{{ colour or 'url(#ops-no-data)' }}"
              fill-opacity="{{ '0.05' if colour else '0.28' }}" stroke="{{ colour or '#85929d' }}" stroke-width="2"/>
   {% endfor %}
+  {% if map_scope and not dashboard %}
+  <g aria-label="Area record counts">
+    {% for row in op.charts.areas if row.code in map_scope and row.map_count %}
+    {% set z = zones[row.code] %}
+    <g data-area-count="{{ row.code }}" data-count="{{ row.map_count }}" transform="translate({{ z.centre[0] }} {{ z.centre[1] }})">
+      <title>{{ z.name }} · {{ row.map_count }} matching records · highest assessed risk {{ row.map_level or 'unassessed' }}</title>
+      <g class="area-count-label">
+        <rect x="-29" y="-10" width="58" height="20" rx="5" fill="#17354a" stroke="white" stroke-width="1.4"/>
+        <circle cx="-21" cy="0" r="3.5" fill="{{ operations.COLORS.get(row.map_level, '#c2cdd4') }}"/>
+        <text x="4" y="3.8" text-anchor="middle">{{ row.code }} {{ row.map_count }}</text>
+      </g>
+    </g>
+    {% endfor %}
+  </g>
+  {% endif %}
 </g>
 <g class="illustrated-focus-areas">
   {% for code,z in zones.items() if map_scope is none or code in map_scope %}

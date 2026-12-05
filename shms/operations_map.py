@@ -27,6 +27,16 @@ def catalogue() -> dict:
     return json.loads(path.read_text()) if path.exists() else {"assets": [], "label_masks": []}
 
 
+@lru_cache(maxsize=1)
+def _reviewed_points() -> set[tuple[str, str, int, int]]:
+    return {(r["id"], r["area_code"], r["x"], r["y"]) for r in catalogue()["assets"] if not r["approximate"]}
+
+
+def has_registered_point(asset: equipment.Equipment | None) -> bool:
+    """Only pre-place a pin for a matching, reviewed point on this illustrative register."""
+    return asset is not None and (asset.id, asset.area_code, asset.x, asset.y) in _reviewed_points()
+
+
 def assets() -> list[dict]:
     projected = {a["id"]: a for a in catalogue()["assets"]}
     rows = []
@@ -47,6 +57,7 @@ def assets() -> list[dict]:
                 "tag": detail.get("visual_tag", a.short_label),
                 "note": detail.get("review_note", ""),
                 "approximate": detail.get("approximate", False),
+                "pin_available": has_registered_point(a),
                 "search": " ".join(
                     [
                         a.id,
@@ -64,6 +75,13 @@ def assets() -> list[dict]:
 
 
 def position(hazard) -> tuple[int | None, int | None]:
+    context = getattr(hazard, "intake_context", None) or {}
+    if (
+        context.get("pin_source") == "manual"
+        and hazard.equipment_id == context.get("equipment_id")
+        and [hazard.x, hazard.y] == context.get("pin")
+    ):
+        return hazard.x, hazard.y
     visual = next((r for r in catalogue()["assets"] if r["id"] == hazard.equipment_id), None)
     if visual and (hazard.x, hazard.y) == (visual["x"], visual["y"]):
         return visual["display_x"], visual["display_y"]

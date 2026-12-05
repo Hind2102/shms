@@ -272,9 +272,21 @@ def home(request: Request, user: User = Depends(page_user), db: Session = Depend
 
 
 def _operations_page(request: Request, user: User, db: Session):
-    dashboard = request.url.path == "/dashboard"
-    selected = operations.Selection.parse(request.query_params)
-    data = operations.compute(db, selected)
+    dashboard = request.url.path in ("/dashboard", "/analysis")
+    params = request.query_params
+    now = utcnow()
+    selected = operations.Selection.parse(params, now)
+    legacy_window = dashboard and "period" not in params and (request.url.path == "/analysis" or "window" in params)
+    table_filters = None
+    if legacy_window:
+        table_filters = heatmap.Filters.from_query(params, default_status="all", default_window="365")
+        today = operations.site_date(now)
+        days = table_filters.window_days
+        start = today - timedelta(days=days - 1) if days else operations.shift_month(today, -36)
+        selected = operations.Selection.parse(dict(params, period="custom", start=str(start), end=str(today)), now)
+    if dashboard and (table_filters is None or table_filters.window_days):
+        table_filters = heatmap.Filters.from_query(params, period=selected, default_status="all")
+    data = operations.compute(db, selected, now)
     insights = management_insights.build(data)
     measure = request.query_params.get("evidence")
     if measure is not None:
@@ -308,7 +320,13 @@ def _operations_page(request: Request, user: User, db: Session):
     home = services.role_home(db, user)
     for row in home.get("today", []):
         row["high"] = role_landing.high_outstanding(row["area"])
-    scope = role_landing.assigned_codes(user) if not dashboard and user.role == Role.AREA_OWNER else None
+    assigned = role_landing.assigned_codes(user, data["areas"]) if not dashboard else set()
+    scope = assigned or None
+    if selected.area:
+        scope = {selected.area}
+    elif selected.map_scope == "site":
+        scope = None
+    rank = "risk" if params.get("rank") == "risk" else "frequency"
     return render(
         request,
         "operations.html",
@@ -321,7 +339,15 @@ def _operations_page(request: Request, user: User, db: Session):
         home=home,
         current_cases=role_landing.current_preview(home) if not dashboard else [],
         map_scope=scope,
+        assigned_codes=assigned,
+        area_briefing=role_landing.area_briefing(data, home, scope, user.principal_plant) if not dashboard else [],
         dashboard=dashboard,
+        an=analysis.compute(db, table_filters, now) if table_filters else None,
+        category_rows=management_insights.compare_types(data, rank) if dashboard else [],
+        rank=rank,
+        basis=analysis.BASIS,
+        statuses=heatmap.STATUSES,
+        heat_class=analysis.heat_class,
         zones=site_layout.REPORTING,
     )
 
@@ -329,8 +355,8 @@ def _operations_page(request: Request, user: User, db: Session):
 @router.get("/overview/heat.png")
 def operations_heat(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
     data = operations.compute(db, operations.Selection.parse(request.query_params))
-    if request.query_params.get("scope") == "assigned" and user.role == Role.AREA_OWNER:
-        data["map_rows"] = role_landing.scoped_map_rows(data, role_landing.assigned_codes(user))
+    if request.query_params.get("scope") == "assigned":
+        data["map_rows"] = role_landing.scoped_map_rows(data, role_landing.assigned_codes(user, data["areas"]))
     return Response(schematic_map.png(data), media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
@@ -356,9 +382,12 @@ def operations_csv(request: Request, user: User = Depends(page_user), db: Sessio
             "distinct_hazard_cases",
             "category_assignments_including_tags",
             "historical_categories_needing_review",
+            "available_through_site_date",
         ]
     )
     for row in data["charts"]["areas"]:
+        if data["selection"].area and row["code"] != data["selection"].area:
+            continue
         scoped = classification_reporting.counts(
             r["hazard"] for r in data["cohort"] if r["hazard"].area.code == row["code"]
         )
@@ -379,6 +408,7 @@ def operations_csv(request: Request, user: User = Depends(page_user), db: Sessio
                 scoped["cases"],
                 scoped["assignments"],
                 scoped["unmapped_cases"],
+                data["available_end"],
             ]
         )
     return Response(
@@ -422,18 +452,13 @@ def work_page(request: Request, user: User = Depends(page_user), db: Session = D
 @router.get("/site")
 def site_plan(
     request: Request,
-    window: str = "",
-    category: str = "",
-    status: str = "",
-    area: str = "",
-    level: str = "",
     unit: str = "",
     route: str = "",
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
 ):
     """Weather-style risk heat map from live data, with the check-before-entering card for a chosen zone."""
-    filters = heatmap.Filters.parse(window, category, status, area, level)
+    filters = heatmap.Filters.from_query(request.query_params)
     heat = heatmap.compute(db, filters)
     selected = site_layout.REPORTING.get(unit)
     focused_area = db.scalar(select(Area).where(Area.code == unit)) if selected else None
@@ -466,17 +491,13 @@ def site_plan(
 
 @router.get("/site/heat.png")
 def site_heat(
+    request: Request,
     layout: str = "approved",
-    window: str = "",
-    category: str = "",
-    status: str = "",
-    area: str = "",
-    level: str = "",
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
 ):
     """The heat layer for the current filters, computed from the live database on every request."""
-    heat = heatmap.compute(db, heatmap.Filters.parse(window, category, status, area, level))
+    heat = heatmap.compute(db, heatmap.Filters.from_query(request.query_params))
     return Response(
         heatmap.png(heat) if layout == "reference" else operations_map.png(operations_map.legacy_rows(heat)),
         media_type="image/png",
@@ -530,50 +551,10 @@ def equipment_timeline(
     )
 
 
-@router.get("/analysis")
-def analysis_page(
-    request: Request,
-    window: str = "365",
-    status: str = "all",
-    area: str = "",
-    category: str = "",
-    level: str = "",
-    user: User = Depends(page_user),
-    db: Session = Depends(get_session),
-):
-    an = analysis.compute(db, heatmap.Filters.parse(window, category, status, area, level))
-    selected = operations.Selection.parse(request.query_params, an.now)
-    snapshot = operations.compute(db, selected, an.now)
-    rank = "risk" if request.query_params.get("rank") == "risk" else "frequency"
-    return render(
-        request,
-        "analysis.html",
-        user,
-        db,
-        an=an,
-        selected=selected,
-        op=snapshot,
-        insights=management_insights.build(snapshot),
-        category_rows=management_insights.compare_types(snapshot, rank),
-        rank=rank,
-        basis=analysis.BASIS,
-        statuses=heatmap.STATUSES,
-        windows=analysis.WINDOWS,
-        heat_class=analysis.heat_class,
-    )
-
-
 @router.get("/analysis.csv")
-def analysis_csv(
-    window: str = "365",
-    status: str = "all",
-    area: str = "",
-    category: str = "",
-    level: str = "",
-    user: User = Depends(page_user),
-    db: Session = Depends(get_session),
-):
-    an = analysis.compute(db, heatmap.Filters.parse(window, category, status, area, level))
+def analysis_csv(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
+    filters = heatmap.Filters.from_query(request.query_params, default_window="365", default_status="all")
+    an = analysis.compute(db, filters)
     return Response(
         analysis.csv_text(an),
         media_type="text/csv; charset=utf-8",
@@ -581,6 +562,7 @@ def analysis_csv(
     )
 
 
+@router.get("/analysis")
 @router.get("/dashboard")
 def dashboard(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
     return _operations_page(request, user, db)
@@ -598,6 +580,12 @@ def area_page(code: str, request: Request, user: User = Depends(page_user), db: 
 def monitoring(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
     from .telemetry import snapshot
 
+    now = utcnow()
+    today = operations.site_date(now)
+    default_days = services.slo_config()["window_days"]
+    dates = {"period": "custom", "start": str(today - timedelta(days=default_days - 1)), "end": str(today)}
+    dates.update({key: request.query_params[key] for key in ("start", "end") if key in request.query_params})
+    period = operations.Selection.parse(dates, now)
     calls = [r for r in snapshot() if r["count"]]
     for r in calls:
         r["avg_ms"] = 1000 * r["seconds"] / r["count"]
@@ -606,7 +594,8 @@ def monitoring(request: Request, user: User = Depends(page_user), db: Session = 
         "monitoring.html",
         user,
         db,
-        m=services.ai_monitoring(db),
+        period=period,
+        m=services.ai_monitoring(db, now, period=period),
         calls=sorted(calls, key=lambda r: -r["count"])[:12],
     )
 
@@ -734,6 +723,7 @@ async def report_submit(
     area_from_equipment: bool = Form(False),
     x: int | None = Form(None),
     y: int | None = Form(None),
+    pin_source: str | None = Form(None, max_length=20),
     photo: UploadFile | None = File(None),
     idem_key: str = Form("", max_length=64),
     device_lat: str = Form(""),
@@ -761,6 +751,7 @@ async def report_submit(
         "equipment_id": equipment_id,
         "x": x,
         "y": y,
+        "pin_source": pin_source,
         "observed_at": observed_at,
         "time_unknown": time_unknown,
         "photo_exception_reason": photo_exception_reason,
@@ -778,6 +769,7 @@ async def report_submit(
             equipment_id,
             services.parse_device_location(device_lat, device_lon, device_accuracy),
             observed_at,
+            pin_source=pin_source,
             time_unknown=time_unknown,
             photo_exception_reason=photo_exception_reason,
             photo_follow_up=photo_follow_up,
@@ -830,12 +822,13 @@ async def submit_report(
     device: services.DeviceLocation | None,
     observed_at: str | None = None,
     *,
+    pin_source: str | None = None,
     time_unknown: bool = False,
     photo_exception_reason: str = "",
     photo_follow_up: str = "",
 ) -> tuple[Hazard, bool]:
     """Create or replay a single durable submission from either intake route."""
-    x, y = services.report_pin(area, equipment_id, x, y)
+    x, y, pin_source = report_context.intake_pin(area, equipment_id, x, y, pin_source)
     when = report_context.observation_time(observed_at)
     has_photo = bool(photo and photo.filename)
     reason, follow_up = photo_exception_reason.strip(), photo_follow_up.strip()
@@ -857,6 +850,7 @@ async def submit_report(
         time_unknown=time_unknown,
         photo_exception_reason=reason,
         photo_follow_up=follow_up,
+        pin_source=pin_source,
     )
     existing = services.replay_or_conflict(db, user, key, fingerprint)
     if existing is not None:
@@ -869,6 +863,7 @@ async def submit_report(
         "area": area.code,
         "equipment_id": equipment_id or None,
         "pin": [x, y],
+        **({"pin_source": pin_source} if pin_source else {}),
         "observed_at": when,
         "time_unknown": time_unknown,
         "device": {"latitude": device.latitude, "longitude": device.longitude, "accuracy_m": device.accuracy_m}
@@ -892,6 +887,7 @@ async def submit_report(
                 equipment_id=equipment_id or None,
                 intake_fingerprint=fingerprint,
                 intake_context=context,
+                use_equipment_point=pin_source is None,
                 photo_exception_reason=reason or None,
                 photo_follow_up=follow_up or None,
             )
@@ -1365,8 +1361,8 @@ def hazard_detail(
         can_act=services.can_act_on(user, h),
         fl=flow.build(h),
         can_verify=h.id in services.verifiable_case_ids(db, user, (h,)),
-        can_reject=services.can_verify(user, h) and user.id != h.closed_by_id,
-        can_reopen=services.can_verify(user, h),
+        can_reject=services.can_reject(db, user, h),
+        can_reopen=services.can_reopen(user, h),
         owners=list(
             db.scalars(select(User).where(User.role.in_([Role.AREA_OWNER, Role.SUPERVISOR])).order_by(User.id))
         ),
@@ -1441,7 +1437,7 @@ def reject(
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
 ):
-    return _do(db, h, lambda: services.reject(db, h, user, reason))
+    return _do(db, h, lambda: services.reject(db, h, user, reason), forbid_denied=True)
 
 
 @router.post("/hazards/{hazard_id}/reopen")
@@ -1510,7 +1506,7 @@ def notifications(request: Request, user: User = Depends(page_user), db: Session
         db.scalars(
             select(Notification)
             .where(Notification.user_id == user.id)
-            .order_by(Notification.created_at.desc())
+            .order_by(Notification.read, Notification.created_at.desc(), Notification.id.desc())
             .limit(50)
         )
     )

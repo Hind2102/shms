@@ -92,9 +92,19 @@ def compute(db: Session, f: heatmap.Filters, now: datetime | None = None) -> Ana
             row["oldest_days"] = max(row["oldest_days"], (now - h.due_at).days)
 
     current_month = operations.bucket(now, "month")
-    months = [operations.shift_month(current_month, i) for i in range(1 - TREND_MONTHS, 1)]
-    trend = {a.code: [0] * TREND_MONTHS for a in areas}
-    for h in confirmed:
+    if f.period:
+        start = f.period.start.replace(day=1)
+        end = min(f.period.end, operations.site_date(now)).replace(day=1)
+        n_months = (end.year - start.year) * 12 + end.month - start.month + 1
+        months = (
+            [operations.shift_month(start, i) for i in range(n_months)]
+            if f.period.start <= operations.site_date(now)
+            else []
+        )
+    else:
+        months = [operations.shift_month(current_month, i) for i in range(1 - TREND_MONTHS, 1)]
+    trend = {a.code: [0] * len(months) for a in areas}
+    for h in pool if f.period else confirmed:
         key = operations.bucket(reporting.received_at(h), "month")
         if key in months:
             trend[by_id[h.area_id].code][months.index(key)] += 1

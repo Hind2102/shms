@@ -13,7 +13,7 @@ _LIST_PAGES = {
     "/work": "My workspace",
     "/hazards": "Hazard register",
     "/closures": "Closure library",
-    "/analysis": "Analysis",
+    "/analysis": "Management overview",
     "/notifications": "Alerts",
 }
 

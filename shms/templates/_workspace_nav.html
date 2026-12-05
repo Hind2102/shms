@@ -28,18 +28,19 @@
 
 {% macro links(items, current_path) -%}
   {% for href, label, glyph in items %}
-    {% set path = href.split('#')[0] %}
-    <a href="{{ href }}"{% if current_path == path %} aria-current="page"{% elif path in ('/monitoring', '/hazards') and current_path.startswith(path ~ '/') %} aria-current="location"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span></a>
+    {% set path = href.split('#')[0].split('?')[0] %}
+    <a href="{{ href }}"{% if current_path == path or (current_path == '/analysis' and path == '/dashboard') %} aria-current="page"{% elif path in ('/monitoring', '/hazards') and current_path.startswith(path ~ '/') %} aria-current="location"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span></a>
   {% endfor %}
 {%- endmacro %}
 
-{% macro navigation(role, role_name, current_path, mobile=false) -%}
-  {% set core = [('/', 'Home', 'home'), ('/report', 'Report a hazard', 'report'), ('/site', 'Site map', 'map')] %}
+{% macro navigation(role, role_name, current_path, mobile=false, period_query='') -%}
+  {% set home_path = '/?' ~ period_query if period_query and current_path in ('/analysis', '/dashboard') else '/' %}
+  {% set core = [(home_path, 'Home', 'home'), ('/report', 'Report a hazard', 'report'), ('/site', 'Site map', 'map')] %}
   {% set focus = {
     'reporter': [('/work#my-reports', 'My reports', 'reports')],
     'area_owner': [('/queue', 'Area actions', 'actions')],
     'supervisor': [('/queue', 'Verification queue', 'verify')],
-    'manager': [('/dashboard#management', 'Management overview', 'chart'), ('/analysis', 'Analysis', 'reports')]
+    'manager': [('/dashboard' ~ ('?' ~ period_query if period_query else ''), 'Management overview', 'chart')]
   } %}
   {% set tools = [('/closures', 'Closure library', 'library'), ('/process', 'Workflow & roles', 'workflow')] %}
   {% if role in ('supervisor', 'manager') %}{% set tools = [('/monitoring', 'AI monitoring', 'monitor')] + tools %}{% endif %}

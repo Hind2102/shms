@@ -17,6 +17,7 @@ zones with no matching records are hatched "no records – not a statement about
 from __future__ import annotations
 
 import io
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -57,6 +58,7 @@ class Filters:
     status: str = "active"
     area: str = ""
     level: str = ""
+    period: operations.Selection | None = None
 
     @classmethod
     def parse(cls, window: str = "", category: str = "", status: str = "", area: str = "", level: str = "") -> Filters:
@@ -70,7 +72,34 @@ class Filters:
             level if level in operations.LEVELS else "",
         )
 
+    @classmethod
+    def from_query(
+        cls,
+        params: Mapping[str, str],
+        *,
+        default_window: str = "",
+        default_status: str = "active",
+        period: operations.Selection | None = None,
+    ) -> Filters:
+        """A dashboard period fixes receipt dates. Older map and CSV links use their rolling window."""
+        if period is None and "period" in params:
+            period = operations.Selection.parse(params)
+        status = params.get("status", default_status)
+        if period:
+            return cls(
+                0, period.category, status if status in STATUSES else default_status, period.area, period.level, period
+            )
+        return cls.parse(
+            params.get("window", default_window),
+            params.get("category", ""),
+            status,
+            params.get("area", ""),
+            params.get("level", ""),
+        )
+
     def query(self) -> str:
+        if self.period:
+            return self.period.query(fixed_dates=True) + "&" + urlencode({"status": self.status})
         params = {"window": self.window_days, "category": self.category, "status": self.status}
         if self.area:
             params["area"] = self.area
@@ -80,6 +109,8 @@ class Filters:
 
     def describe(self) -> str:
         when = f"reported in the last {self.window_days} days" if self.window_days else "any report date"
+        if self.period:
+            when = f"reported {self.period.start} through {self.period.end} (site dates)"
         what = taxonomy.name(self.category) if self.category else "all hazard types"
         scope = [STATUSES[self.status], what, when]
         if self.area:
@@ -110,6 +141,8 @@ def matches(h: Hazard, f: Filters, now: datetime) -> bool:
         return False
     received = reporting.received_at(h)
     if received > now:
+        return False
+    if f.period and not f.period.includes(received):
         return False
     if f.window_days and reporting.site_date(received) < reporting.site_date(now) - timedelta(days=f.window_days - 1):
         return False

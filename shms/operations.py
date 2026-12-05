@@ -43,13 +43,6 @@ def shift_month(value: date, amount: int) -> date:
     return date(year, month + 1, min(value.day, calendar.monthrange(year, month + 1)[1]))
 
 
-def parse_date(value: str, fallback: date) -> date:
-    try:
-        return date.fromisoformat(value)
-    except (TypeError, ValueError):
-        return fallback
-
-
 @dataclass(frozen=True)
 class Selection:
     period: str
@@ -61,6 +54,7 @@ class Selection:
     map_mode: str = "outstanding"
     messages: tuple[str, ...] = ()
     level: str = ""
+    map_scope: str = ""
 
     @classmethod
     def parse(cls, params, now: datetime | None = None) -> Selection:
@@ -87,15 +81,19 @@ class Selection:
         )
         messages = []
         if period == "custom":
-            start, end = parse_date(params.get("start", ""), start), parse_date(params.get("end", ""), end)
+            try:
+                start, end = (date.fromisoformat(params.get(key, "")) for key in ("start", "end"))
+            except (TypeError, ValueError):
+                messages.append("Choose both valid dates. Showing this month through today.")
             if start > end:
                 start, end = end, start
                 messages.append("The date order was corrected.")
-            if end > today:
-                end = today
-                messages.append("Future dates are limited to today.")
-            if start > end:
-                start = end
+            if start > today:
+                messages.append("This period has not started. No period data is available.")
+            elif end > today:
+                messages.append(
+                    f"Period in progress. Results cover recorded data through {today:%d %b %Y} (site time)."
+                )
         earliest = shift_month(today, -36)
         if start < earliest:
             start = earliest
@@ -111,6 +109,13 @@ class Selection:
         area = params.get("area", "")
         from .site_layout import REPORTING
 
+        # The compact map's native area picker submits one choice. Its canonical
+        # query uses the same area as the period filters and preserves a site override.
+        view = params.get("map_view")
+        map_scope = params.get("map_scope", "")
+        if view in ("assigned", "site") or view in REPORTING:
+            area = view if view in REPORTING else ""
+            map_scope = "site" if view == "site" else ""
         area = area if area in REPORTING else ""
         category = params.get("category", "")
         category = category if taxonomy.valid_filter(category) else ""
@@ -126,6 +131,7 @@ class Selection:
             mode if mode in ("outstanding", "reported") else "outstanding",
             tuple(messages),
             level if level in LEVELS else "",
+            "site" if map_scope == "site" else "",
         )
 
     @property
@@ -134,19 +140,22 @@ class Selection:
 
     @property
     def upper(self) -> datetime:
+        if self.end == date.max:
+            return datetime.max
         return datetime.combine(self.end + timedelta(days=1), time.min) - offset()
 
-    def query(self, *, fixed_dates: bool = False) -> str:
+    def query(self, *, fixed_dates: bool = False, area: str | None = None) -> str:
         return urlencode(
             {
                 "period": "custom" if fixed_dates else self.period,
                 "start": self.start.isoformat(),
                 "end": self.end.isoformat(),
                 "group": self.group,
-                "area": self.area,
+                "area": self.area if area is None else area,
                 "category": self.category,
                 "map_mode": self.map_mode,
                 "level": self.level,
+                **({"map_scope": self.map_scope} if self.map_scope else {}),
             }
         )
 
@@ -160,6 +169,8 @@ class Selection:
             {"label": PERIODS[key], "query": replace(self, period=key).query(), "active": self.period == key}
             for key in ("week", "previous_week", "month", "previous_month")
         ]
+        if self.start > today:
+            return {"presets": presets, "steps": []}
         month = self.period in ("month", "previous_month") or (
             self.period == "custom"
             and self.start.day == 1
@@ -218,6 +229,8 @@ def next_bucket(d: date, group: str) -> date:
 
 def snapshot_rows(hazards: list[Hazard], selection: Selection, now: datetime) -> tuple[list[dict], int]:
     rows, missing = [], 0
+    if selection.start > site_date(now):
+        return rows, missing
     cutoff = min(selection.upper, now + timedelta(microseconds=1))
     for h in hazards:
         if received_at(h) >= cutoff:
@@ -325,7 +338,8 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
     start_bucket = bucket(selection.lower, selection.group)
     trend = []
     d = start_bucket
-    while d <= selection.end:
+    available_end = min(selection.end, site_date(now))
+    while selection.start <= available_end and d <= available_end:
         matching_reports = [r for r in cohort if bucket(received_at(r["hazard"]), selection.group) == d]
         verified = {
             r["hazard"].id for r, e in event_pairs if e.kind == "verified" and bucket(e.at, selection.group) == d
@@ -369,7 +383,7 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
         return round(median(values), 1) if values else None
 
     recurring = Counter(r["hazard"].equipment_id for r in cohort if r["hazard"].equipment_id)
-    initial_dates = [received_at(h) for h in hazards]
+    initial_dates = [received_at(h) for h in hazards if received_at(h) <= now]
     coverage_start = min(initial_dates, default=None)
     site_coverage_start = coverage_start
     if selection.area or selection.category or selection.level:
@@ -402,6 +416,7 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
         "classification_counts": classification_reporting.counts(r["hazard"] for r in cohort),
         "now": now,
         "asof": cutoff,
+        "available_end": available_end if selection.start <= available_end else None,
         "workflow_rows": {key: [r for r in rows if r["hazard"].id in ids] for key, ids in indicators.items()},
         "confirmed_repeats": confirmed_repeats,
         "areas": areas,
