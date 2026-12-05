@@ -92,7 +92,7 @@ def create_all() -> None:
     """Create a new database at the newest migration, or check that an existing one is up to date."""
     from alembic.script import ScriptDirectory
 
-    from . import models  # noqa: F401  (register tables)
+    from . import models, recurrence_models, work_models  # noqa: F401 (all mapped tables)
 
     assert _engine is not None, "call init_engine() first"
     status = schema_status(_engine)

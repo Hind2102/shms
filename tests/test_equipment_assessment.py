@@ -12,7 +12,7 @@ from shms import equipment, heatmap, report_context, services, site_layout, taxo
 from shms.models import Role, Status
 from shms.photo_metadata import PhotoCapture
 from shms.settings import override_settings
-from tests.conftest import CLOSE, jpeg_bytes, login
+from tests.conftest import CLOSE, OPEN_RESPONSE, jpeg_bytes, login
 from tests.test_api import REPORTER, create, h
 from tests.test_workflow import area, report, users
 
@@ -104,7 +104,9 @@ def test_wrong_area_equipment_and_nonreporter_edits_rejected(empty_db):
 def test_new_report_requires_assessed_likelihood(client):
     hid = create(client).json()["id"]
     response = client.post(
-        f"/api/hazards/{hid}/confirm", headers=h(REPORTER), json={"category_code": "no_hard_hat", "consequence": 3}
+        f"/api/hazards/{hid}/confirm",
+        headers=h(REPORTER),
+        json={**OPEN_RESPONSE, "category_code": "no_hard_hat", "consequence": 3},
     )
     assert response.status_code == 422
 
@@ -206,6 +208,7 @@ def test_invalid_assessment_keeps_entered_form_values(client):
     response = client.post(
         f"/hazards/{hid}/confirm",
         data={
+            **OPEN_RESPONSE,
             "category_code": "floor_liquid",
             "consequence": "3",
             "likelihood": "0",

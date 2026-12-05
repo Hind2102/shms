@@ -5,6 +5,12 @@ from collections import Counter
 from . import equipment, taxonomy
 
 EVIDENCE_TITLES = {
+    "pending_controls": "Cases with a temporary control awaiting first review at period end",
+    "overdue_actions": "Cases with overdue assigned permanent actions at period end",
+    "effectiveness": "Cases linked to investigations awaiting effectiveness review at period end",
+    "prior_period_returns": "Period reports confirmed as returns of earlier-period occurrences",
+    "confirmed_recurrence": "Reports linked to confirmed distinct recurring occurrences",
+    "reopened": "Cases reopened during the period",
     "reported": "Reports received during the period",
     "active": "Outstanding at period end",
     "high": "Outstanding High or Extreme cases at period end",
@@ -83,6 +89,8 @@ def build(overview: dict) -> dict:
         "repeat": repeats[0] if repeats else None,
         "top_repeats": top_repeats,
         "evidence": {
+            **overview.get("workflow_rows", {}),
+            "reopened": overview.get("reopened", []),
             "reported": cohort,
             "active": active,
             "high": high,

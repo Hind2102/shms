@@ -4,7 +4,7 @@ import html
 from pathlib import Path
 
 from shms import risk
-from tests.conftest import login
+from tests.conftest import OPEN_RESPONSE, login
 from tests.test_api import REPORTER, create, h
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,7 +28,7 @@ def test_matrix_confirm_and_hazard_pages_show_the_note(client):
     client.post(
         f"/api/hazards/{hid}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_hard_hat", "consequence": 2, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_hard_hat", "consequence": 2, "likelihood": 1},
     )
     assert _has_note(client.get(f"/hazards/{hid}").text)
 

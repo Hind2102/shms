@@ -10,7 +10,7 @@ from __future__ import annotations
 from alembic import context
 from sqlalchemy import create_engine, text
 
-from shms import models  # noqa: F401  (register tables on Base.metadata)
+from shms import models, recurrence_models, work_models  # noqa: F401  (register tables on Base.metadata)
 from shms.db import Base
 
 target_metadata = Base.metadata

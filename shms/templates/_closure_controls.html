@@ -10,14 +10,16 @@
 <label for="{{ pf }}-res">Residual consequence after the control</label>
 <select id="{{ pf }}-res" name="residual_consequence"  {% if required_controls | default(true) %}required{% endif %}>
   <option value="" selected disabled>Choose 1–5</option>
-  {% for lvl, spec in risk.consequence_levels().items() %}<option value="{{ lvl }}">{{ lvl }} – {{ spec.name }}</option>{% endfor %}
+  {% for lvl, spec in risk.consequence_levels().items() %}<option value="{{ lvl }}">{{ lvl }} – {{ spec.name }} — {{ spec.definition }}</option>{% endfor %}
 </select>
 <label for="{{ pf }}-res-likelihood">Residual likelihood after the control</label>
-<select id="{{ pf }}-res-likelihood" name="residual_likelihood" {% if required_controls | default(true) %}required{% endif %}><option value="" disabled selected>Reassess likelihood 1–5</option>{% for lvl,spec in risk.likelihood_levels().items() %}<option value="{{ lvl }}">{{ lvl }} · {{ spec.name }}</option>{% endfor %}</select>
+<select id="{{ pf }}-res-likelihood" name="residual_likelihood" {% if required_controls | default(true) %}required{% endif %}><option value="" disabled selected>Reassess likelihood 1–5</option>{% for lvl,spec in risk.likelihood_levels().items() %}<option value="{{ lvl }}">{{ lvl }} · {{ spec.name }} — {{ spec.definition }}</option>{% endfor %}</select>
 <p class="risk-preview" id="{{ pf }}-res-out" aria-live="polite">Assess both dimensions after the control. Consequence may stay the same while likelihood decreases.</p>
+<label for="{{ pf }}-basis">Why do these residual levels apply?</label>
+<textarea id="{{ pf }}-basis" name="residual_assessment_note" placeholder="Explain what the control changed and what exposure remains"></textarea>
 <label for="{{ pf }}-cause">Source investigation</label><textarea id="{{ pf }}-cause" name="cause_note" placeholder="Check equipment, task design, availability, fit and procedures. Record uncertainty; do not name or blame a worker."></textarea>
 <label for="{{ pf }}-source-action">Source correction or follow-up action</label><textarea id="{{ pf }}-source-action" name="source_action" placeholder="What prevents recurrence? For example: repair the leak source, improve access, or provide suitable PPE at the task location. Required for recurring equipment reports."></textarea>
-<label for="{{ pf }}-evidence">Alternative closure evidence (required if no closing photo)</label><textarea id="{{ pf }}-evidence" name="closure_evidence_note" placeholder="Inspection result, work order or test evidence, and why a photo is unavailable or unsuitable"></textarea>
+<label for="{{ pf }}-evidence">Alternative evidence for the independent verifier (required without an after-photo)</label><textarea id="{{ pf }}-evidence" name="closure_evidence_note" placeholder="Inspection result, work order or test evidence, and why a photo is unavailable or unsuitable"></textarea>
 <script>
-(() => { const c=document.getElementById('{{ pf }}-res'), l=document.getElementById('{{ pf }}-res-likelihood'), out=document.getElementById('{{ pf }}-res-out'); const bands={{ risk.matrix_config()['bands']|tojson }}; function update(){if(!c.value||!l.value)return;const score=Number(c.value)*Number(l.value), b=bands.find(v=>score>=v.min&&score<=v.max);out.textContent=`Residual risk: C${c.value} × L${l.value} = ${score} (${b.level}).`;}c.addEventListener('change',update);l.addEventListener('change',update); })();
+(() => { const c=document.getElementById('{{ pf }}-res'), l=document.getElementById('{{ pf }}-res-likelihood'), out=document.getElementById('{{ pf }}-res-out'); const bands={{ risk.matrix_config()['bands']|tojson }}; function update(){if(!c.value||!l.value){out.textContent="Choose both residual levels.";return;}const score=Number(c.value)*Number(l.value), b=bands.find(v=>score>=v.min&&score<=v.max);out.textContent=`Residual risk: C${c.value} × L${l.value} = ${score} (${b.level}). ${c.selectedOptions[0].textContent}. ${l.selectedOptions[0].textContent}.`;}c.addEventListener('change',update);l.addEventListener('change',update); })();
 </script>

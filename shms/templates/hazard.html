@@ -8,6 +8,13 @@
 {% if error %}<div class="alert err">{{ error }}</div>{% endif %}
 <h1>#{{ h.id }} · {{ h.category_code | cat }} {{ level(h.risk_level) }} {{ status(h.status) }}</h1>
 {{ flow_diagram(fl) }}
+{% if h.photo_path %}<section class="card"><h2>Photo event #{{ h.source_case_id or h.id }}</h2>
+  {% if related_observations %}<p>Other observations from this event: {% for obs in related_observations %}<a href="/hazards/{{ obs.id }}">#{{ obs.id }} · {{ obs.category_code|cat if obs.category_code else 'Draft' }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  {% if user.id == h.reporter_id %}<form method="post" action="/hazards/{{ h.id }}/observations">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="idem_key" value="{{ observation_key }}">
+    <button class="btn secondary" type="submit">Add another hazard from this photo</button>
+  </form>{% endif %}
+</section>{% endif %}
 {% if related %}<div class="panel recurrence-panel"><h2>Recurring equipment reports · {{ h.equipment_id }}</h2><p>{{ related|length }} earlier or related reports. This is a recurrence signal, not a confirmed common cause.</p><div class="related-links">{% for r in related[:8] %}<a href="/hazards/{{ r.id }}">#{{ r.id }} · {{ r.category_code|cat }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</div></div>{% endif %}
 <div class="grid two">
   <div>
@@ -30,6 +37,8 @@
           {% if h.ai_top_code and taxonomy.release_note(h.ai_top_code) %}<span class="caveat small">(AI check {{ taxonomy.release_note(h.ai_top_code) }})</span>{% endif %}
           {% if h.initial_suggestion is none and h.ai_accepted is not none %} · Historical recorded outcome: {{ 'accepted' if h.ai_accepted else 'corrected by reporter' }}{% endif %}
         </td></tr>
+        {% if h.photo_exception_reason %}<tr><th>Photography exception</th><td>{{ h.photo_exception_reason }}<br>Follow-up: {{ h.photo_follow_up }}</td></tr>{% endif %}
+        {% if h.no_safe_action_reason %}<tr><th>No immediate action could safely be taken</th><td>{{ h.no_safe_action_reason }}</td></tr>{% endif %}
         {% if h.immediate_action %}<tr><th>Immediate action</th><td>{{ h.immediate_action }}</td></tr>{% endif %}
         {% if h.cause_note %}<tr><th>Source investigation</th><td>{{ h.cause_note }}</td></tr>{% endif %}
         {% if h.source_action %}<tr><th>Source correction / follow-up</th><td>{{ h.source_action }}</td></tr>{% endif %}
@@ -49,6 +58,7 @@
     </div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
       {% if h.photo_path %}<div class="card"><h2>Reported</h2>{% set ev = [] %}{% for s in suggestions %}{% for b in s.evidence %}{% set _ = ev.append(b) %}{% endfor %}{% endfor %}{{ photo(h.photo_path, ev) }}{% include "_photo_capture.html" %}</div>{% endif %}
+      {% if not h.photo_path %}<div class="card"><h2>Observation context</h2>{% include "_photo_capture.html" %}</div>{% endif %}
       {% if h.closure_photo_path %}<div class="card"><h2>After closure</h2>{{ photo(h.closure_photo_path, []) }}</div>{% endif %}
     </div>
     {% if h.photo_path and h.reporter_id == user.id and user.role != Role.MANAGER and not get_settings().review_mode and not get_settings().demo_mode %}
@@ -78,23 +88,27 @@
       <label for="action">Action taken (required)</label>
       <textarea id="action" name="action" required placeholder="Describe the control put in place and how you checked it works"></textarea>
       {% include "_closure_controls.html" %}
-      <label for="cp">Closing photo</label>
+      <label for="cp">After-photo showing the completed action</label>
       <input id="cp" type="file" name="photo" accept="image/*,.heic,.heif">
       <p class="muted small">A safety supervisor or the reporter then verifies the closure.</p>
       <button class="btn primary" type="submit">Close hazard</button>
     </form>
     {% elif h.status.value in ('open', 'planned') %}
     <div class="alert info small">Only {{ h.area.owner.name }} or a safety supervisor can plan and close this hazard.</div>
-    {% elif h.status.value == 'pending_verification' and can_verify %}
-    <form class="card" method="post" action="/hazards/{{ h.id }}/verify" id="verify-form">
+    {% elif h.status.value == 'pending_verification' and can_reject %}
+    {% if can_verify %}<form class="card" method="post" action="/hazards/{{ h.id }}/verify" id="verify-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="workflow_revision" value="{{ h.workflow_revision }}">
       <h2>Verify closure</h2>
+      <p>Review the completed action and compare the original observation with the after-photo or alternative evidence.</p>
+      {% if h.closure_evidence_note %}<p><strong>Alternative evidence to review</strong><br>{{ h.closure_evidence_note }}</p>{% endif %}
+      {% if h.residual_assessment_note %}<p><strong>Basis for residual risk</strong><br>{{ h.residual_assessment_note }}</p>{% endif %}
       <p class="small">Original risk {{ level(h.risk_level) }} {{ h.risk_score }} → residual {% if h.residual_level %}{{ level(h.residual_level) }} {{ h.residual_score }}{% else %}not recorded{% endif %}; control: {{ h.control_type | control }}.</p>
       <label for="vn">What you checked</label>
       <textarea id="vn" name="note" required placeholder="e.g. checked on site, closing photo shows the hard hat"></textarea>
       <br><br><button class="btn primary" type="submit">Verify and close</button>
     </form>
+    {% else %}<p class="alert info">A different reviewer must verify this repair because you owned a completed permanent action or recorded its completion.</p>{% endif %}
     <form class="card" method="post" action="/hazards/{{ h.id }}/reject">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="workflow_revision" value="{{ h.workflow_revision }}">
@@ -117,10 +131,13 @@
     {% endif %}
     <div class="card">
       <h2>Audit trail</h2>
+      {% if user.role in (Role.MANAGER, Role.SUPERVISOR) and not (get_settings().review_mode or get_settings().demo_mode) %}<p><a class="btn secondary" href="/hazards/{{ h.id }}/audit.zip">Download audit package</a></p>{% endif %}
       <ul class="timeline">
-        {% for e in h.events %}<li class="{{ e.kind }}"><strong>{{ e.kind | capitalize }}</strong> · {{ e.at | dt }}<br><span class="small">{{ e.actor.name }} – {{ e.note }}</span></li>{% endfor %}
+        {% for e in h.events %}<li class="{{ e.kind }}"><strong>{{ e.kind | capitalize }}</strong> · {{ e.at | dt }}<br><span class="small">{{ e.actor.name }} – {{ e.note }}</span>{% if e.evidence_photo_path %} · <a href="/photos/{{ e.evidence_photo_path }}">Completion photo</a>{% endif %}</li>{% endfor %}
       </ul>
     </div>
   </div>
 </div>
+{% include '_work_controls.html' %}
+{% include '_recurrence_case_link.html' %}
 {% endblock %}

@@ -8,6 +8,11 @@
   <h3>Known area hazards and controls</h3>
   {% set profile_code=pa.code %}{% include '_known_area_controls.html' %}
   <h3>Required PPE</h3>
-  {{ ppe_list(pa.ppe_list) }}
+  {% set entry = area_profiles.entry_ppe(pa.code, pa.ppe_list) %}
+  {% if entry.baseline %}<h4>Baseline PPE for this area</h4>{{ ppe_list(entry.baseline) }}{% endif %}
+  {% if entry.additional %}<h4><span class="badge">Additional requirement</span> Area and task PPE</h4>{{ ppe_list(entry.additional) }}{% endif %}
+  {% if not pa.ppe_list %}<p>No entry PPE recorded. Confirm site instructions before entry.</p>{% endif %}
+  {% if entry.scope %}<p><strong>{{ entry.scope }}</strong></p>{% endif %}
+  <p class="small muted">Check posted noise zones and the task assessment for glove compatibility. The camera cannot measure noise or establish chemical suitability.</p>
   <p class="small muted">Area profile and PPE list are project assumptions, not the site's verified requirements.</p>
 </div>

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from shms import operations_map, risk, services
 from shms.models import Area, Hazard, Status
 from shms.site_layout import REPORTING
-from tests.conftest import jpeg_bytes, login
+from tests.conftest import OPEN_RESPONSE, jpeg_bytes, login
 from tests.test_api import REPORTER, h
 
 
@@ -17,7 +17,7 @@ def digestion():
 def submit(client, data, key="pin"):
     return client.post(
         "/api/hazards",
-        data={"area_code": "DIG", **data},
+        data={"time_unknown": True, "area_code": "DIG", **data},
         headers={**h(REPORTER), "Idempotency-Key": key},
         files={"photo": ("photo.jpg", jpeg_bytes(), "image/jpeg")},
     )
@@ -55,7 +55,7 @@ def test_page_creates_pin_and_map_clusters_only_active_confirmed_reports(client,
     point = {"x": unit.x + 10, "y": unit.y + 10}
     page = client.post(
         "/report",
-        data={"area_id": area.id, **point},
+        data={"time_unknown": True, "area_id": area.id, **point},
         files={"photo": ("p.jpg", jpeg_bytes(), "image/jpeg")},
         follow_redirects=False,
     )
@@ -69,7 +69,7 @@ def test_page_creates_pin_and_map_clusters_only_active_confirmed_reports(client,
         result = client.post(
             f"/api/hazards/{hid}/confirm",
             headers=h(REPORTER),
-            json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
+            json={**OPEN_RESPONSE, "category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
         )
         assert result.status_code == 200
     db.expire_all()

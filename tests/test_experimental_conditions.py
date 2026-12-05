@@ -22,7 +22,10 @@ def flag_on(settings):
 def _report_via_form(client, name="site_no_hard_hat.jpg"):
     login(client, REPORTER)
     r = client.post(
-        "/report", data={"area_id": 3}, files={"photo": (name, jpeg_bytes(), "image/jpeg")}, follow_redirects=False
+        "/report",
+        data={"time_unknown": True, "area_id": 3},
+        files={"photo": (name, jpeg_bytes(), "image/jpeg")},
+        follow_redirects=False,
     )
     assert r.status_code == 303
     return r.headers["location"]

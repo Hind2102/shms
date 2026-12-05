@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from shms import analysis, flow, heatmap, services
 from shms.models import Hazard, Status, utcnow
-from tests.conftest import CLOSE, login
+from tests.conftest import CLOSE, OPEN_RESPONSE, login
 from tests.test_api import OWNER_DIG, REPORTER, SUPERVISOR, create, h
 
 MANAGER = 9
@@ -31,7 +31,7 @@ def test_every_status_maps_to_exactly_one_highlighted_stage(client, db):
     client.post(
         f"/api/hazards/{hid}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_gloves", "consequence": 3, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_gloves", "consequence": 3, "likelihood": 1},
     )
     client.post(f"/api/hazards/{hid}/plan", headers=h(OWNER_DIG), json={"action": "Issue gloves"})
     db.expire_all()
@@ -59,7 +59,7 @@ def test_done_stages_carry_who_and_when_from_the_audit_trail(client, db):
     client.post(
         f"/api/hazards/{hid}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_gloves", "consequence": 3, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_gloves", "consequence": 3, "likelihood": 1},
     )
     client.post(f"/api/hazards/{hid}/plan", headers=h(OWNER_DIG), json={"action": "Issue gloves"})
     hz = db.get(Hazard, hid)
@@ -80,6 +80,7 @@ def test_fixed_on_the_spot_skips_assignment_and_planning(client, db):
         f"/api/hazards/{hid}/confirm",
         headers=h(REPORTER),
         json={
+            "assessment_note": "Synthetic worker exposure before the correction.",
             "category_code": "no_gloves",
             "consequence": 2,
             "fixed_on_spot": True,
@@ -103,7 +104,7 @@ def test_rejected_and_reopened_side_paths_and_owners(client, db):
     client.post(
         f"/api/hazards/{hid}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_gloves", "consequence": 3, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_gloves", "consequence": 3, "likelihood": 1},
     )
     client.post(f"/api/hazards/{hid}/close", headers=h(OWNER_DIG), json={"action": "Gloves issued", **CLOSE})
     client.post(f"/api/hazards/{hid}/reject", headers=h(SUPERVISOR), json={"reason": "Still bare hands"})
@@ -213,7 +214,7 @@ def test_quick_actions_follow_permissions(client, db):
         client.post(
             f"/api/hazards/{hid}/confirm",
             headers=h(REPORTER),
-            json={"category_code": "no_gloves", "consequence": 3, "likelihood": 1},
+            json={**OPEN_RESPONSE, "category_code": "no_gloves", "consequence": 3, "likelihood": 1},
         )
         hz = db.get(Hazard, hid)
     login(client, OWNER_DIG)

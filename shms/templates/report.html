@@ -4,9 +4,9 @@
 <link rel="stylesheet" href="/static/site-plan.css">
 <link rel="stylesheet" href="/static/pins.css">
 <div class="card report-card">
-  <span class="eyebrow">FIELD REPORTING</span><h1>Capture it. Get it resolved.</h1>
+  <span class="eyebrow">FIELD REPORTING</span><h1>Report a hazard</h1>
   <ol class="steps" aria-label="Report steps"><li aria-current="step">Photo and area</li><li>Confirm</li><li>Sent</li></ol>
-  <p>Add a photo. We’ll read its available capture details and help you review the hazard before it reaches the area owner.</p>
+  <p>Confirm where and when you observed the hazard before reviewing suggestions.</p>
   {% if error %}<div class="alert err" role="alert">{{ error }}</div>{% endif %}
   <form method="post" action="/report" enctype="multipart/form-data" id="hazard-report">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -15,10 +15,17 @@
       <svg viewBox="0 0 48 48" width="40" height="40"><rect x="5" y="13" width="38" height="27" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 13l3-5h8l3 5" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="26" r="7" fill="none" stroke="currentColor" stroke-width="3"/></svg></span>
       <span><strong>1 · Take or choose a photo</strong><br><span class="small">Capture time and GPS are read from the photo when available.</span></span></label>
     {# No capture attribute: on phones it opens only the camera, so photos already in the library could not be chosen. #}
-    <input id="photo" type="file" name="photo" accept="image/*,.heic,.heif" required aria-describedby="photo-status" data-max-mb="{{ max_upload_mb }}">
+    <input id="photo" type="file" name="photo" accept="image/*,.heic,.heif" aria-describedby="photo-status" data-max-mb="{{ max_upload_mb }}">
     <div id="photo-status" class="photo-status small" role="status" aria-live="polite">JPEG, HEIC, PNG or WebP, up to {{ max_upload_mb }} MB. Large photos are reduced automatically.</div>
     <img id="photo-preview" class="photo-preview" alt="Your selected hazard photo" hidden><div class="autofill-card" id="photo-context" hidden role="status" aria-live="polite"></div>
-    <div class="field-grid"><div><label for="report-observed-at">Observation time</label><input id="report-observed-at" name="observed_at" type="text" placeholder="Filled from the photo when available"></div><div><label>&nbsp;</label><button type="button" class="btn secondary" id="report-now">I am observing this now</button></div></div><p class="small muted">Photo capture time and submission time are kept separately. Use “now” only when reporting on the spot.</p>
+    <details {% if photo_exception_reason or photo_follow_up %}open{% endif %}>
+      <summary>Photography is unsafe or prohibited</summary>
+      <label for="photo-reason">Why is photography unsafe or prohibited here?</label>
+      <textarea id="photo-reason" name="photo_exception_reason" maxlength="2000">{{ photo_exception_reason|default('') }}</textarea>
+      <label for="photo-follow-up">How will the condition be documented or checked safely?</label>
+      <textarea id="photo-follow-up" name="photo_follow_up" maxlength="2000">{{ photo_follow_up|default('') }}</textarea>
+    </details>
+    <div class="field-grid"><div><label for="report-observed-at">Observation time</label><input id="report-observed-at" name="observed_at" type="text" value="{{ observed_at|default('') }}" placeholder="Filled from the photo when available"></div><div><label>&nbsp;</label><button type="button" class="btn secondary" id="report-now">I am observing this now</button></div></div><label><input type="checkbox" name="time_unknown" id="time-unknown" value="true" {% if time_unknown %}checked{% endif %}> Observation time is unknown</label><p class="small muted">Photo capture time and submission time are kept separately. Use “now” only when reporting on the spot.</p>
     {% if get_settings().review_mode %}<details class="learning-guidance"><summary>Try photo time and location autofill</summary><p>Download the labelled GPS fixture, then upload it here. It contains a test timestamp and simulated coordinates. Choose Pump 210 from the nearby-equipment list. Your real location is not moved onto the synthetic map.</p><a class="btn secondary" href="/report/location-sample.jpg" download>Download location test photo</a><p class="small">Use this only to test metadata. It is not a hazard-detection evaluation image.</p></details>{% endif %}
     <div id="nearby-equipment" class="autofill-card" hidden></div>
     <label for="area">2 · Where is the hazard?</label>
@@ -61,13 +68,13 @@
       </div></details>
       <noscript><p>Coordinate ranges on the concept map</p><ul>{% for code, u in bounds.items() %}<li>{{ code }} · X {{ u.x }}–{{ u.x + u.w }}, Y {{ u.y }}–{{ u.y + u.h }}</li>{% endfor %}</ul></noscript>
     </details>
-    <button class="btn primary block desktop-only" type="submit">Analyse photo and continue</button>
+    <button class="btn primary block desktop-only" type="submit">Confirm location and time, then review</button>
     <div id="analysing" class="analysing" role="status" aria-live="assertive" hidden><span class="spinner" aria-hidden="true"></span>
-      <span><strong>Analysing your photo…</strong><br><span class="small">Uploading and checking it usually takes a few seconds. Keep this page open.</span></span></div>
+      <span><strong id="upload-progress">Analysing your photo…</strong><br><span class="small">Uploading and checking it usually takes a few seconds. Keep this page open.</span></span></div>
   </form>
 </div>
 <script type="application/json" id="report-map-assets">{{ operations_map.assets()|tojson }}</script>
 <script src="/static/report-pin.js" defer></script>
 <script src="/static/report-upload.js" defer></script>
 {% endblock %}
-{% block bottom_action %}<button class="btn primary" type="submit" form="hazard-report">Analyse photo and continue</button>{% endblock %}
+{% block bottom_action %}<button class="btn primary" type="submit" form="hazard-report">Confirm location and time, then review</button>{% endblock %}

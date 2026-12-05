@@ -13,7 +13,7 @@ from shms import db as dbmod
 from shms import risk, services
 from shms.models import Hazard, Notification, Role, Status, User, utcnow
 from shms.services import WorkflowError
-from tests.conftest import CLOSE, login
+from tests.conftest import CLOSE, OPEN_RESPONSE, login
 from tests.test_api import OWNER_DIG, REPORTER, SUPERVISOR, create, h
 from tests.test_authz import MANAGER
 from tests.test_migrations import OLD_DDL, OLD_ROWS
@@ -143,7 +143,7 @@ def test_api_close_needs_control_type_and_returns_residual_risk(client):
     client.post(
         f"/api/hazards/{hid}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     r = client.post(f"/api/hazards/{hid}/close", headers=h(OWNER_DIG), json={"action": "Hard hat issued"})
     assert r.status_code == 422 and "hierarchy of controls" in r.json()["detail"]
@@ -164,7 +164,7 @@ def test_close_form_shows_hierarchy_and_residual_and_refuses_without_them(client
     client.post(
         f"/api/hazards/{hid}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     login(client, OWNER_DIG)
     page = client.get(f"/hazards/{hid}").text
@@ -190,7 +190,7 @@ def test_verifier_sees_original_and_residual_risk(client):
     client.post(
         f"/api/hazards/{hid}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     body = {
         "action": "Hard hat issued",

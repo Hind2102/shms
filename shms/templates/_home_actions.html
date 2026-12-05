@@ -14,6 +14,7 @@
         <div class="role-case-meta"><span>#{{ h.id }} · {{ h.area.code }}</span>{{ level(h.risk_level) }}</div>
         <a class="role-case-title" href="/hazards/{{ h.id }}{{ '/confirm' if h.status.value=='draft' else '' }}">{{ h.category_code|cat if h.category_code else 'Draft report' }}</a>
         <div class="role-case-place">{{ h.area.name }}{% if h.equipment_id %} · {{ h.equipment_id }}{% endif %}</div>
+        {% if home.role == 'area_owner' %}<div class="role-case-place">Case owner · {{ h.area.owner.name }}{% if h.due_at %} · due {{ h.due_at|dt }} UTC{% endif %}</div>{% endif %}
         <div class="role-case-foot">
           <span>{% if group.label == 'Escalations' %}Escalation level {{ h.escalation_level }}{% elif h.status.value in ('open','planned') and h.due_at and h.due_at < home.now %}<strong>Overdue</strong> · {{ (h.due_at|localtime).strftime('%d %b') }}{% else %}{{ row.action }}{% endif %}</span>
           {% if (map_scope is none or h.area.code in map_scope) and (h.equipment_id or row.x is not none) %}

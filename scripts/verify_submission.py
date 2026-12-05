@@ -3,12 +3,14 @@
 import argparse
 import io
 import os
+import platform
 import re
 import socket
 import subprocess
 import sys
 import tempfile
 import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -16,13 +18,18 @@ from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET = "HYD-PU210"
-FORM = {"area_code": "HYD", "equipment_id": ASSET}
+FORM = {"time_unknown": True, "area_code": "HYD", "equipment_id": ASSET}
 OBSERVATION = {
     "category_code": "walkway_obstruction",
     "consequence": 3,
     "likelihood": 3,
     "description": "Synthetic inspection of the access route",
+    "assessment_note": "The marked route is used repeatedly while the obstruction remains.",
     "immediate_action": "Restricted the route pending inspection",
+    "fixed_on_spot": False,
+    "implemented_by": "Synthetic reporter",
+    "temporary_consequence": 3,
+    "temporary_likelihood": 1,
 }
 EVIDENCE = {
     "action": "Relocated the test obstruction",
@@ -39,7 +46,7 @@ def upload(data, name="fixture_no_hard_hat.jpg"):
     return {"photo": (name, data, "image/jpeg")}
 
 
-def timed_real_report(client, manager, reporter, image):
+def timed_real_report(client, manager, reporter, image, observation):
     """Check the proposal's two timing targets with a real upload and automated confirmation."""
     from shms.seed import DEMO_PASSWORD
 
@@ -54,7 +61,7 @@ def timed_real_report(client, manager, reporter, image):
         return int(re.search(r'class="ops-kpi reported".*?<strong>(\d+)</strong>', html, re.S)[1])
 
     def heat():
-        png = manager.get("/site/heat.png", params=filters).raise_for_status().content
+        png = manager.get("/overview/heat.png", params=filters).raise_for_status().content
         return Image.open(io.BytesIO(png)).convert("RGB")
 
     before, before_heat = received(), heat()
@@ -62,18 +69,22 @@ def timed_real_report(client, manager, reporter, image):
     case = client.post("/api/hazards", headers=reporter, data=FORM, files=upload(image)).raise_for_status().json()
     suggestion_seconds = time.perf_counter() - start
     assert case["ai_model"] == "yolo:sh17_yolo9e" and case["ai_top_code"]
+    confirmed_start = time.perf_counter()
     client.post(
         f"/api/hazards/{case['id']}/confirm",
         headers=reporter,
-        json={**OBSERVATION, "category_code": "no_hard_hat", "workflow_revision": case["workflow_revision"]},
+        json={**observation, "category_code": "no_hard_hat", "workflow_revision": case["workflow_revision"]},
     ).raise_for_status()
     assert received() == before + 1
-    dashboard_seconds = time.perf_counter() - start
-    assert f"/hazards/{case['id']}" in manager.get("/site", params={**filters, "unit": "HYD"}).raise_for_status().text
+    dashboard_seconds = time.perf_counter() - confirmed_start
+    assert (
+        f"/hazards/{case['id']}"
+        in manager.get("/dashboard", params={**filters, "evidence": "reported"}).raise_for_status().text
+    )
     assert ImageChops.difference(before_heat, heat()).getbbox()
-    map_seconds = time.perf_counter() - start
+    map_seconds = time.perf_counter() - confirmed_start
     print(
-        f"Real upload: suggestion {suggestion_seconds:.3f} s, dashboard {dashboard_seconds:.3f} s, changed heat map {map_seconds:.3f} s"
+        f"Real warmed upload: suggestion {suggestion_seconds:.3f} s, confirmation request to dashboard {dashboard_seconds:.3f} s, changed heat map {map_seconds:.3f} s"
     )
 
 
@@ -84,6 +95,12 @@ def exercise(client, manager, env, mode):
         )
         return {"Authorization": f"Bearer {result.strip()}"}
 
+    now = datetime.now(UTC)
+    observation = {
+        **OBSERVATION,
+        "implemented_at": (now - timedelta(minutes=1)).isoformat(),
+        "review_at": (now + timedelta(days=1)).isoformat(),
+    }
     reporter = token("ahmed")
     owner = token("omar")
     supervisor = token("sara")
@@ -96,14 +113,19 @@ def exercise(client, manager, env, mode):
         )
         assert not result["artificial_demo"] and not result["error"] and result["model"].startswith("yolo:")
         print(f"Real inference: {result['model']}, {result['latency_ms']} ms, {len(result['suggestions'])} suggestions")
-        timed_real_report(client, manager, reporter, sample.read_bytes())
+        print(
+            f"Host {platform.platform()}, {platform.machine()}, Python {platform.python_version()}; "
+            "three warmed uploads of one labelled sample following a real detector call; cold startup excluded."
+        )
+        for _ in range(3):
+            timed_real_report(client, manager, reporter, sample.read_bytes(), observation)
         return
     if mode == "fallback":
         draft = (
             client.post("/api/hazards", headers=reporter, data=FORM, files=upload(fixture)).raise_for_status().json()
         )
         assert not draft["ai_top_code"]
-        case = client.post(f"/api/hazards/{draft['id']}/confirm", headers=reporter, json=OBSERVATION)
+        case = client.post(f"/api/hazards/{draft['id']}/confirm", headers=reporter, json=observation)
         assert case.raise_for_status().json()["status"] == "open"
         print("Missing weights: report manually confirmed")
         return
@@ -176,7 +198,7 @@ def exercise(client, manager, env, mode):
         revision = result["workflow_revision"]
         return result
 
-    confirmed = action("confirm", reporter, OBSERVATION)
+    confirmed = action("confirm", reporter, observation)
     assert confirmed["ai_accepted"] is False and confirmed["immediate_action"] == OBSERVATION["immediate_action"]
     assert received() == before + 1
     elapsed = time.perf_counter() - started

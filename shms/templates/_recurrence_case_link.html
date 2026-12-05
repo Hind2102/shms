@@ -1,0 +1,10 @@
+{% if h.status != Status.DRAFT %}
+<div class="panel recurrence-panel">
+  <h2>Occurrence review</h2>
+  {% if recurrence_summary is defined and recurrence_summary.occurrence_case_ids|length > 1 %}
+    <p>{{ recurrence_summary.distinct_occurrences|length }} distinct occurrence(s) across {{ recurrence_summary.occurrence_case_ids|length }} related reports.</p>
+  {% endif %}
+  <a href="/hazards/{{ h.id }}/recurrence">Compare related reports and verified closures</a>
+  {% if recurrence_summary is defined %}{% for inv in recurrence_summary.investigations %} · <a href="/investigations/{{ inv.id }}">Investigation #{{ inv.id }} ({{ inv.status }})</a>{% endfor %}{% endif %}
+</div>
+{% endif %}

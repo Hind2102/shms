@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from shms.models import Hazard
 from shms.web.pages import _level
-from tests.conftest import CLOSE, BrowserClient, jpeg_bytes, login
+from tests.conftest import CLOSE, OPEN_RESPONSE, BrowserClient, jpeg_bytes, login
 from tests.test_api import OWNER_DIG, REPORTER, create, h
 
 
@@ -15,7 +15,7 @@ from tests.test_api import OWNER_DIG, REPORTER, create, h
 def test_photo_ownership_after_transaction_error(app, db, settings, action, failure):
     with BrowserClient(app, raise_server_exceptions=False) as client:
         case_id = None
-        fields = {"area_id": 3, "idem_key": "photo-failure"}
+        fields = {"time_unknown": True, "area_id": 3, "idem_key": "photo-failure"}
         photo_field = "photo"
         route = "/report"
         if action != "report":
@@ -23,10 +23,18 @@ def test_photo_ownership_after_transaction_error(app, db, settings, action, fail
             case_id = draft["id"]
             details = {"category_code": "no_hard_hat", "consequence": 2, "likelihood": 1}
             if action == "confirm":
-                fields = {**details, **CLOSE, "fixed_on_spot": True, "closure_action": "Guard replaced"}
+                fields = {
+                    **details,
+                    **CLOSE,
+                    "assessment_note": "Observed exposure before repair.",
+                    "fixed_on_spot": True,
+                    "closure_action": "Guard replaced",
+                }
                 photo_field = "closure_photo"
             else:
-                saved = client.post(f"/api/hazards/{case_id}/confirm", headers=h(REPORTER), json=details)
+                saved = client.post(
+                    f"/api/hazards/{case_id}/confirm", headers=h(REPORTER), json={**OPEN_RESPONSE, **details}
+                )
                 assert saved.status_code == 200
                 fields = {**CLOSE, "action": "Guard replaced"}
             route = f"/hazards/{case_id}/{action}"

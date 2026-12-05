@@ -13,8 +13,9 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from statistics import median
 
 from sqlalchemy import func, select, update
@@ -23,7 +24,7 @@ from sqlalchemy.orm import Session
 from . import check_execution, equipment, risk, taxonomy
 from .detection import DetectorResult
 from .detection.conditions_vlm import ConditionCheck
-from .models import Area, Hazard, HazardEvent, Role, Status, User, utcnow
+from .models import Area, Hazard, HazardEvent, Notification, Role, Status, User, utcnow
 from .photo_metadata import PhotoCapture
 from .site_layout import REPORTING
 
@@ -121,6 +122,7 @@ def _move(db: Session, h: Hazard, actor: User, new: Status, kind: str, note: str
             kind=kind,
             note=note,
             at=at or utcnow(),
+            evidence_photo_path=h.closure_photo_path if kind == "closed" else None,
             from_status=old.value,
             to_status=new.value,
         )
@@ -142,6 +144,7 @@ def _clear_closure(h: Hazard) -> None:
     h.closed_on_spot = False
     h.verified_at = h.verified_by_id = None
     h.control_type = h.residual_consequence = h.residual_score = h.residual_level = None
+    h.residual_assessment_note = None
     h.residual_likelihood = h.cause_note = h.source_action = h.closure_evidence_note = None
 
 
@@ -270,6 +273,10 @@ def intake_fingerprint(
     y: int | None,
     device: DeviceLocation | None,
     observed_at: str | None,
+    *,
+    time_unknown: bool = False,
+    photo_exception_reason: str = "",
+    photo_follow_up: str = "",
 ) -> str:
     """Versioned request identity before EXIF removal or case correction. Exclude server-generated values."""
     payload = {
@@ -281,6 +288,10 @@ def intake_fingerprint(
         "device": asdict(device) if device else None,
         "observed_at": observed_at,
     }
+    if time_unknown:
+        payload["time_unknown"] = True
+    if photo_exception_reason or photo_follow_up:
+        payload["photo_exception"] = [photo_exception_reason, photo_follow_up]
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -325,6 +336,9 @@ def create_draft(
     device: DeviceLocation | None = None,
     equipment_id: str | None = None,
     intake_fingerprint: str | None = None,
+    intake_context: dict | None = None,
+    photo_exception_reason: str | None = None,
+    photo_follow_up: str | None = None,
 ) -> Hazard:
     x, y = report_pin(area, equipment_id, x, y)
     lat, lon, accuracy, source = report_location(capture, device)
@@ -348,6 +362,9 @@ def create_draft(
         created_at=at or utcnow(),
         idem_key=idem_key,
         intake_fingerprint=intake_fingerprint,
+        intake_context=intake_context,
+        photo_exception_reason=photo_exception_reason,
+        photo_follow_up=photo_follow_up,
     )
     if result is not None:
         # The AI checks the photo against the PPE this area requires; anything else is kept for
@@ -377,7 +394,13 @@ def create_draft(
         h,
         reporter,
         "reported",
-        _ai_note(h) if result else "Reported without AI",
+        _ai_note(h)
+        if result
+        else (
+            f"Photography exception: {photo_exception_reason}. Follow-up: {photo_follow_up}"
+            if photo_exception_reason
+            else "Reported without AI"
+        ),
         at=h.created_at,
     )
     return h
@@ -388,7 +411,7 @@ class Confirmation:
     category_code: str
     consequence: int
     description: str = ""
-    fixed_on_spot: bool = False
+    fixed_on_spot: bool | None = False
     closure_action: str = ""
     closure_photo_path: str | None = None
     control_type: str | None = None  # required when fixed on the spot
@@ -401,8 +424,69 @@ class Confirmation:
     source_action: str = ""
     closure_evidence_note: str = ""
 
+    no_safe_action_reason: str = ""
+    follow_up_action: str = ""
+    action_owner_id: int | None = None
+    action_due_at: datetime | None = None
+    implemented_by: str = ""
+    implemented_at: datetime | None = None
+    temporary_consequence: int | None = None
+    temporary_likelihood: int | None = None
+    review_at: datetime | None = None
+    expires_at: datetime | None = None
+    residual_assessment_note: str = ""
 
-def confirm(db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime | None = None) -> Hazard:
+
+def field_utc(value: datetime | None) -> datetime | None:
+    """The browser sends site-local datetime-local fields. API clients can supply an offset."""
+    from .settings import get_settings
+
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value - timedelta(hours=get_settings().site_utc_offset_h)
+    return value.astimezone(UTC).replace(tzinfo=None)
+
+
+def _open_response(db: Session, h: Hazard, actor: User, c: Confirmation, now: datetime) -> None:
+    from . import work_controls
+
+    measure = c.immediate_action.strip()
+    reason = c.no_safe_action_reason.strip()
+    if bool(measure) == bool(reason):
+        raise WorkflowError("Record a temporary action or explain why no immediate action could safely be taken.")
+    if measure:
+        work_controls.record_control(
+            db,
+            h,
+            actor,
+            hazard_addressed=taxonomy.get(c.category_code).name,
+            measure=measure,
+            implemented_by=c.implemented_by,
+            implemented_at=field_utc(c.implemented_at),
+            residual_consequence=c.temporary_consequence,
+            residual_likelihood=c.temporary_likelihood,
+            review_at=field_utc(c.review_at),
+            expires_at=field_utc(c.expires_at or c.review_at),
+            at=now,
+            at_confirmation=True,
+        )
+    else:
+        h.no_safe_action_reason = reason
+        _event(db, h, actor, "no_safe_action", reason, at=now)
+    h.action_owner_id, h.action_due_at = h.area.owner_id, h.due_at
+    if c.follow_up_action.strip():
+        owner_id = c.action_owner_id or h.area.owner_id
+        due = field_utc(c.action_due_at) or h.due_at
+        work_controls.add_action(db, h, actor, c.follow_up_action.strip(), owner_id, due, at=now, at_confirmation=True)
+        h.action_owner_id, h.action_due_at = owner_id, due
+    elif c.action_owner_id is not None or c.action_due_at is not None:
+        raise WorkflowError("Describe the permanent action for the selected owner or deadline.")
+
+
+def confirm(
+    db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime | None = None, *, field_submission: bool = False
+) -> Hazard:
     """Reporter confirms or corrects the AI suggestion; risk is scored and the hazard is routed or closed."""
     if h.status != Status.DRAFT:
         raise WorkflowError("Only a draft report can be confirmed; this one has already been confirmed")
@@ -416,6 +500,14 @@ def confirm(db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime |
         raise WorkflowError("Consequence must be 1-5")
     if c.likelihood not in risk.LEVELS:
         raise WorkflowError("Assess likelihood from 1-5; report counts do not determine it")
+    if (field_submission or h.intake_context is not None) and not c.assessment_note.strip():
+        raise WorkflowError(
+            "Explain the credible harm, exposure and existing controls behind the initial risk assessment."
+        )
+    if c.fixed_on_spot is None:
+        raise WorkflowError("Answer ‘Have you completed the corrective action?’")
+    if c.fixed_on_spot and c.no_safe_action_reason.strip():
+        raise WorkflowError("Use the completed or the incomplete corrective action branch.")
     if c.fixed_on_spot and not c.closure_action.strip():
         raise WorkflowError("Describe the action taken when the hazard was fixed on the spot")
     _claim_transition(db, h)
@@ -438,13 +530,16 @@ def confirm(db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime |
         h,
         actor,
         "confirmed",
-        f"{taxonomy.get(c.category_code).name}; C{r.consequence} x L{r.likelihood} = {r.score} ({r.level})",
+        f"{taxonomy.get(c.category_code).name}; C{r.consequence} x L{r.likelihood} = {r.score} ({r.level}). "
+        f"Reporter selected {risk.consequence_levels()[r.consequence]['name']} and "
+        f"{risk.likelihood_levels()[r.likelihood]['name']}. {h.assessment_note or h.description}",
         at=now,
     )
 
     if c.fixed_on_spot:
         suffix = _record_controls(h, c.control_type, c.residual_consequence, c.residual_likelihood)
         _closure_evidence(db, h, c.closure_photo_path, c.closure_evidence_note, c.cause_note, c.source_action)
+        h.residual_assessment_note = c.residual_assessment_note.strip() or c.closure_action.strip()
         h.closed_on_spot = True
         h.closed_at, h.closed_by_id = now, actor.id
         h.closure_action = c.closure_action.strip()
@@ -456,12 +551,20 @@ def confirm(db: Session, h: Hazard, actor: User, c: Confirmation, at: datetime |
             actor,
             Status.PENDING_VERIFICATION,
             "closed",
-            f"Fixed on the spot: {h.closure_action}{suffix}",
+            f"Fixed on the spot: {h.closure_action}{suffix}. Basis: {h.residual_assessment_note}. "
+            f"Evidence: {h.closure_photo_path or h.closure_evidence_note}",
             at=now,
         )
     else:
         h.assignee_id = h.area.owner_id
         _move(db, h, actor, Status.OPEN, "assigned", f"Routed to Area Owner {h.area.owner.name}", at=now)
+        if field_submission or h.intake_context is not None:
+            _open_response(db, h, actor, c, now)
+
+    if h.photo_exception_reason and h.photo_follow_up:
+        message = f"Photography follow-up for case #{h.id}: {h.photo_follow_up}"
+        db.add(Notification(user_id=h.area.owner_id, hazard=h, message=message, created_at=now))
+        _event(db, h, actor, "photo_follow_up_assigned", f"Area Owner {h.area.owner.name} notified. {message}", at=now)
 
     from .photo_feedback import capture_confirmation
 
@@ -536,6 +639,7 @@ def close(
     cause_note: str = "",
     source_action: str = "",
     closure_evidence_note: str = "",
+    residual_assessment_note: str = "",
 ) -> Hazard:
     """OPEN/PLANNED -> PENDING_VERIFICATION: the owner documents what was done, the type of control
     (ADOSH-SF hierarchy of controls) and the residual consequence; someone else verifies it."""
@@ -551,7 +655,16 @@ def close(
     now = at or utcnow()
     h.closed_at, h.closed_by_id = now, actor.id
     h.closure_action, h.closure_photo_path = action.strip(), photo_path
-    _move(db, h, actor, Status.PENDING_VERIFICATION, "closed", h.closure_action + suffix, at=now)
+    h.residual_assessment_note = residual_assessment_note.strip() or action.strip()
+    _move(
+        db,
+        h,
+        actor,
+        Status.PENDING_VERIFICATION,
+        "closed",
+        f"{h.closure_action}{suffix}. Basis: {h.residual_assessment_note}. Evidence: {photo_path or h.closure_evidence_note}",
+        at=now,
+    )
     db.flush()
     return h
 
@@ -569,8 +682,39 @@ def _closure_evidence(
 
 
 def can_verify(user: User, h: Hazard) -> bool:
-    """A supervisor or the reporter, but never the person who closed it (four-eyes principle)."""
+    """Roles allowed to review a case or reopen it after independent verification."""
     return user.role == Role.SUPERVISOR or user.id == h.reporter_id
+
+
+def verifiable_case_ids(db: Session, user: User, cases: Iterable[Hazard]) -> set[int]:
+    """Pending closures this reviewer can independently approve in the current repair cycle."""
+    from .work_models import PermanentAction
+
+    eligible = {
+        h.id
+        for h in cases
+        if h.status == Status.PENDING_VERIFICATION and can_verify(user, h) and h.closed_by_id != user.id
+    }
+    if not eligible:
+        return set()
+    # Every action must be completed before a cycle is verified. Rejection requests another
+    # submission in that same cycle. Only a reopening starts a new scope of accountable work.
+    later_reopening = (
+        select(HazardEvent.id)
+        .where(
+            HazardEvent.hazard_id == PermanentAction.hazard_id,
+            HazardEvent.kind == "reopened",
+            HazardEvent.at > PermanentAction.created_at,
+        )
+        .exists()
+    )
+    contributed = select(PermanentAction.hazard_id).where(
+        PermanentAction.hazard_id.in_(eligible),
+        PermanentAction.completed_at.is_not(None),
+        (PermanentAction.owner_id == user.id) | (PermanentAction.completed_by_id == user.id),
+        ~later_reopening,
+    )
+    return eligible.difference(db.scalars(contributed))
 
 
 def verify(db: Session, h: Hazard, actor: User, note: str = "", at: datetime | None = None) -> Hazard:
@@ -582,6 +726,13 @@ def verify(db: Session, h: Hazard, actor: User, note: str = "", at: datetime | N
         raise WorkflowError("Describe what you checked before verifying the closure")
     now = at or utcnow()
     _claim_transition(db, h)
+    from .work_controls import require_completed_actions
+
+    if h.id not in verifiable_case_ids(db, actor, (h,)):
+        raise PermissionDenied(
+            "Independent verification requires a reviewer who did not own or complete permanent work in this repair cycle."
+        )
+    require_completed_actions(db, h)
     _move(db, h, actor, Status.CLOSED, "verified", note.strip() or "Closure verified", at=now)
     h.verified_at, h.verified_by_id = now, actor.id
     db.flush()
@@ -869,7 +1020,7 @@ def action_cards(db: Session, user: User, now: datetime | None = None) -> list[d
 
     if user.role == Role.REPORTER:
         drafts = db.scalars(select(Hazard).where(Hazard.reporter_id == user.id, Hazard.status == Status.DRAFT)).all()
-        mine_pending = [h for h in pending if h.reporter_id == user.id and h.closed_by_id != user.id]
+        mine_pending = verifiable_case_ids(db, user, pending)
         mine_late = [h for h in late if h.reporter_id == user.id]
         return [
             card(len(drafts), "Reports to confirm", "Photo uploaded, not yet confirmed.", "/#my-reports", "warn"),
@@ -894,7 +1045,7 @@ def action_cards(db: Session, user: User, now: datetime | None = None) -> list[d
             card(len(waiting), "Awaiting action", "Open or planned, site-wide.", "/queue", "warn"),
             card(len(late), "Overdue", "Past target date, site-wide.", "/analysis#od-h", "danger"),
             card(
-                sum(h.closed_by_id != user.id for h in pending),
+                len(verifiable_case_ids(db, user, pending)),
                 "To verify",
                 "Closures waiting for your check.",
                 "/hazards?status=pending_verification",
@@ -918,10 +1069,11 @@ def role_home(db: Session, user: User, now: datetime | None = None) -> dict:
     active = list(db.scalars(select(Hazard).where(Hazard.status.in_(ACTIVE))))
     by_risk = sorted(active, key=lambda h: (-(h.risk_score or 0), h.due_at or now))
     out: dict = {"role": user.role.value, "now": now, "actions": action_cards(db, user, now)}
+    verifiable = verifiable_case_ids(db, user, active) if user.role in (Role.REPORTER, Role.SUPERVISOR) else set()
     if user.role == Role.REPORTER:
         mine = db.scalars(select(Hazard).where(Hazard.reporter_id == user.id).order_by(Hazard.created_at.desc()))
         out["my_reports"] = list(mine.all())[:20]
-        out["to_verify"] = [h for h in active if h.status == Status.PENDING_VERIFICATION and h.reporter_id == user.id]
+        out["to_verify"] = [h for h in active if h.id in verifiable]
     elif user.role == Role.AREA_OWNER:
         out["today"] = my_areas_today(db, user, now)
         mine = [h for h in active if h.status in AWAITING_ACTION and user.id in (h.assignee_id, h.action_owner_id)]
@@ -933,7 +1085,7 @@ def role_home(db: Session, user: User, now: datetime | None = None) -> dict:
     elif user.role == Role.SUPERVISOR:
         out["shift"] = shift_summary(db, user, now)
         out["to_verify"] = sorted(
-            (h for h in active if h.status == Status.PENDING_VERIFICATION and h.closed_by_id != user.id),
+            (h for h in active if h.id in verifiable),
             key=lambda h: h.closed_at or now,
         )
         out["urgent"] = [h for h in by_risk if h.risk_level in HIGH_LEVELS]

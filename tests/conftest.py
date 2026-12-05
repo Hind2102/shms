@@ -11,6 +11,11 @@ from shms.settings import override_settings
 
 # Every new closure must record the ADOSH-SF control type and the residual consequence (v1.4.0). Tests that are
 # about something else close hazards with these neutral values.
+OPEN_RESPONSE = {
+    "assessment_note": "Synthetic assessment based on the stated exposure.",
+    "fixed_on_spot": False,
+    "no_safe_action_reason": "Synthetic fixture: could not safely intervene.",
+}
 CLOSE = {
     "control_type": "procedural",
     "residual_consequence": 1,

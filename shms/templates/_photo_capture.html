@@ -6,4 +6,7 @@
     {% elif h.location_source == 'device' %}{{ h.location_latitude }}, {{ h.location_longitude }} — from the reporter's device when uploading{% if h.location_accuracy_m is not none %} (± {{ h.location_accuracy_m | round | int }} m){% endif %}; confirm this is the observation location
     {% elif h.location_source == 'manual' %}{{ h.location_latitude }}, {{ h.location_longitude }} — corrected by reporter
     {% else %}Not recorded — select the area and equipment{% endif %}</dd>
+  {% if h.photo_latitude is not none %}<dt>Original photo GPS</dt><dd>{{ h.photo_latitude }}, {{ h.photo_longitude }}</dd>{% endif %}
+  {% if h.intake_context %}<dt>Location selected at intake</dt><dd>{{ h.intake_context.area }} · {{ h.intake_context.equipment_id or 'Area only' }}</dd>
+  {% if h.intake_context.device %}<dt>Device location at upload</dt><dd>{{ h.intake_context.device.latitude }}, {{ h.intake_context.device.longitude }}{% if h.intake_context.device.accuracy_m is not none %} (± {{ h.intake_context.device.accuracy_m }} m){% endif %}</dd>{% endif %}{% endif %}
 </dl>

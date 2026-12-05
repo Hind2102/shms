@@ -3,7 +3,7 @@
 import re
 
 from shms.detection.mock import MockDetector
-from tests.conftest import jpeg_bytes, login
+from tests.conftest import OPEN_RESPONSE, jpeg_bytes, login
 from tests.test_api import REPORTER, h
 
 SAFE_WORDS = re.compile(r"\bsafe\b|no violation|no missing ppe detected|all clear|compliant", re.I)
@@ -13,7 +13,7 @@ def _draft(client, name: str, area: str = "DIG") -> int:
     r = client.post(
         "/api/hazards",
         headers=h(REPORTER),
-        data={"area_code": area},
+        data={"time_unknown": True, "area_code": area},
         files={"photo": (name, jpeg_bytes(), "image/jpeg")},
     )
     assert r.status_code == 201
@@ -54,7 +54,7 @@ def test_hazard_page_does_not_call_an_empty_ai_result_no_hazard(client):
     client.post(
         f"/api/hazards/{hid}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_gloves", "consequence": 2, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_gloves", "consequence": 2, "likelihood": 1},
     )
     login(client, REPORTER)
     text = _visible_text(client.get(f"/hazards/{hid}").text)

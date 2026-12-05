@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
-from .. import equipment, operations, policy, risk, taxonomy
+from .. import equipment, operations, policy, recurrence, risk, taxonomy
 from ..db import get_session
 from ..models import Area, Hazard, HazardEvent, Status, User
 from .pages import page_user, render
@@ -122,12 +122,15 @@ def closure_library(
     pages = max(1, (len(matches) + PAGE_SIZE - 1) // PAGE_SIZE)
     page = min(page, pages)
     filters = dict(q=q, area=area, category=category, asset=asset, control=control, level=level, start=start, end=end)
+    visible = matches[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]
     return render(
         request,
         "closures.html",
         user,
         db,
-        cases=matches[(page - 1) * PAGE_SIZE : page * PAGE_SIZE],
+        cases=visible,
+        investigations=recurrence.case_investigations(db, [h for h, _ in visible]),
+        current_findings=recurrence.current_findings,
         filters=filters,
         filtered=any(filters.values()),
         assets=assets,

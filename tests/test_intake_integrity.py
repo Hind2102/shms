@@ -12,14 +12,14 @@ from shms import equipment
 from shms.main import create_app
 from shms.models import Area, Hazard
 from shms.web import pages
-from tests.conftest import jpeg_bytes, login
+from tests.conftest import OPEN_RESPONSE, jpeg_bytes, login
 from tests.test_api import REPORTER, SUPERVISOR, h
 
 
 def submit(client, key, *, photo=None, **fields):
     return client.post(
         "/api/hazards",
-        data={"area_code": "DIG", **fields},
+        data={"time_unknown": True, "area_code": "DIG", **fields},
         headers={**h(REPORTER), "Idempotency-Key": key},
         files={"photo": ("intake_no_hard_hat.jpg", photo if photo is not None else jpeg_bytes(), "image/jpeg")},
     )
@@ -35,7 +35,7 @@ def test_retry_checks_original_image_and_context_after_area_correction(client, d
     login(client, REPORTER)
     confirmation = client.post(
         f"/hazards/{case.id}/confirm",
-        data={"area_id": lab_id, "category_code": "floor_liquid", "consequence": 2, "likelihood": 1},
+        data={**OPEN_RESPONSE, "area_id": lab_id, "category_code": "floor_liquid", "consequence": 2, "likelihood": 1},
         follow_redirects=False,
     )
     assert confirmation.status_code == 303
@@ -130,7 +130,7 @@ def test_historical_key_is_unverifiable_and_intake_evidence_unknown(client, db, 
 def test_unkeyed_upload_with_no_eligible_suggestion_records_known_absence(client):
     report = client.post(
         "/api/hazards",
-        data={"area_code": "LAB"},
+        data={"time_unknown": True, "area_code": "LAB"},
         headers=h(REPORTER),
         files={"photo": ("intake_no_hard_hat.jpg", jpeg_bytes(), "image/jpeg")},
     )
@@ -140,7 +140,7 @@ def test_unkeyed_upload_with_no_eligible_suggestion_records_known_absence(client
     decision = client.post(
         f"/api/hazards/{draft['id']}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "floor_liquid", "consequence": 2, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "floor_liquid", "consequence": 2, "likelihood": 1},
     )
     assert decision.status_code == 200
     login(client, SUPERVISOR)

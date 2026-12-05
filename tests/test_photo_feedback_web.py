@@ -12,7 +12,7 @@ import pytest
 from shms import auth
 from shms import settings as settings_module
 from shms.models import Hazard
-from tests.conftest import login
+from tests.conftest import OPEN_RESPONSE, login
 from tests.test_api import OWNER_DIG, REPORTER, SUPERVISOR, create, h
 
 QUEUE = "/monitoring/photo-feedback"
@@ -24,7 +24,7 @@ def confirmed_photo(client, reporter=REPORTER):
     confirmed = client.post(
         f"/api/hazards/{case}/confirm",
         headers=h(reporter),
-        json={"category_code": "floor_liquid", "consequence": 2, "likelihood": 2},
+        json={**OPEN_RESPONSE, "category_code": "floor_liquid", "consequence": 2, "likelihood": 2},
     )
     assert confirmed.status_code == 200
     return case
