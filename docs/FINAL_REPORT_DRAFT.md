@@ -20,7 +20,7 @@ The reporter selects both consequence and likelihood, explains the assessment an
 
 A completed repair needs an after-photo or alternative evidence, residual consequence and likelihood, and independent verification. An incomplete repair goes to the Area Owner with the temporary measure or the reason no immediate action was safe. Supervisors review temporary risk and expiry. Each permanent action has an owner, deadline and completion evidence. Rejection and reopening retain earlier events and photographs.
 
-## 3. Proposal-to-delivery evaluation
+## 3. Testing, evaluation and results
 
 Table 1. Proposal objectives, implementation and evidence. Timings apply to the submitted local build.
 
@@ -37,7 +37,7 @@ Software verification covers missing evidence, self-verification, duplicate subm
 
 The real timing check uses an Apple M5 Pro with a 15-core CPU and 24 GB unified memory. After one warm-up call, it uploads the same labelled image three times. The table reports maxima. The dashboard and map clocks start immediately before the confirmation request. The dashboard count is checked first and the heat-map pixels are compared afterward. Cold start, human decision time and refinery-network latency remain unmeasured.
 
-## 4. Model evidence and limitations
+### Model evidence and limitations
 
 SH17 (Ahmad and Rahimi, 2024, CC BY-NC-SA 4.0) contains PPE objects and body parts. Geometric rules derive the image-level reference labels. Table 2 reports frozen YOLOv9e results at the 0.35 operating threshold. The historical detector-only p95 was 0.15 seconds per image. The project also compared YOLOv8s and a local Ollama vision-language model.
 
@@ -56,7 +56,7 @@ A simulated reporter accepted 97.2% of suggestions. Actual field acceptance rema
 
 Hind Alhmoudi, the project author, states that she (R1) and two safety supervisors at her company (R2 and R3) each personally assessed the photographs, made their own manual judgements and confirmed every final response. She explains that the electronic forms were prefilled to save time. All three reviewers confirmed 60 photographs and 180 final responses each: 540 human-confirmed responses in total. R1 filled 26 blanks and corrected 2/154 ChatGPT suggestions. R2 and R3 changed 5/180 and 2/180 of R1’s prefilled answers. All three agreed on 175/180 questions (hard hat 59/60, eyes 56/60, gloves 60/60). Five answers differed across four photos. None selected “uncertain”. “Not assessable” counts were 20, 17 and 18 for R1–R3. Shared prefills limit agreement estimates. Blinded independence and detector accuracy remain unestablished by this study. The separate blinded protocol has received no qualifying returns.
 
-## 5. Deliverables, setup and use
+## 4. Deliverables, setup and use
 
 Repository: https://github.com/Hind2102/shms
 
@@ -68,7 +68,7 @@ A supervisor or area owner reviews candidate matches for the same equipment and 
 
 The dashboard separates reports received, outstanding cases at period end and verified closures. A manager or supervisor in the authenticated workspace can download a case or filtered-period audit package with a PDF summary, structured records, available evidence images and file checksums. Temporary-control decisions and closure verification remain separate from photo-label approval. Conflicting approved labels for one image and question stay out of the training export until reviewed.
 
-## 6. Conclusion
+## 5. Conclusion
 
 SHMS demonstrates traceable reporting, temporary protection, permanent repair and review of repeat hazards on synthetic refinery records. Local tests establish software behaviour and response times. External model performance, shared annotation prefills and the absence of a field acceptance study limit claims about refinery operation. The layout and GPS fixture are illustrative. Physical phone scanning and surveyed positioning remain unverified.
 

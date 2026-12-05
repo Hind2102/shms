@@ -112,6 +112,7 @@ def render(args: argparse.Namespace) -> None:
     heading = ParagraphStyle(
         "Heading", fontName=BOLD, fontSize=14, leading=16.1, spaceBefore=12, spaceAfter=6, keepWithNext=True
     )
+    subheading = ParagraphStyle("Subheading", parent=heading, fontSize=12, leading=13.8)
     caption = ParagraphStyle("Caption", fontName=BODY, fontSize=10, leading=10, spaceAfter=6)
     title = ParagraphStyle("Title", parent=body, fontName=BOLD, fontSize=16, leading=18.4, alignment=TA_CENTER)
     author = ParagraphStyle("Author", parent=body, alignment=TA_CENTER)
@@ -134,9 +135,13 @@ def render(args: argparse.Namespace) -> None:
         elif block == "Hind Alhmoudi":
             story.append(Paragraph(block, author))
         elif block.startswith("## "):
-            if block.startswith(("## 3.", "## 4.", "## 5.")):
+            if block.startswith(("## 3.", "## 4.")):
                 story.append(PageBreak())
             story.append(Paragraph(escape(block[3:]), heading))
+        elif block.startswith("### "):
+            if block == "### Model evidence and limitations":
+                story.append(PageBreak())
+            story.append(Paragraph(escape(block[4:]), subheading))
         elif block.startswith("Figure 1."):
             story.extend([architecture(), Paragraph(escape(block), caption)])
         elif block.startswith(("Table 1.", "Table 2.")):
