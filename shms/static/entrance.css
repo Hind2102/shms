@@ -16,34 +16,13 @@ button, summary { cursor: pointer; }
 .skip-link:focus { transform: none; }
 .public-demo { padding: 8px 16px; background: #fff1d2; color: #533812; font-size: .875rem; text-align: center; }
 .entrance { display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr); min-height: 100vh; min-height: 100svh; }
-.refinery {
-  isolation: isolate;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: clamp(28px, 4.5vw, 84px);
-  background: #28485f;
-  color: #fff;
-}
-.refinery-photo, .refinery::after { width: 100%; height: 100%; position: absolute; inset: 0; z-index: -1; }
-.refinery-photo { object-fit: cover; object-position: 52% center; }
-.refinery::after {
-  content: "";
-  background: linear-gradient(180deg, rgb(9 30 46 / 44%), transparent 27%, transparent 47%, rgb(8 27 41 / 84%));
-}
+.refinery { position: relative; background: #28485f; }
+.refinery-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 52% center; }
 .entrance-mark {
-  align-self: flex-start;
-  max-width: 100%;
-  padding: .55em .8em .55em .72em;
-  border-inline-start: 3px solid #ed9a0b;
-  background-color: rgb(9 31 50 / 88%);
-  font-size: clamp(1.45rem, 2.35vw, 2.5rem);
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  font-size: clamp(1.1rem, 1.8vw, 1.5rem);
   line-height: 1;
 }
-.entrance-mark .shms-wordmark { display: flex; }
-.entrance-mark .shms-wordmark, .entrance-mark .shms-wordmark .brand-name { color: white; }
-.entrance-mark .shms-wordmark b { font-size: 2.15em; }
 .entrance-mark .brand-name-stacked { display: none; }
 main { display: grid; align-items: center; min-width: 0; padding: clamp(32px, 5vw, 90px); }
 .access { width: 100%; max-width: 31rem; margin: 0 auto; }
@@ -102,9 +81,8 @@ input:not([type="hidden"]), select {
 }
 @media (max-width: 700px) {
   .entrance { display: block; min-height: auto; }
-  .refinery { min-height: clamp(150px, 24svh, 200px); padding: 18px 24px; }
+  .refinery { min-height: clamp(150px, 24svh, 200px); }
   .refinery-photo { object-position: center 48%; }
-  .refinery::after { background: linear-gradient(90deg, rgb(7 27 42 / 74%), rgb(7 27 42 / 3%) 83%); }
   .entrance-mark { font-size: clamp(1rem, 4.4vw, 1.35rem); }
   main { padding: 28px 24px; }
   .access { max-width: 35rem; }
@@ -117,5 +95,5 @@ input:not([type="hidden"]), select {
 @media (max-width: 360px) {
   .entrance-mark .brand-name-wide { display: none; }
   .entrance-mark .brand-name-stacked { display: block; }
-  main, .refinery { padding-inline: 16px; }
+  main { padding-inline: 16px; }
 }
