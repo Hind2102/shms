@@ -18,15 +18,19 @@ def glove(quote="without gloves"):
 
 def transport(reply, *, done=True, reason="stop", model="qwen2.5vl:7b", seen=None):
     def respond(request):
+        payload = json.loads(request.content)
         if seen is not None:
-            seen.append(json.loads(request.content))
+            seen.append(payload)
+        content = reply
+        if "disposition" in payload["format"]["properties"] and "disposition" not in reply:
+            content = {"disposition": "observed"}
         return httpx.Response(
             200,
             json={
                 "model": model,
                 "done": done,
                 "done_reason": reason,
-                "message": {"role": "assistant", "content": json.dumps(reply)},
+                "message": {"role": "assistant", "content": json.dumps(content)},
             },
         )
 
@@ -56,6 +60,9 @@ def test_text_only_separates_untrusted_input_and_preserves_exact_quote():
 @pytest.mark.parametrize(
     "change",
     [
+        {"choice": "new_model_class"},
+        {"choice": "ppe/boots"},
+        {"choice": "ppe/"},
         {"category": "new_model_class"},
         {"group": "condition"},
         {"subtype": "boots"},
@@ -152,7 +159,58 @@ def test_quote_schema_offers_the_original_case_and_clause_without_paraphrasing()
     text = "Liquid by a valve, a hose across the walkway, and a worker without gloves."
     seen = []
     api().classify(text, transport=transport({"status": "no_hazard", "observations": []}, seen=seen))
-    quote = seen[0]["format"]["properties"]["observations"]["items"]["properties"]["quote"]
+    quote = seen[-1]["format"]["$defs"]["quote"]
     assert "a hose across the walkway" in quote["enum"]
     assert "a worker without gloves" in quote["enum"]
     assert all(candidate in text for candidate in quote["enum"])
+
+
+def test_negative_review_ends_before_any_catalog_request():
+    seen = []
+    service = api()
+    result = service.classify(
+        "No current issue was observed.", transport=transport({"disposition": "no_hazard"}, seen=seen)
+    )
+    assert result == {"status": "no_hazard", "observations": []}
+    assert len(seen) == 1
+    assert "disposition" in seen[0]["format"]["properties"]
+
+
+def test_schema_restricts_parent_and_subtype_as_one_choice():
+    seen = []
+    item = glove()
+    service = api()
+    result = service.classify(
+        "Worker without gloves.", transport=transport({"status": "suggestions", "observations": [item]}, seen=seen)
+    )
+    assert result["observations"][0]["subtype"] == "gloves"
+    branches = seen[-1]["format"]["properties"]["observations"]["items"]["anyOf"]
+    options = {branch["properties"]["category"]["enum"][0]: branch["properties"]["subtype"] for branch in branches}
+    assert options["moving_parts"] == {"type": "null"}
+    assert "gloves" in options["ppe"]["enum"]
+    assert "guard_missing" not in options["ppe"]["enum"]
+
+
+def test_both_provider_calls_contain_only_description_and_configured_task_material():
+    seen = []
+    description = "A technician without gloves."
+    api().classify(description, transport=transport({"status": "suggestions", "observations": [glove()]}, seen=seen))
+    assert len(seen) == 2
+    for request in seen:
+        assert set(request) == {"messages", "model", "format", "options", "stream"}
+        system, user = request["messages"]
+        assert system["role"] == "system" and user["role"] == "user"
+        assert set(user) == {"role", "content"}
+        assert json.loads(user["content"]) == {"description": description}
+        assert description not in system["content"]
+        assert not request["stream"]
+
+
+def test_complete_but_over_capacity_response_is_never_partially_returned():
+    service = api()
+    phrases = [f"worker {i} without gloves" for i in range(9)]
+    inputs = "; ".join(phrases)
+    with pytest.raises(service.ModelUnavailable):
+        service.classify(
+            inputs, transport=transport({"status": "suggestions", "observations": [glove(q) for q in phrases]})
+        )

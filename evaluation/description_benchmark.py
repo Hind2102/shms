@@ -10,15 +10,22 @@ from pathlib import Path
 
 from shms import description_model, observation_taxonomy
 
-FIXTURE = Path(__file__).with_name("description_cases_v1.tsv")
-FIXTURE_SHA256 = "28ed325c61590ac26a99857487af06f249a0b762f456cb3604c3b62698edbe56"
+FIXTURE_DIGESTS = {
+    "v1": "28ed325c61590ac26a99857487af06f249a0b762f456cb3604c3b62698edbe56",
+    "v2": "f76e1bdd202c242417eacbb08d49c62ae65e2a13d559b9dd264841ecc500c240",
+}
+LABEL_SOURCES = {
+    "v1": "Synthetic reference descriptions and labels specified before inference by the implementing assistant. No human annotators.",
+    "v2": "Separately authored synthetic descriptions and labels from the taxonomy implementation agent, without reading the classifier prompt or initial benchmark. Frozen before evaluation. No human annotators.",
+}
 
 
-def cases():
-    if hashlib.sha256(FIXTURE.read_bytes()).hexdigest() != FIXTURE_SHA256:
+def cases(version):
+    fixture = Path(__file__).with_name(f"description_cases_{version}.tsv")
+    if hashlib.sha256(fixture.read_bytes()).hexdigest() != FIXTURE_DIGESTS[version]:
         raise ValueError("The frozen description fixture has changed.")
     result = []
-    for line in FIXTURE.read_text().splitlines():
+    for line in fixture.read_text().splitlines():
         case_id, text, label = line.split("\t")
         observations = []
         if label not in ("no_hazard", "needs_clarification"):
@@ -132,17 +139,25 @@ def main() -> None:
     parser.add_argument("--rescore", type=Path, help="Use a saved real model run without contacting the service.")
     parser.add_argument("--out", type=Path, help="Write a new results file. Existing results are preserved.")
     parser.add_argument("--model-digest", help="Installed Ollama model digest from the server /api/tags.")
+    parser.add_argument(
+        "--fixture",
+        choices=FIXTURE_DIGESTS,
+        help="Live input fixture (default v2); rescore detects the stored version.",
+    )
     args = parser.parse_args()
-    reference = cases()
+    version = args.fixture or "v2"
     if args.rescore:
         result = json.loads(args.rescore.read_text())
-        if result.get("fixture_sha256") != FIXTURE_SHA256:
+        version = result.get("dataset", "").removeprefix("description-cases-")
+        if args.fixture and args.fixture != version:
+            parser.error("Requested fixture differs from the saved run.")
+        if version not in FIXTURE_DIGESTS or result.get("fixture_sha256") != FIXTURE_DIGESTS[version]:
             parser.error("Stored results do not use this fixture.")
     else:
         if not args.out or args.out.exists():
             parser.error("A new --out filename is required for a live run.")
         predicted = []
-        for case in reference:
+        for case in cases(version):
             try:
                 response = description_model.classify(case["description"])
             except description_model.ModelUnavailable as exc:
@@ -150,9 +165,9 @@ def main() -> None:
             predicted.append({"id": case["id"], **response})
             print(f"{case['id']} {response['status']}", flush=True)
         result = {
-            "dataset": "description-cases-v1",
-            "fixture_sha256": FIXTURE_SHA256,
-            "label_source": "Synthetic reference descriptions and labels specified before inference by the implementing assistant. No human annotators.",
+            "dataset": f"description-cases-{version}",
+            "fixture_sha256": FIXTURE_DIGESTS[version],
+            "label_source": LABEL_SOURCES[version],
             "model": description_model.model_id(),
             "model_digest": args.model_digest,
             "prompt": description_model.PROMPT_VERSION,
@@ -163,7 +178,7 @@ def main() -> None:
             ).hexdigest(),
             "predictions": predicted,
         }
-    result["scores"] = score(reference, result["predictions"], list(observation_taxonomy.by_id()))
+    result["scores"] = score(cases(version), result["predictions"], list(observation_taxonomy.by_id()))
     if args.out:
         with args.out.open("x") as output:
             output.write(json.dumps(result, indent=2, ensure_ascii=False) + "\n")

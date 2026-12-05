@@ -26,3 +26,14 @@ def test_attempts_remain_in_denominators_and_tags_are_not_extra_occurrences():
     assert result["predicted_occurrences"] == 1
     assert result["unclear"]["reference"] == 1
     assert result["unavailable"] == 1
+
+
+def test_separate_frozen_holdouts_cover_every_category_without_shared_descriptions():
+    from evaluation.description_benchmark import cases
+    from shms.observation_taxonomy import by_id
+
+    first, second = cases("v1"), cases("v2")
+    assert len(first) == 38 and len(second) == 34
+    assert not {r["description"] for r in first}.intersection(r["description"] for r in second)
+    for fixture in (first, second):
+        assert {obs["category"] for r in fixture for obs in r["observations"]} == set(by_id())
