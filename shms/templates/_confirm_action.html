@@ -1,0 +1,78 @@
+{% macro level_select(id, name, label, levels) %}
+<div><label for="{{ id }}">{{ label }}</label>
+<select id="{{ id }}" name="{{ name }}" data-needed>
+  <option value="">Choose 1–5</option>
+  {% for n, spec in levels.items() %}<option value="{{ n }}" {% if s.get(name) == n|string %}selected{% endif %}>{{ n }} · {{ spec.name }}</option>{% endfor %}
+</select></div>
+{% endmacro %}
+<fieldset id="action-step" class="intake-step">
+  <legend class="sr-only">Action and submit</legend>
+  <h2 id="action-heading" tabindex="-1">Action and submit <small>Step 3 of 3</small></h2>
+  <fieldset class="action-choice"><legend>What action did you take?</legend>
+    {% for value,id,label in [('corrected','fixed','Corrected on the spot'),('temporary','unfixed','Temporary control in place'),('none','unable','Could not take immediate action')] %}
+      <label class="action-option" for="{{ id }}"><input id="{{ id }}" type="radio" name="action_path" value="{{ value }}" required {% if action_path == value %}checked{% endif %}> <span>{{ label }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <fieldset id="fixfields" class="action-fields" data-path="corrected"><legend>Completed correction</legend>
+    <label for="act">What did you correct?</label>
+    <textarea id="act" name="closure_action" data-needed rows="2">{{ s.get('closure_action','') }}</textarea>
+    <label for="fx-control">Highest type of control applied</label>
+    <select id="fx-control" name="control_type" data-needed><option value="">Choose the control</option>
+      {% for code,c in risk.control_types().items() %}<option value="{{ code }}" {% if s.get('control_type') == code %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <label for="cphoto">After-photo for independent verification</label>
+    <input id="cphoto" type="file" name="closure_photo" accept="image/*,.heic,.heif" aria-describedby="evidence-help">
+    <p id="evidence-help" class="small muted">Attach a photo or describe the alternative evidence below.</p>
+    <details id="alternative-evidence"{% if s.get('closure_evidence_note') %} open{% endif %}><summary>Use alternative evidence</summary>
+      <label for="fx-evidence">Why is a photo unavailable or unsuitable, and what can the verifier check?</label>
+      <textarea id="fx-evidence" name="closure_evidence_note" rows="2" placeholder="For example, give the inspection result or work order.">{{ s.get('closure_evidence_note','') }}</textarea>
+    </details>
+    <div class="field-grid">
+      {{ level_select('fx-res', 'residual_consequence', 'Residual consequence', consequences) }}
+      {{ level_select('fx-res-likelihood', 'residual_likelihood', 'Residual likelihood', risk.likelihood_levels()) }}
+    </div>
+    <p id="fx-res-out" class="risk-preview" aria-live="polite">Choose both levels to see residual risk.</p>
+    <label for="fx-basis">What exposure remains after the correction?</label>
+    <textarea id="fx-basis" name="residual_assessment_note" rows="2" data-needed>{{ s.get('residual_assessment_note','') }}</textarea>
+    <details id="source-review" {% if related or s.get('cause_note') or s.get('source_action') %}open{% endif %}><summary>Source investigation and follow-up</summary>
+      <p class="small muted">Equipment with earlier reports requires both entries before verification.</p>
+      <label for="fx-cause">What did you find about the source?</label>
+      <textarea id="fx-cause" name="cause_note" rows="2">{{ s.get('cause_note','') }}</textarea>
+      <label for="fx-source-action">Source correction or follow-up</label>
+      <textarea id="fx-source-action" name="source_action" rows="2">{{ s.get('source_action','') }}</textarea>
+    </details>
+    <p class="small muted">A different eligible reviewer must verify the correction before the case can close.</p>
+  </fieldset>
+  <fieldset id="openfields" class="action-fields" data-path="temporary"><legend>Temporary control</legend>
+    <label for="immediate-action">What temporary measure is in place?</label>
+    <textarea id="immediate-action" name="immediate_action" data-needed rows="2">{{ s.get('immediate_action','') }}</textarea>
+    <div class="field-grid">
+      <div><label for="implemented-by">Who implemented it?</label><input id="implemented-by" name="implemented_by" value="{{ s.get('implemented_by','') }}" data-needed maxlength="150"></div>
+      <div><label for="implemented-at">When was it applied? (site time)</label><input id="implemented-at" name="implemented_at" type="datetime-local" value="{{ s.get('implemented_at','') }}" data-needed></div>
+    </div>
+    <button type="button" id="applied-now" class="btn secondary" hidden>I applied it just now</button>
+    <div class="field-grid">
+      {{ level_select('temporary-consequence','temporary_consequence','Consequence with temporary control',consequences) }}
+      {{ level_select('temporary-likelihood','temporary_likelihood','Likelihood with temporary control',risk.likelihood_levels()) }}
+    </div>
+    <p id="temporary-risk-preview" class="risk-preview" aria-live="polite">Choose both levels to see temporary risk.</p>
+    <label for="review-at">Review or expiry time (site time)</label>
+    <input id="review-at" name="review_at" type="datetime-local" data-needed value="{{ s.get('review_at','') }}">
+    <details {% if s.get('expires_at') %}open{% endif %}><summary>Set a later expiry (optional)</summary>
+      <label for="expires-at">Expiry time (site time)</label><input id="expires-at" name="expires_at" type="datetime-local" value="{{ s.get('expires_at','') }}">
+    </details>
+  </fieldset>
+  <fieldset id="unavailable-fields" class="action-fields" data-path="none"><legend>Immediate action unavailable</legend>
+    <label for="no-safe-action">Why could no immediate action be taken safely?</label>
+    <textarea id="no-safe-action" name="no_safe_action_reason" data-needed rows="2">{{ s.get('no_safe_action_reason','') }}</textarea>
+  </fieldset>
+  <p class="small route-note" id="owner-routing">The Area Owner receives unfinished cases and plans the permanent action.</p>
+  <div id="submit-recap" class="submit-recap" hidden>
+    <h3>Report summary</h3>
+    <dl><dt>Location</dt><dd id="recap-location"></dd><dt>Observed</dt><dd id="recap-time"></dd><dt>Hazard</dt><dd id="recap-hazard"></dd><dt>Initial risk</dt><dd id="recap-risk"></dd><dt>Action</dt><dd id="recap-action"></dd></dl>
+  </div>
+  <div class="intake-actions">
+    <button class="btn secondary" type="button" id="back-risk" hidden>Back</button>
+    <button class="btn primary desktop-only" type="submit" data-submit>Submit report</button>
+  </div>
+</fieldset>

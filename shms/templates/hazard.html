@@ -4,7 +4,7 @@
 {% block bottom_action %}{% if h.status.value == 'pending_verification' and can_verify %}<button class="btn primary" type="submit" form="verify-form">Verify and close</button>{% elif h.status.value in ('open', 'planned') and can_act %}<a class="btn primary" href="#close-form">Close this hazard</a>{% else %}<a class="btn primary report-fab" href="/report">Report a hazard</a>{% endif %}{% endblock %}
 {% from "_flow.html" import diagram as flow_diagram %}
 {% block content %}
-{% if created %}<div class="alert ok">Report submitted.{% if h.status.value == 'open' %} Routed to {{ h.assignee.name }}.{% endif %}{% if risk.alert_reason(h.consequence, h.risk_level) %} Safety supervisor alerted ({{ risk.alert_reason(h.consequence, h.risk_level) }}).{% endif %}</div>{% endif %}
+{% if created %}<div class="alert ok">Report submitted. <a href="/hazards/{{ h.id }}">Case #{{ h.id }}</a> · {{ status(h.status) }} · {{ h.area.name }}.{% if h.status.value == 'open' %} Routed to {{ h.assignee.name }}.{% else %} Area owner: {{ h.area.owner.name }}.{% endif %}{% if risk.alert_reason(h.consequence, h.risk_level) %} Safety supervisor alerted ({{ risk.alert_reason(h.consequence, h.risk_level) }}).{% endif %}</div>{% endif %}
 {% if error %}<div class="alert err">{{ error }}</div>{% endif %}
 <h1>#{{ h.id }} · {{ h.category_code | cat }} {{ level(h.risk_level) }} {{ status(h.status) }}</h1>
 {{ flow_diagram(fl) }}

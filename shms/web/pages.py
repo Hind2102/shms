@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -23,6 +23,7 @@ from .. import (
     analysis,
     area_profiles,
     auth,
+    check_execution,
     equipment,
     escalate,
     flow,
@@ -605,7 +606,19 @@ def matrix(request: Request, user: User = Depends(page_user), db: Session = Depe
 # ------------------------------------------------------------------ stage 1: report and score
 
 
-def _report_form(request: Request, user: User, db: Session, idem_key: str, **fields) -> HTMLResponse:
+def _json_form(request: Request) -> bool:
+    return "application/json" in request.headers.get("accept", "")
+
+
+def _next_page(request: Request, url: str) -> Response:
+    if _json_form(request):
+        return JSONResponse({"case_url": url})
+    return RedirectResponse(url, status_code=303)
+
+
+def _report_form(request: Request, user: User, db: Session, idem_key: str, **fields) -> Response:
+    if fields.get("error") and _json_form(request):
+        return JSONResponse({"error": fields["error"], "idem_key": idem_key}, status_code=fields["status_code"])
     return render(
         request,
         "report.html",
@@ -678,6 +691,7 @@ def device_context(
 async def report_submit(
     request: Request,
     area_id: RecordId | None = Form(None),
+    area_from_equipment: bool = Form(False),
     x: int | None = Form(None),
     y: int | None = Form(None),
     photo: UploadFile | None = File(None),
@@ -693,7 +707,11 @@ async def report_submit(
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
 ):
-    area = db.get(Area, area_id) if area_id is not None else None
+    asset = equipment.all_equipment().get(equipment_id) if equipment_id else None
+    if asset and (area_from_equipment or area_id is None):
+        area = db.scalar(select(Area).where(Area.code == asset.area_code))
+    else:
+        area = db.get(Area, area_id) if area_id is not None else None
     if area is None:
         return _report_form(
             request, user, db, idem_key, error="Choose the area where you saw the hazard.", status_code=422
@@ -730,7 +748,7 @@ async def report_submit(
         return _report_form(request, user, db, idem_key, error=str(exc), status_code=422, **fields)
     except PhotoRejected as exc:
         return _report_form(request, user, db, idem_key, error=exc.detail, status_code=exc.status_code, **fields)
-    return RedirectResponse(f"/hazards/{h.id}/confirm", status_code=303)
+    return _next_page(request, f"/hazards/{h.id}/confirm")
 
 
 @contextmanager
@@ -868,6 +886,54 @@ def _experimental(path) -> conditions_vlm.ConditionCheck:
     )
 
 
+def _photo_review(h: Hazard) -> dict:
+    """Summarise only recorded, eligible PPE checks. An empty suggestion list is ambiguous."""
+    labels = {"no_hard_hat": "hard hat", "no_eye_protection": "eye protection", "no_gloves": "gloves"}
+    checks = {code: check_execution.for_category(h, code) for code in h.area.check_codes}
+    statuses = {item.get("status") for item in checks.values()}
+    negatives = [
+        labels[code]
+        for code, item in checks.items()
+        if code in labels and item.get("status") == "ran" and item.get("prediction") == "no"
+    ]
+    if not h.photo_path:
+        state = "no_photo"
+    elif h.ai_error:
+        state = "failed"
+    elif "mock" in statuses or (h.ai_model == "mock" and checks):
+        state = "mock"
+    elif h.ai_top_code in checks:
+        state = "suggestion"
+    elif negatives:
+        state = "negative"
+    elif not checks or statuses == {"disabled"}:
+        state = "disabled"
+    elif "failed" in statuses:
+        state = "failed"
+    elif "unknown" in statuses:
+        state = "unknown"
+    else:
+        state = "unassessable"
+    incomplete = any(c.get("status") != "ran" or c.get("prediction") not in {"yes", "no"} for c in checks.values())
+    return {"state": state, "negative_labels": negatives, "incomplete": incomplete}
+
+
+def _confirm_page(request: Request, user: User, db: Session, h: Hazard, **context) -> HTMLResponse:
+    return render(
+        request,
+        "confirm.html",
+        user,
+        db,
+        h=h,
+        suggestions=services.stored_suggestions(h),
+        photo_review=_photo_review(h),
+        consequences=risk.consequence_levels(),
+        areas=list(db.scalars(select(Area).order_by(Area.name))),
+        related=equipment.case_history(db, h.equipment_id, h.id),
+        **context,
+    )
+
+
 @router.get("/hazards/{hazard_id}/confirm")
 def confirm_form(
     hazard_id: RecordId,
@@ -879,21 +945,7 @@ def confirm_form(
     h = _hazard(db, hazard_id, user)
     if h.status != Status.DRAFT:
         return RedirectResponse(f"/hazards/{h.id}", status_code=303)
-    return render(
-        request,
-        "confirm.html",
-        user,
-        db,
-        h=h,
-        suggestions=services.stored_suggestions(h),
-        consequences=risk.consequence_levels(),
-        owners=list(
-            db.scalars(select(User).where(User.role.in_([Role.AREA_OWNER, Role.SUPERVISOR])).order_by(User.name))
-        ),
-        areas=list(db.scalars(select(Area).order_by(Area.name))),
-        related=equipment.case_history(db, h.equipment_id, h.id),
-        error=error,
-    )
+    return _confirm_page(request, user, db, h, error=error)
 
 
 @router.post("/hazards/{hazard_id}/confirm")
@@ -902,6 +954,8 @@ async def confirm_submit(
     category_code: str = Form(...),
     consequence: int = Form(...),
     description: str = Form(""),
+    combined_observation: bool = Form(False),
+    action_path: str | None = Form(None),
     fixed_on_spot: bool | None = Form(None),
     closure_action: str = Form(""),
     closure_photo: UploadFile | None = File(None),
@@ -934,12 +988,29 @@ async def confirm_submit(
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
 ):
+    if h.status != Status.DRAFT and _json_form(request):
+        return JSONResponse(
+            {"error": "This report was already submitted.", "case_url": f"/hazards/{h.id}"}, status_code=409
+        )
     if h.status != Status.DRAFT:  # refuse before anything is stored (security review, Phase 1b)
         return RedirectResponse(
             f"/hazards/{h.id}?error=This report has already been confirmed and cannot be confirmed again.",
             status_code=303,
         )
     try:
+        if action_path is not None:
+            if action_path not in {"corrected", "temporary", "none"}:
+                raise services.WorkflowError("Choose how the hazard was addressed.")
+            if fixed_on_spot is not None and fixed_on_spot != (action_path == "corrected"):
+                raise services.WorkflowError("Choose one action response.")
+            # Native forms submit collapsed controls too. Only the reporter's selected path is evidence.
+            fixed_on_spot = action_path == "corrected"
+            if action_path != "temporary":
+                immediate_action = ""
+            if action_path != "none":
+                no_safe_action_reason = ""
+        if combined_observation and not description.strip():
+            description = assessment_note
         report_context.update_draft(
             db,
             h,
@@ -990,29 +1061,31 @@ async def confirm_submit(
         db.rollback()
         if isinstance(exc, services.WorkflowConflict):
             raise
+        message = exc.detail if isinstance(exc, PhotoRejected) else str(exc)
+        if _json_form(request):
+            code = (
+                exc.status_code
+                if isinstance(exc, PhotoRejected)
+                else 403
+                if isinstance(exc, services.PermissionDenied)
+                else 422
+            )
+            return JSONResponse({"error": message}, status_code=code)
         submitted = {
             key: value
             for key, value in (await request.form()).items()
             if isinstance(value, str) and key != "csrf_token"
         }
-        return render(
+        return _confirm_page(
             request,
-            "confirm.html",
             user,
             db,
-            status_code=exc.status_code if isinstance(exc, PhotoRejected) else 200,
-            h=h,
-            suggestions=services.stored_suggestions(h),
-            consequences=risk.consequence_levels(),
-            owners=list(
-                db.scalars(select(User).where(User.role.in_([Role.AREA_OWNER, Role.SUPERVISOR])).order_by(User.name))
-            ),
-            areas=list(db.scalars(select(Area).order_by(Area.name))),
-            related=equipment.case_history(db, h.equipment_id, h.id),
+            h,
             submitted=submitted,
-            error=exc.detail if isinstance(exc, PhotoRejected) else str(exc),
+            error=message,
+            status_code=exc.status_code if isinstance(exc, PhotoRejected) else 200,
         )
-    return RedirectResponse(f"/hazards/{h.id}?created=1", status_code=303)
+    return _next_page(request, f"/hazards/{h.id}?created=1")
 
 
 # ------------------------------------------------------------------ stage 2: close and document
