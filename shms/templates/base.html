@@ -6,6 +6,7 @@
   <title>{% block title %}SHMS{% endblock %} · Site Hazard Management System</title>
   <link rel="icon" type="image/svg+xml" href="/static/shms-mark.svg">
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/identity.css">
   <link rel="stylesheet" href="/static/workspace.css">
   <link rel="stylesheet" href="/static/illustrated-map.css">
   {% block head %}{% endblock %}
@@ -20,7 +21,7 @@
 {% set review = get_settings().review_mode %}
 <aside class="workspace-nav" aria-label="Workspace navigation">
   {{ brand() }}
-  {{ navigation(role, request.url.path) }}
+  {{ navigation(role, role_name, request.url.path) }}
   <div class="workspace-person">
     <div class="shell-identity">{{ icon('user') }}<span><small>{{ role_name }}</small><strong>{{ user.name }}</strong></span></div>
     {{ account_action(review, csrf_token) }}
@@ -32,7 +33,7 @@
     <summary>{{ icon('menu') }}Menu</summary>
     <div class="mobile-drawer">
       <p class="mobile-identity">{{ icon('user') }}{{ user.name }} · {{ role_name }}</p>
-      {{ navigation(role, request.url.path, mobile=true) }}
+      {{ navigation(role, role_name, request.url.path, mobile=true) }}
       {{ account_action(review, csrf_token) }}
     </div>
   </details>
@@ -54,7 +55,7 @@
     <a class="alert-link" href="/notifications"{% if request.url.path == '/notifications' %} aria-current="page"{% endif %}>{{ icon('bell') }}<span>Alerts</span>{% if unread %}<strong class="badge-count" aria-label="{{ unread }} unread">{{ unread }}</strong>{% endif %}</a>
   </div>
 </header>
-{% else %}<header class="login-brand"><a href="/">{% include '_brand_mark.html' %}SHMS <span>Site Hazard Management System</span></a></header>{% endif %}
+{% else %}<header class="login-brand"><a href="/">{% include '_wordmark.html' %}</a></header>{% endif %}
 <main id="main" tabindex="-1">
 {% if user %}
   {% set back = return_link(request, user.role) %}
