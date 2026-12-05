@@ -3,11 +3,11 @@
   <div class="role-panel-heading"><h2 id="current-hazards-heading">Current unclosed hazards</h2>
     <a href="/hazards?status=unclosed">View all ({{ home.outstanding|length }})</a>
   </div>
-  <p class="queue-scope">Site-wide, across all report dates. Sorted from the most severe assessed risk to the least severe.</p>
-  <ol class="role-case-list">
+  <p class="queue-scope">{% if current_cases %}Top {{ current_cases|length }} by assessed risk · {% endif %}Site-wide, all dates</p>
+  <ol class="role-case-list" aria-label="Highest-risk current cases" tabindex="0">
     {% for row in current_cases %}{% set h = row.hazard %}
     <li class="role-case" data-home-case="{{ h.id }}">
-      <div class="role-case-meta"><span>#{{ h.id }} · {{ h.area.code }}</span><span>{{ level(h.risk_level) }} {{ h.risk_score or '' }}</span></div>
+      <div class="role-case-meta"><span>#{{ h.id }} · {{ h.area.code }}</span><span>{{ level(h.risk_level) if h.risk_level else 'Unassessed' }} {{ h.risk_score or '' }}</span></div>
       <a class="role-case-title" href="/hazards/{{ h.id }}">{{ h|case_label }}</a>
       <div class="role-case-place">{{ h.area.name }}{% if h.equipment_id %} · {{ h.equipment_id }}{% endif %}</div>
       <div class="role-case-place">{{ ownership(h) }}</div>

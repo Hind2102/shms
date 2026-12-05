@@ -168,7 +168,7 @@ def ppe_regions(hazard: Hazard) -> list[dict]:
     checks = (
         ("no_hard_hat", {"head"}, "Check head protection"),
         ("no_eye_protection", {"face"}, "Check eye protection"),
-        ("no_gloves", {"hand", "hands"}, "Check gloves"),
+        ("no_gloves", {"hand", "hands"}, "Possible missing gloves"),
     )
     regions = []
     for code, parts, caption in checks:

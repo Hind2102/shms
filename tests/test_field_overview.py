@@ -117,6 +117,6 @@ def test_preview_blocks_audit_download(client, db, settings, monkeypatch):
     from shms import settings as config
 
     monkeypatch.setattr(config, "_settings", replace(settings, review_mode=True))
-    client.post("/review/role", data={"persona": "sara"})
+    client.post("/review/role", data={"persona": "sara", "password": "123"}).raise_for_status()
     assert not audit_package.allowed(supervisor)
     assert client.get("/overview/audit.zip").status_code == 403

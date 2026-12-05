@@ -1,0 +1,21 @@
+{% from '_macros.html' import level %}
+{% macro cases(rows) %}
+<ul class="assigned-case-list">
+  {% for h in rows %}
+  <li><a href="/hazards/{{ h.id }}" data-assigned-case="{{ h.id }}">
+    <span><strong>#{{ h.id }} · {{ h|case_label }}</strong><small>{{ h.area.name }} ({{ h.area.code }}){% if h.equipment_id %} · {{ h.equipment_id }}{% endif %}</small></span>
+    <span>{{ level(h.risk_level) if h.risk_level else 'Unassessed' }}{% if h.risk_score %} {{ h.risk_score }}/25{% endif %}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+<section id="my-area-hazards" class="role-action-panel" aria-labelledby="assigned-heading">
+  <div class="role-panel-heading"><h2 id="assigned-heading">My area hazards</h2><span>{{ assigned_cases|length }} unclosed</span></div>
+  {% if assigned_codes %}
+  <p class="queue-scope">{{ user.principal_plant or 'Assigned facilities' }} · {{ assigned_codes|sort|join(', ') }} · Current cases across all dates.</p>
+  {% if assigned_cases %}
+    {{ cases(assigned_cases[:4]) }}
+    {% if assigned_cases|length > 4 %}<details><summary>Show {{ assigned_cases|length - 4 }} more area cases</summary>{{ cases(assigned_cases[4:]) }}</details>{% endif %}
+  {% else %}<p class="role-list-empty">No current unclosed hazards in your assigned areas.</p>{% endif %}
+  {% else %}<p class="role-list-empty">No mapped areas are assigned to you.</p>{% endif %}
+</section>

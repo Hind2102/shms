@@ -1,6 +1,8 @@
 """Explicit local walkthrough mode; ordinary authentication and API policy are unchanged."""
 
+import re
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import HTTPException
 from sqlalchemy.engine import make_url
@@ -8,6 +10,19 @@ from sqlalchemy.engine import make_url
 from .roster import STAFF
 
 PERSONAS = {username: staff.label for username, staff in STAFF.items()}
+# Shown in the local walkthrough so reviewers can rehearse sign-in.
+WALKTHROUGH_PASSWORD = "123"
+
+
+def local_destination(value: str) -> str:
+    """Accept the application's root-relative page paths and their existing filters."""
+    path = value.partition("?")[0]
+    return value if re.fullmatch(r"/(?:[\w-]+(?:[./][\w-]+)*)?", path, re.ASCII) else "/"
+
+
+def welcome_path(destination: str = "/") -> str:
+    destination = local_destination(destination)
+    return "/welcome" if destination == "/" else "/welcome?" + urlencode({"return_to": destination})
 
 
 def check_config(settings, database_url):

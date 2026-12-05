@@ -100,7 +100,9 @@ class Selection:
             messages.append("History is limited to the last three years.")
         if end < start:
             end = start
-        group = params.get("group", "week" if (end - start).days <= 90 else "month")
+        days = (end - start).days + 1
+        default_group = "day" if days <= 14 else "week" if days <= 91 else "month"
+        group = params.get("group", default_group)
         if group not in GROUPS:
             group = "week"
         if group == "day" and (end - start).days > 120:
@@ -335,6 +337,14 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
             }
         )
     area_rows.sort(key=lambda r: (-r["high"], -r["overdue"], -r["active"], r["name"]))
+    initial_dates = [received_at(h) for h in hazards if received_at(h) <= now]
+    coverage_start = min(initial_dates, default=None)
+    site_coverage_start = coverage_start
+    if selection.area or selection.category or selection.level:
+        site_coverage_start = db.scalar(
+            select(func.min(func.coalesce(Hazard.confirmed_at, Hazard.created_at))).where(Hazard.status != Status.DRAFT)
+        )
+    first_site_date = site_date(site_coverage_start) if site_coverage_start else None
     start_bucket = bucket(selection.lower, selection.group)
     trend = []
     d = start_bucket
@@ -344,15 +354,21 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
         verified = {
             r["hazard"].id for r, e in event_pairs if e.kind == "verified" and bucket(e.at, selection.group) == d
         }
+        interval_start = max(d, selection.start)
+        following = next_bucket(d, selection.group)
+        interval_end = min(following - timedelta(days=1), available_end)
         trend.append(
             {
                 "date": d.isoformat(),
-                "label": d.strftime("%d %b %y") if selection.group in ("day", "week") else d.strftime("%b %Y"),
+                "start": interval_start.isoformat(),
+                "end": interval_end.isoformat(),
+                "has_history": first_site_date is not None and first_site_date <= interval_end,
+                "label": interval_start.strftime("%d %b %y"),
                 "reported": len(matching_reports),
                 "verified": len(verified),
             }
         )
-        d = next_bucket(d, selection.group)
+        d = following
     counts = Counter(r["hazard"].category_code for r in cohort)
     categories = []
     cumulative = 0
@@ -383,13 +399,6 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
         return round(median(values), 1) if values else None
 
     recurring = Counter(r["hazard"].equipment_id for r in cohort if r["hazard"].equipment_id)
-    initial_dates = [received_at(h) for h in hazards if received_at(h) <= now]
-    coverage_start = min(initial_dates, default=None)
-    site_coverage_start = coverage_start
-    if selection.area or selection.category or selection.level:
-        site_coverage_start = db.scalar(
-            select(func.min(func.coalesce(Hazard.confirmed_at, Hazard.created_at))).where(Hazard.status != Status.DRAFT)
-        )
     catalogue = equipment.all_equipment()
     exclusive_end = min(selection.upper, now + timedelta(microseconds=1))
     indicators = work_controls.period_indicators(db, [r["hazard"].id for r in outstanding], exclusive_end)

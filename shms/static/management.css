@@ -117,3 +117,20 @@
 .incident-alerts li { margin: 0; padding: .3rem 0; }
 .incident-alerts li a { font-weight: 600; }
 .incident-alerts li span { display: block; color: #48596c; font-size: .85rem; }
+
+.reporting-trend { margin: 1rem 0; }
+.reporting-trend .ops-chart-title { align-items: baseline; flex-wrap: wrap; }
+.reporting-trend .ops-chart-title span { font-size: .85rem; }
+.reporting-trend .ops-chart-key { flex-wrap: wrap; gap: .5rem 1.25rem; color: #334858; font-size: .85rem; }
+.reporting-trend .ops-chart-key i { width: 24px; height: 0; border-top: 3px solid #225e93; }
+.reporting-trend .ops-chart-key span:last-child i { border-top: 3px dashed #207559; }
+.ops-trend-svg { display: block; width: 100%; font: 12px system-ui, sans-serif; fill: #35495c; }
+.trend-note { color: #465367; font-size: .85rem; }
+.trend-axis-title { font-size: .8rem; color: #465367; }
+.ops-chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.ops-chart-column { display: grid; gap: 14px; min-width: 0; }
+.ops-chart-grid > .wide { grid-column: 1 / -1; }
+@media (max-width: 700px) {
+  .ops-chart-grid { grid-template-columns: minmax(0, 1fr); }
+  .ops-chart-column { display: contents; }
+}

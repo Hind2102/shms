@@ -33,6 +33,8 @@ Table 1. Proposal objectives, implementation and evidence. Timings apply to the 
 | Document closure and routing | Area Owner, controls, action evidence and separate verifier | Exercise closure, rejection, reopening and stale decisions | Case and prior evidence retained | Synthetic cases, physical repair untested |
 | Connect cases and show area history | Candidate and confirmed repeats, investigation, area map | Distinguish duplicates and distinct occurrences | Confirmed repeats linked to case history | Matching needs a human decision |
 
+In paired development images the released model localized missing gloves on 45/76 bare hands in tight crops and 60/76 with wider context. All 12 wider gloved targets were unassessed. An operator can record a missed observation manually.
+
 Software verification covers multi-case retries, stale decisions, permissions, migrations and audit exports. Desktop and mobile browser checks use synthetic cases. Scripted workflow timing excludes human decision time.
 
 In a separately authored, frozen set of 34 synthetic descriptions, the final text classifier matched all expected observations on 20. Category precision was 18/22 (0.818) and recall was 18/33 (0.545). None of three multi-observation examples matched fully, and one response failed validation. Operators can correct suggestions and add missed hazards. These machine-authored labels provide preliminary evidence only.
@@ -62,13 +64,13 @@ Hind Alhmoudi, the project author, states that she (R1) and two safety superviso
 
 Repository: https://github.com/Hind2102/shms
 
-The repository and matching source ZIP contain the application, migrations, sample photographs, synthetic records, tests and evaluation results. The README gives model and dataset access instructions. The walkthrough links 130 equipment records to six Area Owners. On Home, employees and owners first see their plant’s map, open hazards and entry PPE. They can switch areas or inspect the full refinery. A report can use a movable equipment pin on the illustrative layout.
+The repository and source ZIP contain the application, migrations, samples, tests and evaluation results. Home opens with current hazards by severity and the equipment map. Employees and owners also see cases in their own facilities. The walkthrough links 130 assets to six Area Owners. Selecting a demo identity prompts for the displayed password (123). In normal mode each user signs in with their own credentials. Everyone can report. The server restricts case actions to authorized people and checks the verifier’s independence.
 
 With Python 3.11 or newer, install the project in a virtual environment with the dev and yolo extras plus matplotlib. Use `python scripts/download_models.py --all` for the documented weights. From the project root, run `python scripts/start_review.py` and visit http://127.0.0.1:8766/welcome. The loopback walkthrough selects real YOLOv9e when available and labels mock suggestions otherwise. For optional text suggestions, start Ollama with `qwen2.5vl:7b` installed. Manual entry works offline. Back up an existing database and uploads before `alembic upgrade head`.
 
 A supervisor or area owner reviews candidate matches for the same equipment and hazard type. Area-only matches carry weaker evidence. A reviewer distinguishes another observation of the same event from a distinct recurrence. The academic trigger opens an investigation after three confirmed occurrences within 30 days or a confirmed return after independent verification. First-report High or Extreme risk still alerts the supervisor immediately. Investigation records distinguish findings, corrective actions and effectiveness review.
 
-Management Overview combines reporting frequency, assessed risk, recurring locations and trends for a chosen date range. Reports received, cases outstanding at period end and verified closures have separate counts. High and Extreme reports notify management and safety staff in the app. An owner receives the case requiring action. The prototype writes test email to a local outbox. A deployment would need a configured mail service and delivery checks to reach staff off-site. Authorized managers and supervisors can export a filtered audit package with case history, evidence and file checksums.
+Management can plot reports received and closures verified over a chosen period, then inspect assessed risk and repeated locations. Reports received, cases outstanding at period end and verified closures have separate counts. High and Extreme reports notify management and safety staff in the app. An owner receives the case requiring action. The prototype writes test email to a local outbox. A deployment would need a configured mail service and delivery checks to reach staff off-site. Authorized managers and supervisors can export a filtered audit package with case history, evidence and file checksums.
 
 ## 5. Conclusion
 

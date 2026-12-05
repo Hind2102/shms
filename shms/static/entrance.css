@@ -43,7 +43,6 @@ button, summary { cursor: pointer; }
 }
 .entrance-mark .shms-wordmark { display: flex; }
 .entrance-mark .shms-wordmark, .entrance-mark .shms-wordmark .brand-name { color: white; }
-.entrance-mark .shms-wordmark .shms-mark { color-scheme: dark; }
 .entrance-mark .shms-wordmark b { font-size: 2.15em; }
 .entrance-mark .brand-name-stacked { display: none; }
 main { display: grid; align-items: center; min-width: 0; padding: clamp(32px, 5vw, 90px); }
@@ -91,6 +90,7 @@ input:not([type="hidden"]), select {
 .action { min-height: 48px; border: 0; border-radius: 5px; padding: 10px 16px; color: white; background: #19567b; font-weight: 650; }
 .action:hover { background: #123e5b; }
 .sign-in .action { margin-top: 12px; }
+.choose-again { display: inline-block; margin-top: 12px; padding-block: 12px; color: var(--blue); }
 .owner-form .action { justify-self: start; font-size: .9rem; }
 .login-error { padding: 12px 16px; background: #fff1ef; color: #8b2724; border-left: 3px solid #ae453c; }
 .demo-accounts { margin-top: 24px; color: var(--muted); font-size: .875rem; line-height: 1.5; }

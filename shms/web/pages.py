@@ -190,6 +190,7 @@ def welcome(
         "welcome.html",
         None,
         db,
+        return_to=review_mode.local_destination(request.query_params.get("return_to", "/")),
         owners=[person for person in people if person.role == Role.AREA_OWNER],
         employees=[person for person in people if person.role == Role.REPORTER],
     )
@@ -197,6 +198,9 @@ def welcome(
 
 @router.get("/login")
 def login_form(request: Request, db: Session = Depends(get_session)):
+    if get_settings().review_mode:
+        review_mode.check_request(request)
+        return RedirectResponse("/welcome", status_code=303)
     return render(request, "login.html", None, db)
 
 
@@ -208,6 +212,9 @@ def login(
     report_asset: str = Form(""),
     db: Session = Depends(get_session),
 ):
+    if get_settings().review_mode:
+        review_mode.check_request(request)
+        return RedirectResponse("/welcome", status_code=303)
     asset = registered_equipment(report_asset) if report_asset else None
     user = db.scalar(select(User).where(User.username == username.strip().lower()))
     if user is None or not auth.check_password(password, user.password_hash):
@@ -234,8 +241,7 @@ def logout():
     return resp
 
 
-@router.post("/review/role")
-def review_role(request: Request, persona: str = Form(...), db: Session = Depends(get_session)):
+def review_person(request: Request, persona: str = Form(...), db: Session = Depends(get_session)) -> User:
     if not get_settings().review_mode:
         raise HTTPException(404, "Role preview is disabled")
     review_mode.check_request(request)
@@ -244,10 +250,49 @@ def review_role(request: Request, persona: str = Form(...), db: Session = Depend
     user = db.scalar(select(User).where(User.username == persona))
     if user is None:
         raise HTTPException(404, "Demonstration user is unavailable")
-    response = RedirectResponse("/", status_code=303)
+    return user
+
+
+def review_password_form(request: Request, db: Session, person: User, return_to: str, error: str = "") -> HTMLResponse:
+    return render(
+        request,
+        "review_password.html",
+        None,
+        db,
+        status_code=422 if error else 200,
+        person=person,
+        password_hint=review_mode.WALKTHROUGH_PASSWORD,
+        error=error,
+        return_to=review_mode.local_destination(return_to),
+        chooser_url=review_mode.welcome_path(return_to),
+    )
+
+
+@router.post("/review/select")
+def review_select(
+    request: Request,
+    return_to: str = Form("/"),
+    person: User = Depends(review_person),
+    db: Session = Depends(get_session),
+) -> HTMLResponse:
+    return review_password_form(request, db, person, return_to)
+
+
+@router.post("/review/role", response_model=None)
+def review_role(
+    request: Request,
+    password: str = Form(""),
+    return_to: str = Form("/"),
+    person: User = Depends(review_person),
+    db: Session = Depends(get_session),
+) -> HTMLResponse | RedirectResponse:
+    if password != review_mode.WALKTHROUGH_PASSWORD:
+        error = "Enter the demo password shown below." if not password else "Incorrect demo password. Try again."
+        return review_password_form(request, db, person, return_to, error)
+    response = RedirectResponse(review_mode.local_destination(return_to), status_code=303)
     response.set_cookie(
         auth.SESSION_COOKIE,
-        auth.sign_session(user.id),
+        auth.sign_session(person.id),
         httponly=True,
         samesite="lax",
         secure=request.url.scheme == "https",
@@ -262,12 +307,6 @@ def review_role(request: Request, persona: str = Form(...), db: Session = Depend
 @router.get("/")
 def home(request: Request, user: User = Depends(page_user), db: Session = Depends(get_session)):
     """Role-specific landing page with a shared equipment map."""
-    if (
-        get_settings().review_mode
-        and not request.query_params
-        and auth.read_session(request.cookies.get(auth.SESSION_COOKIE)) != user.id
-    ):
-        return RedirectResponse("/welcome", status_code=303)
     return _operations_page(request, user, db)
 
 
@@ -340,6 +379,7 @@ def _operations_page(request: Request, user: User, db: Session):
         current_cases=role_landing.current_preview(home) if not dashboard else [],
         map_scope=scope,
         assigned_codes=assigned,
+        assigned_cases=[h for h in home["outstanding"] if h.area.code in assigned] if assigned else [],
         area_briefing=role_landing.area_briefing(data, home, scope, user.principal_plant) if not dashboard else [],
         dashboard=dashboard,
         an=analysis.compute(db, table_filters, now) if table_filters else None,
@@ -435,7 +475,7 @@ def work_page(request: Request, user: User = Depends(page_user), db: Session = D
         )
     )
     queues = []
-    if user.role == Role.SUPERVISOR:
+    if user.role in (Role.SUPERVISOR, Role.AREA_OWNER):
         queues = role_landing.queue_dashboard(home, control_queues, user, {h.id for h in home["to_verify"]})
     return render(
         request,
@@ -951,7 +991,14 @@ def _photo_review(h: Hazard) -> dict:
     else:
         state = "unassessable"
     incomplete = any(c.get("status") != "ran" or c.get("prediction") not in {"yes", "no"} for c in checks.values())
-    return {"state": state, "negative_labels": negatives, "incomplete": incomplete}
+    review = {"state": state, "negative_labels": negatives, "incomplete": incomplete}
+    glove = checks.get("no_gloves", {})
+    if glove.get("status") == "ran" and (glove.get("model") or "").startswith("yolo:"):
+        if glove.get("prediction") is None:
+            review["glove_note"] = "The glove check did not locate a hand it could assess."
+        elif glove.get("prediction") == "no":
+            review["glove_note"] = "The glove check matched a glove to each hand it assessed."
+    return review
 
 
 def _confirm_page(request: Request, user: User, db: Session, h: Hazard, **context) -> HTMLResponse:

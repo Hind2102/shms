@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "_macros.html" import level, status, photo, original_suggestion %}
+{% from "_macros.html" import level, status, original_suggestion %}
+{% from "_ppe_regions.html" import photo, photo_viewer %}
 {% block title %}Hazard #{{ h.id }}{% endblock %}
 {% block bottom_action %}{% if h.status.value == 'pending_verification' and can_verify %}<button class="btn primary" type="submit" form="verify-form">Verify and close</button>{% elif h.status.value in ('open', 'planned') and can_act %}<a class="btn primary" href="#close-form">Close this hazard</a>{% else %}<a class="btn primary report-fab" href="/report">Report a hazard</a>{% endif %}{% endblock %}
 {% from "_flow.html" import diagram as flow_diagram %}
@@ -72,10 +73,10 @@
     </div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
       {% if h.photo_path %}<div class="card"><h2>Reported</h2>
-        {% if ppe_regions %}{% include '_ppe_regions.html' %}{% else %}{{ photo(h.photo_path, []) }}{% endif %}
+        {{ photo(h.photo_path, ppe_regions) }}
         {% include "_photo_capture.html" %}</div>{% endif %}
       {% if not h.photo_path %}<div class="card"><h2>Observation context</h2>{% include "_photo_capture.html" %}</div>{% endif %}
-      {% if h.closure_photo_path %}<div class="card"><h2>After closure</h2>{{ photo(h.closure_photo_path, []) }}</div>{% endif %}
+      {% if h.closure_photo_path %}<div class="card"><h2>After closure</h2>{{ photo(h.closure_photo_path, alt="Closure photo") }}</div>{% endif %}
     </div>
     {% if h.photo_path and h.reporter_id == user.id and user.role != Role.MANAGER and not get_settings().review_mode and not get_settings().demo_mode %}
       <p><a class="btn secondary" href="/hazards/{{ h.id }}/photo-feedback">Propose a photo label</a></p>
@@ -163,4 +164,5 @@
 </div>
 {% include '_work_controls.html' %}
 {% include '_recurrence_case_link.html' %}
+{% if h.photo_path or h.closure_photo_path %}{{ photo_viewer() }}{% endif %}
 {% endblock %}

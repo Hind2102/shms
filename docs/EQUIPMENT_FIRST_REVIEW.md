@@ -12,7 +12,7 @@ python scripts/start_review.py
 python scripts/start_review.py --detector mock
 ```
 
-Open http://127.0.0.1:8766/welcome and choose a role. The local walkthrough opens the workspace for that role. The launcher chooses YOLOv9e if its weights exist; otherwise it explicitly uses mock predictions. To use real inference, download the documented weights and select `--detector yolo`. The existing model/evidence gate still applies.
+Open http://127.0.0.1:8766/welcome and choose a role. Select a person, then enter the displayed demo password (123). Direct links return to the requested page after entry. Switching people requires the same step. The launcher chooses YOLOv9e if its weights exist; otherwise it explicitly uses mock predictions. To use real inference, download the documented weights and select `--detector yolo`. The existing model/evidence gate still applies.
 
 The review database is `review-instance/shms_review.db`, with separate uploads/outbox and persistent state. It is not reset on each start. Role preview is opt-in (`SHMS_REVIEW_MODE=1`), requires this isolated data location, and rejects non-loopback HTML requests. The launcher binds to 127.0.0.1 with proxy headers disabled. Ordinary application sign-in, CSRF, API-token authentication and workflow permissions remain enforced outside this mode. Choose one of six employees or six Area Owners, Safety Supervisor Sara or Refinery Operations Director Yusuf. Selecting a persona does not grant extra actions to that role.
 

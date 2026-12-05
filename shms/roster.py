@@ -16,8 +16,8 @@ class Staff:
     def label(self) -> str:
         title = {
             Role.REPORTER: "Employee",
-            Role.AREA_OWNER: "Area owner",
-            Role.SUPERVISOR: "Safety supervisor",
+            Role.AREA_OWNER: "Area Owner",
+            Role.SUPERVISOR: "Safety Supervisor",
             Role.MANAGER: "Director",
         }[self.role]
         return f"{self.name} · {title} · {self.employee_id} · {self.plant}"

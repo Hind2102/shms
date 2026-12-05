@@ -113,7 +113,7 @@ def test_walkthrough_and_public_demo_allow_view_only(client, settings, monkeypat
     action, data = review_form(client)
     monkeypatch.setattr(settings_module, "_settings", replace(settings, **{mode: True}))
     if mode == "review_mode":
-        client.post("/review/role", data={"persona": "sara"})
+        client.post("/review/role", data={"persona": "sara", "password": "123"}).raise_for_status()
     else:
         login(client, SUPERVISOR)
     page = client.get(QUEUE)

@@ -74,7 +74,7 @@ class Settings:
     # Public demo (Hugging Face Space): warning banner on every page, fresh seeded data on every start, a secret key
     # and a real detector are required. Off for local and graded use.
     demo_mode: bool = field(default_factory=lambda: _env("DEMO_MODE", "0") == "1")
-    # Local, isolated walkthrough with switchable synthetic personas (no password prompts).
+    # Local, isolated walkthrough with switchable synthetic personas and a displayed practice password.
     review_mode: bool = field(default_factory=lambda: _env("REVIEW_MODE", "0") == "1")
     # Canonical origin printed on equipment labels. Unset and review-mode labels use loopback.
     public_base_url: str = field(default_factory=lambda: _env("PUBLIC_BASE_URL", ""))

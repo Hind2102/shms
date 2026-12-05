@@ -1,0 +1,21 @@
+  <section id="map-area-briefing" class="map-area-briefing" aria-label="Current hazards and entry PPE">
+    {% if area_briefing %}
+    <h3>Current hazards and entry PPE</h3><p class="small muted">Open cases now, across all report dates. PPE follows the configured area and task requirements.</p>
+    {% for item in area_briefing %}
+      {% if loop.first %}<article data-entry-area="{{ item.area.code }}"><h4>{% else %}<details data-entry-area="{{ item.area.code }}"><summary>{% endif %}
+        {{ item.area.name }} ({{ item.area.code }}) · {{ item.open|length }} unclosed{% if loop.first %}</h4>{% else %}</summary>{% endif %}
+        <div class="area-entry-ppe">
+          <div><strong>Baseline PPE</strong><p>{{ item.ppe.baseline|join(', ') or 'No baseline items recorded for this area.' }}</p></div>
+          <div><strong>Additional PPE</strong><p>{{ item.ppe.additional|join(', ') or 'No additional items recorded.' }}</p></div>
+        </div>
+        {% if item.ppe.scope %}<p class="small">{{ item.ppe.scope }}</p>{% endif %}
+        {% if item.open %}
+        {% for h in item.open %}
+        {% if loop.index == 3 %}<details class="area-live-cases"><summary>{{ item.open|length - 2 }} more current cases</summary>{% endif %}
+        <p class="small"><a data-area-case="{{ h.id }}" href="/hazards/{{ h.id }}">#{{ h.id }} · {{ h|case_label }}</a> · {{ h.risk_level or 'Unassessed' }}{% if h.equipment_id %} · {{ h.equipment_id }}{% endif %}</p>
+        {% endfor %}{% if item.open|length > 2 %}</details>{% endif %}
+        {% endif %}
+      {% if loop.first %}</article>{% else %}</details>{% endif %}
+    {% endfor %}
+    {% else %}<p class="small">Choose a map area to see its current unclosed hazards and entry PPE.</p>{% endif %}
+  </section>

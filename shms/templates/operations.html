@@ -13,11 +13,20 @@
 <header class="ops-heading role-heading">
   <div><span class="eyebrow">{{ roles[home.role][1] }}{% if not dashboard %} · {{ user.name }}{% endif %}</span><h1>{{ 'Management overview' if dashboard else roles[home.role][0] }}</h1><p>{{ 'Review period measures and their supporting cases.' if dashboard else ([user.employee_id, user.principal_plant]|select|join(' · ') if user.employee_id else roles[home.role][2]) }}</p></div>
   <div class="ops-heading-actions">
-    {% if home.role == 'manager' and not dashboard %}<a class="btn secondary" href="/dashboard?{{ selected.query() }}">Open management overview</a>{% endif %}
     <a class="btn primary" href="/report">Report a hazard</a>
   </div>
 </header>
-{% if dashboard %}{% include '_operations_filters.html' %}{% endif %}
+{% if not dashboard %}
+<div class="home-work-grid">
+  {% include '_home_actions.html' %}
+  {% include '_home_map.html' %}
+</div>
+{% if home.role in ('area_owner', 'reporter') %}{% include '_my_area_hazards.html' %}{% endif %}
+{% include '_map_area_briefing.html' %}
+{% if selected.period != 'custom' %}{% include '_workspace_live.html' %}{% endif %}
+{% endif %}
+{% include '_operations_filters.html' %}
+{% if dashboard %}{% include '_reporting_trend.html' %}{% endif %}
 {% if home.role == 'manager' and home.incident_alerts %}
 <section class="panel incident-alerts" id="management-alerts" aria-labelledby="management-alerts-title">
   <div class="role-panel-heading"><h2 id="management-alerts-title">Unread High and Extreme incident alerts</h2><a href="/notifications">All alerts</a></div>
@@ -25,17 +34,12 @@
     <span>{{ (h.confirmed_at|localtime).strftime('%d %b %Y') }} · Initial {{ h.risk_level }} ({{ h.risk_score }}) · {{ h.area.name }} · Owner {{ h.area.owner.name }} · {{ h.status.value.replace('_',' ') }}</span></li>{% endfor %}</ul>
 </section>
 {% endif %}
-{% if not dashboard and selected.period != 'custom' %}{% include '_workspace_live.html' %}{% endif %}
-{% if not dashboard %}{% include '_operations_filters.html' %}{% endif %}
 {% if dashboard %}
 {% include '_operations_analysis.html' %}
 <div class="home-work-grid dashboard-map">{% include '_home_map.html' %}</div>
 {% else %}
+{% if home.role == 'manager' %}<a class="btn secondary" href="/dashboard?{{ selected.query() }}">Open management overview</a>{% endif %}
 {% include '_home_summary.html' %}
-<div class="home-work-grid">
-  {% include '_home_actions.html' %}
-  {% include '_home_map.html' %}
-</div>
 {% include '_operations_analysis.html' %}
 <details class="home-responsibilities ops-live-work" id="my-work">
   <summary>My full workspace</summary>

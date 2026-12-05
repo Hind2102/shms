@@ -12,14 +12,54 @@
       return `<${tag} class="ops-bar-row"${attributes}><span>${escape(r.label || r.name)}</span><b>${escape(r[key])}</b><div class="ops-bar-track"><i class="ops-bar-fill" style="width:${100*(Number(r[key])||0)/max}%;background:${color}"></i></div>${r.cumulative !== undefined ? `<small>${escape(r.cumulative)}% cumulative share</small>` : ''}</${tag}>`;
     }).join('') + '</div>';
   }
-  function trendMarkup(rows) {
-    if (!rows.length) return '<p class="ops-empty">No intervals to display.</p>';
-    const w=760, h=240, left=35, right=16, top=15, bottom=38, max=Math.max(1,...rows.flatMap(r=>[r.reported,r.verified]));
-    const x=i=>left+(rows.length===1?.5:i/(rows.length-1))*(w-left-right), y=n=>h-bottom-n/max*(h-top-bottom);
-    const marks=[0,.25,.5,.75,1].map(f=>`<line x1="${left}" x2="${w-right}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="#e7edf3"/><text x="${left-8}" y="${y(max*f)+4}" text-anchor="end">${Number((max*f).toFixed(1))}</text>`).join('');
-    const labels=rows.map((r,i)=>i===0||i===rows.length-1||i%Math.ceil(rows.length/5)===0?`<text x="${x(i)}" y="${h-12}" text-anchor="${i===0?'start':i===rows.length-1?'end':'middle'}">${escape(r.label)}</text>`:'').join('');
-    const lines=[['reported','#2671b9','Reports received'],['verified','#299668','Closures verified']].map(([key,color,title])=>`<polyline points="${rows.map((r,i)=>`${x(i)},${y(r[key])}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.5"/>${rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r[key])}" r="3" fill="${color}"><title>${escape(r.label)} · ${title}: ${r[key]}</title></circle>`).join('')}`).join('');
-    return '<div class="ops-chart-key"><span><i style="background:#2671b9"></i>Reports received</span><span><i style="background:#299668"></i>Closures verified</span></div>'+`<svg class="ops-trend-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Reports received and closures verified by interval; values are in the table below." style="font:11px sans-serif;fill:#61738a">${marks}${lines}${labels}</svg>`;
+  function trendMarkup(rows, width = 720) {
+    if (!rows.length) return '<p class="ops-empty">No elapsed intervals in this period.</p>';
+    const recorded = rows.filter(row => row.has_history !== false);
+    if (!recorded.length) return '<p class="ops-empty">No recorded site history for these dates.</p>';
+
+    const max = Math.max(1, ...recorded.flatMap(row => [row.reported, row.verified]));
+    const magnitude = 10 ** Math.floor(Math.log10(Math.max(max / 4, 1)));
+    const step = [1, 2, 5, 10].find(multiplier => multiplier * magnitude * 4 >= max) * magnitude;
+    const ceiling = Math.ceil(max / step) * step;
+    const left = String(ceiling).length * 8 + 12, right = width - 10, top = 12, baseline = 146;
+    const x = index => rows.length === 1 ? (left + right) / 2 : left + index / (rows.length - 1) * (right - left);
+    const y = count => baseline - count / ceiling * (baseline - top);
+    let grid = '';
+    for (let count = 0; count <= ceiling; count += step) {
+      grid += `<line x1="${left}" x2="${right}" y1="${y(count)}" y2="${y(count)}" stroke="#d9e1e8"/>
+        <text x="${left - 8}" y="${y(count) + 4}" text-anchor="end">${count}</text>`;
+    }
+    const labelCount = Math.max(2, Math.min(rows.length, Math.floor((right - left) / 105) + 1));
+    const tickIndexes = new Set(Array.from({length: labelCount}, (_, i) => Math.round(i * (rows.length - 1) / (labelCount - 1))));
+    const labels = [...tickIndexes].map(index => {
+      const anchor = rows.length === 1 ? 'middle' : index === 0 ? 'start' : index === rows.length - 1 ? 'end' : 'middle';
+      return `<text x="${x(index)}" y="${baseline + 24}" text-anchor="${anchor}">${escape(rows[index].label)}</text>`;
+    }).join('');
+    const series = [['reported', '#225e93', 'Reports received'], ['verified', '#207559', 'Closures verified']];
+    const lines = series.map(([key, color, title]) => {
+      const points = [], markers = [];
+      rows.forEach((row, i) => {
+        if (row.has_history === false) return;
+        const cx = x(i), cy = y(row[key]);
+        points.push(`${cx},${cy}`);
+        if (rows.length < 42 || i === rows.length - 1) {
+          const shape = key === 'verified'
+            ? `<rect x="${cx - 2}" y="${cy - 2}" width="4" height="4"`
+            : `<circle cx="${cx}" cy="${cy}" r="3.5"`;
+          markers.push(`${shape} fill="${color}"><title>${escape(row.label)} · ${title}: ${row[key]}</title></${key === 'verified' ? 'rect' : 'circle'}>`);
+        }
+      });
+      const stroke = key === 'verified' ? 'stroke-dasharray="6 4"' : '';
+      return `<polyline points="${points.join(' ')}" fill="none" stroke="${color}" stroke-width="2.5" ${stroke}/>${markers.join('')}`;
+    }).join('');
+    let note = '';
+    if (recorded.length < rows.length) note += 'Earlier intervals have no recorded site history. ';
+    if (recorded.length === 1) note += 'One recorded interval is available. ';
+    if (recorded.every(row => row.reported === 0 && row.verified === 0)) note += 'No reports or verifications recorded in these intervals.';
+    return `<div class="ops-chart-key"><span><i></i>Reports received</span><span><i></i>Closures verified</span></div>
+      <div class="trend-axis-title">Cases per interval</div>
+      <svg class="ops-trend-svg" viewBox="0 0 ${width} 181" role="img" aria-label="Case counts by interval. Exact dates and counts are in View trend data.">${grid}${lines}${labels}</svg>
+      ${note ? `<p class="trend-note">${note.trim()}</p>` : ''}`;
   }
   function clampView(base, next) {
     const w=Math.max(base.w/8,Math.min(base.w,next.w)),h=base.h*w/base.w;
@@ -214,5 +254,16 @@
   function expand(open){card.classList.toggle('is-expanded',open);document.body.classList.toggle('ops-map-open',open);$('ops-expand').setAttribute('aria-expanded',String(open));$('ops-expand').textContent=open?'Close expanded map':'Expand map';if(open)plan.focus();else $('ops-expand').focus();}
   $('ops-expand').addEventListener('click',()=>expand(!card.classList.contains('is-expanded')));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&card.classList.contains('is-expanded'))expand(false);});
-  $$('[data-chart]').forEach(el=>{const kind=el.dataset.chart,rows=data.charts[kind]||[];el.innerHTML=kind==='trend'?trendMarkup(rows):kind==='areas'?barMarkup(rows.filter(r=>r.high>0),'high','area'):barMarkup(rows,'n',kind==='categories'?'category':'');});
+  $$('[data-chart]').forEach(el => {
+    const kind = el.dataset.chart, rows = data.charts[kind] || [];
+    if (kind === 'trend') {
+      const draw = () => { el.innerHTML = trendMarkup(rows, el.clientWidth || 720); };
+      draw();
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(draw).observe(el);
+    } else {
+      el.innerHTML = kind === 'areas'
+        ? barMarkup(rows.filter(row => row.high > 0), 'high', 'area')
+        : barMarkup(rows, 'n', kind === 'categories' ? 'category' : '');
+    }
+  });
 })();

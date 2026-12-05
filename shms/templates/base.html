@@ -44,7 +44,7 @@
   <div class="site-context"><strong>Alumina refinery</strong>{% if review or get_settings().demo_mode %}<small>Synthetic site</small>{% endif %}</div>
   <div class="topbar-actions">
     {% if review %}
-    <form class="role-preview" method="post" action="/review/role">
+    <form class="role-preview" method="post" action="/review/select">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label for="preview-role">View as</label>
       <select name="persona" id="preview-role" onchange="this.form.requestSubmit()">

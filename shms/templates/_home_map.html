@@ -3,27 +3,10 @@
   {% set assigned_view = assigned_codes and not selected.area and selected.map_scope != 'site' %}
   <div class="ops-section-head">
     <div><h2 id="ops-map-heading">{{ 'My area risk map' if assigned_view else 'Refinery risk map' }}</h2>
-      <p class="map-scope">{{ (user.principal_plant or 'Assigned areas') ~ ' · ' ~ (assigned_codes|sort|join(', ')) if assigned_view else (zones[selected.area].name if selected.area else 'Whole refinery') }} · Records through {{ ([selected.end, operations.site_date(op.now)]|min).strftime('%d %b %Y') }}</p>
+      <p class="map-scope">{{ (user.principal_plant or 'Assigned areas') if assigned_view else (zones[selected.area].name if selected.area else 'Whole refinery') }} · Records through {{ ([selected.end, operations.site_date(op.now)]|min).strftime('%d %b %Y') }}</p>
       {% if personal and not assigned_codes and not selected.area %}<p class="map-scope">No mapped work area is assigned. Choose a zone below or explore the whole refinery.</p>{% endif %}
     </div>
-    <div class="ops-map-tools">
-      <label class="sr-only" for="ops-map-mode">Map records</label>
-      <select id="ops-map-mode"><option value="outstanding" {% if selected.map_mode=='outstanding' %}selected{% endif %}>Outstanding at period end</option><option value="reported" {% if selected.map_mode=='reported' %}selected{% endif %}>Reported during period</option></select>
-      <button type="button" id="ops-expand" class="btn secondary" aria-expanded="false">Expand map</button>
-    </div>
   </div>
-  {% if not dashboard %}
-  <form class="home-map-area" action="/#risk-map" method="get">
-    {% for name in ('period','start','end','group','category','level','map_mode') %}<input type="hidden" name="{{ name }}" value="{{ selected|attr(name) }}">{% endfor %}
-    <label for="ops-map-area">Map area</label>
-    <select id="ops-map-area" name="map_view">
-      {% if assigned_codes %}<option value="assigned" {% if assigned_view %}selected{% endif %}>My plant · {{ user.principal_plant or 'Assigned areas' }}</option>{% endif %}
-      <option value="site" {% if not map_scope %}selected{% endif %}>Whole refinery</option>
-      {% for a in op.areas if a.code in zones %}<option value="{{ a.code }}" {% if selected.area == a.code %}selected{% endif %}>{{ a.name }} ({{ a.code }})</option>{% endfor %}
-    </select>
-    <noscript><button class="btn secondary" type="submit">Show area</button></noscript>
-  </form>
-  {% endif %}
   <div class="ops-map-layout">
     {% set full_view = '0 %d %d %d'|format(site_layout.TITLE_STRIP_H, site_layout.VIEW_W, site_layout.VIEW_H - site_layout.TITLE_STRIP_H) %}
     <div class="ops-map-main"><div class="ops-map-stage"><svg id="ops-plan" viewBox="{{ full_view }}" data-base-box="{{ full_view }}"
@@ -34,6 +17,25 @@
       {% include '_vector_refinery.html' %}
       <g id="home-case-pin" hidden pointer-events="none"><circle r="12" fill="white" stroke="#123f75" stroke-width="4"/><circle r="4" fill="#123f75"/></g>
     </svg><div class="map-breadcrumb"><button type="button" id="ops-whole-site">{{ 'Fit area' if map_scope is not none else 'Whole refinery' }}</button><span id="ops-focus-label">Scroll to zoom · drag to pan</span></div><div class="ops-zoom"><button type="button" data-ops-zoom="in" aria-label="Zoom in">+</button><button type="button" data-ops-zoom="out" aria-label="Zoom out">−</button><button type="button" data-ops-zoom="reset">Fit</button></div></div>
+    <div class="home-map-controls">
+      {% if not dashboard %}
+      <form class="home-map-area" action="/#risk-map" method="get">
+        {% for name in ('period','start','end','group','category','level','map_mode') %}<input type="hidden" name="{{ name }}" value="{{ selected|attr(name) }}">{% endfor %}
+        <label for="ops-map-area">Map area</label>
+        <select id="ops-map-area" name="map_view">
+          {% if assigned_codes %}<option value="assigned" {% if assigned_view %}selected{% endif %}>My plant · {{ user.principal_plant or 'Assigned areas' }}</option>{% endif %}
+          <option value="site" {% if not map_scope %}selected{% endif %}>Whole refinery</option>
+          {% for a in op.areas if a.code in zones %}<option value="{{ a.code }}" {% if selected.area == a.code %}selected{% endif %}>{{ a.name }} ({{ a.code }})</option>{% endfor %}
+        </select>
+        <noscript><button class="btn secondary" type="submit">Show area</button></noscript>
+      </form>
+      {% endif %}
+      <div class="ops-map-tools">
+        <label class="sr-only" for="ops-map-mode">Map records</label>
+        <select id="ops-map-mode"><option value="outstanding" {% if selected.map_mode=='outstanding' %}selected{% endif %}>Outstanding at period end</option><option value="reported" {% if selected.map_mode=='reported' %}selected{% endif %}>Reported during period</option></select>
+        <button type="button" id="ops-expand" class="btn secondary" aria-expanded="false">Expand map</button>
+      </div>
+    </div>
     {% if map_scope and not dashboard %}<p class="area-count-caption">{{ 'Area labels show matching record counts. The dot shows the highest assessed risk.' if mapdata.cases else 'No map records match the selected area and reporting filters.' }}</p>{% endif %}
     <details class="home-map-options"><summary>Layers and risk legend</summary><div class="ops-layer-controls"><label><input type="checkbox" id="ops-zone-toggle" checked> Risk zones</label><label><input type="checkbox" id="ops-heat-toggle" checked> Report hotspots · risk-score concentration</label><label><input type="checkbox" id="ops-known-toggle"> Known area hazards</label><label class="ops-opacity">Heat opacity<input id="ops-opacity" type="range" min="15" max="85" value="54"></label><span>{{ mapdata.assets|selectattr('area_code', 'in', map_scope)|list|length if map_scope is not none else mapdata.assets|length }} selectable assets</span></div><div class="map-legend-controls" aria-label="Map markers">
       <label><input type="checkbox" id="ops-equipment-toggle" data-feature-toggle="ops-assets" checked> Equipment markers</label>
@@ -47,27 +49,5 @@
         </div>
     <details class="home-equipment" id="home-explorer"><summary>Find equipment and view history</summary><div class="ops-inspector" aria-label="Equipment explorer"><h3 id="ops-inspector-heading">Select a tank or pump</h3><p class="small muted" id="ops-inspector-help">Select an area to zoom in and see equipment labels, or search by equipment ID.</p><label class="sr-only" for="ops-search">Search equipment</label><input id="ops-search" type="search" placeholder="Find tank, pump or equipment ID…"><label class="sr-only" for="ops-kind">Equipment type</label><select id="ops-kind"><option value="">All equipment types</option><option value="tank">Tanks and vessels</option><option value="pump">Pumps</option><option value="equipment">Other equipment</option></select><div id="ops-asset-detail" hidden></div><div id="ops-asset-list">{% for a in mapdata.assets if map_scope is none or a.area_code in map_scope %}<button type="button" class="ops-asset-row" data-list-asset="{{ a.id }}" data-search="{{ a.search }}" data-kind="{{ a.kind }}"><span><strong>{{ a.tag }} · {{ a.label }}</strong><small>{{ a.area_code }} · {{ a.id }}</small></span><b>{{ a.count }}</b></button>{% endfor %}</div><p id="ops-no-match" hidden>No equipment matches this search.</p><div id="ops-known-detail" hidden>{% for area in op.areas if area.code in zones %}<article data-area-guide="{{ area.code }}" hidden><h3>{{ area.name }}</h3><strong class="small">Required PPE · project assumptions</strong>{% set entry = area_profiles.entry_ppe(area.code, area.ppe_list) %}{% for title,items in [('Baseline PPE',entry.baseline),('Additional PPE',entry.additional)] %}{% if items %}<p class="small">{{ title }}</p><div class="ppe-chips">{% for item in items %}<span>{{ item }}</span>{% endfor %}</div>{% endif %}{% endfor %}{% if entry.scope %}<p class="small">{{ entry.scope }}</p>{% endif %}{% set profile_code=area.code %}{% include '_known_area_controls.html' %}</article>{% endfor %}</div></div></details>
   </div>
-  {% if not dashboard %}
-  <section id="map-area-briefing" class="map-area-briefing" aria-label="Current hazards and entry PPE">
-    {% if area_briefing %}
-    <h3>Current hazards and entry PPE</h3><p class="small muted">Open cases now, across all report dates. PPE follows the configured area and task requirements.</p>
-    {% for item in area_briefing %}
-      {% if loop.first %}<article data-entry-area="{{ item.area.code }}"><h4>{% else %}<details data-entry-area="{{ item.area.code }}"><summary>{% endif %}
-        {{ item.area.name }} ({{ item.area.code }}) · {{ item.open|length }} unclosed{% if loop.first %}</h4>{% else %}</summary>{% endif %}
-        <div class="area-entry-ppe">
-          <div><strong>Baseline PPE</strong><p>{{ item.ppe.baseline|join(', ') or 'No baseline items recorded for this area.' }}</p></div>
-          <div><strong>Additional PPE</strong><p>{{ item.ppe.additional|join(', ') or 'No additional items recorded.' }}</p></div>
-        </div>
-        {% if item.ppe.scope %}<p class="small">{{ item.ppe.scope }}</p>{% endif %}
-        {% if item.open %}
-        {% for h in item.open %}
-        {% if loop.index == 3 %}<details class="area-live-cases"><summary>{{ item.open|length - 2 }} more current cases</summary>{% endif %}
-        <p class="small"><a data-area-case="{{ h.id }}" href="/hazards/{{ h.id }}">#{{ h.id }} · {{ h|case_label }}</a> · {{ h.risk_level or 'Unassessed' }}{% if h.equipment_id %} · {{ h.equipment_id }}{% endif %}</p>
-        {% endfor %}{% if item.open|length > 2 %}</details>{% endif %}
-        {% endif %}
-      {% if loop.first %}</article>{% else %}</details>{% endif %}
-    {% endfor %}
-    {% else %}<p class="small">Choose a map area to see its current unclosed hazards and entry PPE.</p>{% endif %}
-  </section>
-  {% endif %}
+  {% if not dashboard %}<a class="map-guidance-link" href="#map-area-briefing">Current hazards and entry PPE for this map area</a>{% endif %}
 </section>

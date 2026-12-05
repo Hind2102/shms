@@ -1,0 +1,10 @@
+<article class="ops-chart-card reporting-trend" aria-labelledby="reporting-trend-heading">
+  <div class="ops-chart-title"><h3 id="reporting-trend-heading">Reports received and closures verified</h3><span>{{ operations.GROUPS[selected.group] }}</span></div>
+  <p>{{ selected.start.strftime('%d %b %Y') }} – {{ selected.end.strftime('%d %b %Y') }} · {{ zones[selected.area].name if selected.area else 'Whole refinery' }}{% if selected.category %} · {{ taxonomy.name(selected.category) }}{% endif %}{% if selected.level %} · {{ selected.level }} initial risk{% endif %}</p>
+  <div data-chart="trend"></div>
+  <p>Dates mark the start of each interval. Counts include only the selected days. A case can be confirmed in one interval and verified in a later one. Repeat verifications in different intervals count in each.{% if op.available_end and op.available_end < selected.end %} Data through {{ op.available_end.strftime('%d %b %Y') }}.{% endif %}</p>
+  {% if op.charts.trend %}<details><summary>View trend data</summary><table><thead><tr><th scope="col">Site-local interval</th><th scope="col">Reports</th><th scope="col">Verified</th></tr></thead><tbody>
+  {% for r in op.charts.trend %}<tr><td>{{ r.start }}{% if r.end != r.start %} – {{ r.end }}{% endif %}</td>
+    {% if r.has_history %}<td>{{ r.reported }}</td><td>{{ r.verified }}</td>{% else %}<td colspan="2">No site history</td>{% endif %}</tr>{% endfor %}
+  </tbody></table></details>{% endif %}
+</article>
