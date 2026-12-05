@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta
 from urllib.parse import quote, urlencode
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
@@ -31,6 +31,7 @@ from .. import (
     operations,
     operations_map,
     policy,
+    recurrence,
     report_context,
     review_mode,
     risk,
@@ -39,10 +40,12 @@ from .. import (
     services,
     site_layout,
     taxonomy,
+    work_controls,
 )
 from ..db import get_session
 from ..detection import DetectorResult, conditions_vlm, get_detector
-from ..models import Area, Hazard, Notification, Role, Status, User, utcnow
+from ..models import Area, Hazard, HazardEvent, Notification, Role, Status, User, utcnow
+from ..photo_metadata import PhotoCapture
 from ..settings import PACKAGE_DIR, get_settings
 from .deps import (
     MAX_UPLOAD_MB,
@@ -337,6 +340,8 @@ def operations_csv(request: Request, user: User = Depends(page_user), db: Sessio
             "high_extreme_at_period_end",
             "overdue_known_deadline",
             "sum_initial_risk_scores",
+            *data["workflow_rows"],
+            "reopened_in_period",
         ]
     )
     for row in data["charts"]["areas"]:
@@ -351,6 +356,8 @@ def operations_csv(request: Request, user: User = Depends(page_user), db: Sessio
                 row["high"],
                 row["overdue"],
                 row["score"],
+                *(sum(r["hazard"].area.code == row["code"] for r in rows) for rows in data["workflow_rows"].values()),
+                sum(r["hazard"].area.code == row["code"] for r in data["reopened"]),
             ]
         )
     return Response(
@@ -368,7 +375,15 @@ def work_page(request: Request, user: User = Depends(page_user), db: Session = D
     mine = list(
         db.scalars(select(Hazard).where(Hazard.reporter_id == user.id).order_by(Hazard.created_at.desc()).limit(30))
     )
-    return render(request, "work.html", user, db, home=services.role_home(db, user), mine=mine)
+    return render(
+        request,
+        "work.html",
+        user,
+        db,
+        home=services.role_home(db, user),
+        mine=mine,
+        control_queues=work_controls.queues(db, user),
+    )
 
 
 @router.get("/site")
@@ -450,6 +465,35 @@ def equipment_detail(
         asset=asset,
         cases=cases,
         active=sum(h.status != Status.CLOSED for h in cases),
+    )
+
+
+@router.get("/equipment/{equipment_id}/timeline")
+def equipment_timeline(
+    equipment_id: str,
+    request: Request,
+    page: int = Query(1, ge=1, le=1_000_000),
+    user: User = Depends(page_user),
+    db: Session = Depends(get_session),
+):
+    asset = registered_equipment(equipment_id)
+    history = db.scalars(
+        select(HazardEvent)
+        .join(Hazard)
+        .where(Hazard.equipment_id == asset.id, Hazard.status != Status.DRAFT)
+        .order_by(HazardEvent.at.desc(), HazardEvent.id.desc())
+        .offset((page - 1) * 50)
+        .limit(51)
+    ).all()
+    return render(
+        request,
+        "equipment_timeline.html",
+        user,
+        db,
+        asset=asset,
+        events=history[:50],
+        page=page,
+        more=len(history) > 50,
     )
 
 
@@ -643,6 +687,9 @@ async def report_submit(
     device_accuracy: str = Form(""),
     equipment_id: str = Form(""),
     observed_at: str = Form(""),
+    time_unknown: bool = Form(False),
+    photo_exception_reason: str = Form("", max_length=2000),
+    photo_follow_up: str = Form("", max_length=2000),
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
 ):
@@ -651,7 +698,16 @@ async def report_submit(
         return _report_form(
             request, user, db, idem_key, error="Choose the area where you saw the hazard.", status_code=422
         )
-    fields = {"area_id": area.id, "x": x, "y": y}
+    fields = {
+        "area_id": area.id,
+        "equipment_id": equipment_id,
+        "x": x,
+        "y": y,
+        "observed_at": observed_at,
+        "time_unknown": time_unknown,
+        "photo_exception_reason": photo_exception_reason,
+        "photo_follow_up": photo_follow_up,
+    }
     try:
         h, _ = await submit_report(
             db,
@@ -664,6 +720,9 @@ async def report_submit(
             equipment_id,
             services.parse_device_location(device_lat, device_lon, device_accuracy),
             observed_at,
+            time_unknown=time_unknown,
+            photo_exception_reason=photo_exception_reason,
+            photo_follow_up=photo_follow_up,
         )
     except services.IdempotencyConflict as exc:
         return _report_form(request, user, db, uuid.uuid4().hex, error=str(exc), status_code=409, **fields)
@@ -691,7 +750,11 @@ def _photo_transaction(db: Session, name: str | None) -> Iterator[None]:
         # original transaction, then check the durable reference before deleting evidence.
         db.close()
         if name:
-            reference = select(Hazard.id).where((Hazard.photo_path == name) | (Hazard.closure_photo_path == name))
+            reference = select(Hazard.id).where(
+                (Hazard.photo_path == name)
+                | (Hazard.closure_photo_path == name)
+                | Hazard.events.any(HazardEvent.evidence_photo_path == name)
+            )
             if db.scalar(reference.limit(1)) is None:
                 photo_file(name).unlink(missing_ok=True)
         raise
@@ -708,20 +771,52 @@ async def submit_report(
     equipment_id: str,
     device: services.DeviceLocation | None,
     observed_at: str | None = None,
+    *,
+    time_unknown: bool = False,
+    photo_exception_reason: str = "",
+    photo_follow_up: str = "",
 ) -> tuple[Hazard, bool]:
     """Create or replay a single durable submission from either intake route."""
     x, y = services.report_pin(area, equipment_id, x, y)
     when = report_context.observation_time(observed_at)
-    if photo is None or not photo.filename:
-        raise PhotoRejected(422, "Please add a photo.")
-    data = await read_photo(photo)
-    fingerprint = services.intake_fingerprint(data, area.code, equipment_id or None, x, y, device, when)
+    has_photo = bool(photo and photo.filename)
+    reason, follow_up = photo_exception_reason.strip(), photo_follow_up.strip()
+    if has_photo and (reason or follow_up):
+        raise services.WorkflowError("Choose the photo or the photography exception.")
+    if not has_photo and not (reason and follow_up):
+        raise PhotoRejected(
+            422, "Please add a photo, or explain why photography is unsafe or prohibited and record a follow-up."
+        )
+    data = await read_photo(photo) if has_photo else b""
+    fingerprint = services.intake_fingerprint(
+        data,
+        area.code,
+        equipment_id or None,
+        x,
+        y,
+        device,
+        when,
+        time_unknown=time_unknown,
+        photo_exception_reason=reason,
+        photo_follow_up=follow_up,
+    )
     existing = services.replay_or_conflict(db, user, key, fingerprint)
     if existing is not None:
         return existing, True
-
-    name, capture = store_photo_bytes(photo.filename, data, capture=True)
-    path = photo_file(name)
+    if bool(when) == time_unknown:
+        raise services.WorkflowError("Confirm the observation time or explicitly select time unknown.")
+    name, capture = store_photo_bytes(photo.filename, data, capture=True) if has_photo else (None, PhotoCapture())
+    path = photo_file(name) if name else None
+    context = {
+        "area": area.code,
+        "equipment_id": equipment_id or None,
+        "pin": [x, y],
+        "observed_at": when,
+        "time_unknown": time_unknown,
+        "device": {"latitude": device.latitude, "longitude": device.longitude, "accuracy_m": device.accuracy_m}
+        if device
+        else None,
+    }
     try:
         with _photo_transaction(db, name):
             case = services.create_draft(
@@ -729,18 +824,21 @@ async def submit_report(
                 user,
                 area,
                 name,
-                run_detector(path),
+                run_detector(path) if path else None,
                 idem_key=key,
                 x=x,
                 y=y,
-                experimental=_experimental(path),
+                experimental=_experimental(path) if path else None,
                 capture=capture,
                 device=device,
                 equipment_id=equipment_id or None,
                 intake_fingerprint=fingerprint,
+                intake_context=context,
+                photo_exception_reason=reason or None,
+                photo_follow_up=follow_up or None,
             )
-            if when is not None:
-                report_context.update_draft(db, case, user, observed_at=when)
+            if when is not None or (time_unknown and capture.taken_at):
+                report_context.update_draft(db, case, user, observed_at=when or "")
         return case, False
     except IntegrityError:
         # A concurrent request may have inserted this reporter/key after the initial lookup.
@@ -789,6 +887,9 @@ def confirm_form(
         h=h,
         suggestions=services.stored_suggestions(h),
         consequences=risk.consequence_levels(),
+        owners=list(
+            db.scalars(select(User).where(User.role.in_([Role.AREA_OWNER, Role.SUPERVISOR])).order_by(User.name))
+        ),
         areas=list(db.scalars(select(Area).order_by(Area.name))),
         related=equipment.case_history(db, h.equipment_id, h.id),
         error=error,
@@ -801,7 +902,7 @@ async def confirm_submit(
     category_code: str = Form(...),
     consequence: int = Form(...),
     description: str = Form(""),
-    fixed_on_spot: bool = Form(False),
+    fixed_on_spot: bool | None = Form(None),
     closure_action: str = Form(""),
     closure_photo: UploadFile | None = File(None),
     control_type: str = Form(""),
@@ -810,6 +911,17 @@ async def confirm_submit(
     assessment_note: str = Form(""),
     residual_likelihood: str = Form(""),
     immediate_action: str = Form(""),
+    no_safe_action_reason: str = Form(""),
+    implemented_by: str = Form(""),
+    implemented_at: datetime | None = Form(None),
+    temporary_consequence: int | None = Form(None),
+    temporary_likelihood: int | None = Form(None),
+    review_at: datetime | None = Form(None),
+    expires_at: datetime | None = Form(None),
+    follow_up_action: str = Form(""),
+    action_owner_id: RecordId | None = Form(None),
+    action_due_at: datetime | None = Form(None),
+    residual_assessment_note: str = Form(""),
     cause_note: str = Form(""),
     source_action: str = Form(""),
     closure_evidence_note: str = Form(""),
@@ -857,10 +969,22 @@ async def confirm_submit(
                     assessment_note=assessment_note,
                     residual_likelihood=_level(residual_likelihood),
                     immediate_action=immediate_action,
+                    no_safe_action_reason=no_safe_action_reason,
+                    implemented_by=implemented_by,
+                    implemented_at=implemented_at,
+                    temporary_consequence=temporary_consequence,
+                    temporary_likelihood=temporary_likelihood,
+                    review_at=review_at,
+                    expires_at=expires_at,
+                    follow_up_action=follow_up_action,
+                    action_owner_id=action_owner_id,
+                    action_due_at=action_due_at,
+                    residual_assessment_note=residual_assessment_note,
                     cause_note=cause_note,
                     source_action=source_action,
                     closure_evidence_note=closure_evidence_note,
                 ),
+                field_submission=True,
             )
     except (services.WorkflowError, services.PermissionDenied, PhotoRejected) as exc:
         db.rollback()
@@ -880,6 +1004,9 @@ async def confirm_submit(
             h=h,
             suggestions=services.stored_suggestions(h),
             consequences=risk.consequence_levels(),
+            owners=list(
+                db.scalars(select(User).where(User.role.in_([Role.AREA_OWNER, Role.SUPERVISOR])).order_by(User.name))
+            ),
             areas=list(db.scalars(select(Area).order_by(Area.name))),
             related=equipment.case_history(db, h.equipment_id, h.id),
             submitted=submitted,
@@ -953,6 +1080,7 @@ def hazard_list(
         user,
         db,
         hazards=hazards[:300],
+        verifiable_ids=services.verifiable_case_ids(db, user, hazards[:300]),
         total=len(hazards),
         counts=counts,
         areas=areas,
@@ -1043,8 +1171,19 @@ def my_queue(request: Request, user: User = Depends(page_user), db: Session = De
     pq = select(Hazard).where(Hazard.status == Status.PENDING_VERIFICATION)
     if user.role != Role.SUPERVISOR:
         pq = pq.where(Hazard.reporter_id == user.id)
-    to_verify = [h for h in db.scalars(pq.order_by(Hazard.closed_at)) if h.closed_by_id != user.id]
-    return render(request, "queue.html", user, db, hazards=hazards, to_verify=to_verify)
+    pending = list(db.scalars(pq.order_by(Hazard.closed_at)))
+    verifiable_ids = services.verifiable_case_ids(db, user, pending)
+    to_verify = [h for h in pending if h.id in verifiable_ids]
+    return render(
+        request,
+        "queue.html",
+        user,
+        db,
+        hazards=hazards,
+        to_verify=to_verify,
+        verifiable_ids=verifiable_ids,
+        control_queues=work_controls.queues(db, user),
+    )
 
 
 @router.get("/hazards/{hazard_id}")
@@ -1065,9 +1204,14 @@ def hazard_detail(
         user,
         db,
         h=h,
+        observation_key=uuid.uuid4().hex,
+        related_observations=report_context.related_observations(db, h, user),
+        work_control=work_controls.case_context(db, h, user),
+        recurrence_summary=recurrence.case_evidence(db, h),
         can_act=services.can_act_on(user, h),
         fl=flow.build(h),
-        can_verify=services.can_verify(user, h) and user.id != h.closed_by_id,
+        can_verify=h.id in services.verifiable_case_ids(db, user, (h,)),
+        can_reject=services.can_verify(user, h) and user.id != h.closed_by_id,
         can_reopen=services.can_verify(user, h),
         owners=list(
             db.scalars(select(User).where(User.role.in_([Role.AREA_OWNER, Role.SUPERVISOR])).order_by(User.id))
@@ -1079,7 +1223,7 @@ def hazard_detail(
     )
 
 
-def _do(db: Session, h: Hazard, fn) -> RedirectResponse:
+def _do(db: Session, h: Hazard, fn, *, forbid_denied: bool = False) -> RedirectResponse:
     """Run one workflow step; show the rule that refused it instead of failing."""
     try:
         fn()
@@ -1087,9 +1231,26 @@ def _do(db: Session, h: Hazard, fn) -> RedirectResponse:
         db.rollback()
         if isinstance(exc, services.WorkflowConflict):
             raise
+        if forbid_denied and isinstance(exc, services.PermissionDenied):
+            raise HTTPException(403, str(exc)) from exc
         return RedirectResponse(f"/hazards/{h.id}?error={exc}", status_code=303)
     db.commit()
     return RedirectResponse(f"/hazards/{h.id}", status_code=303)
+
+
+@router.post("/hazards/{hazard_id}/observations")
+def additional_observation(
+    hazard_id: RecordId,
+    idem_key: str = Form(..., min_length=1, max_length=64),
+    user: User = Depends(page_user),
+    db: Session = Depends(get_session),
+):
+    source = _hazard(db, hazard_id, user)
+    try:
+        case, _ = report_context.add_observation(db, source, user, idem_key)
+    except services.IdempotencyConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return RedirectResponse(f"/hazards/{case.id}/confirm", status_code=303)
 
 
 @router.post("/hazards/{hazard_id}/plan")
@@ -1115,7 +1276,7 @@ def verify(
     user: User = Depends(page_user),
     db: Session = Depends(get_session),
 ):
-    return _do(db, h, lambda: services.verify(db, h, user, note))
+    return _do(db, h, lambda: services.verify(db, h, user, note), forbid_denied=True)
 
 
 @router.post("/hazards/{hazard_id}/reject")
@@ -1153,6 +1314,7 @@ async def close(
     cause_note: str = Form(""),
     source_action: str = Form(""),
     closure_evidence_note: str = Form(""),
+    residual_assessment_note: str = Form(""),
     photo: UploadFile | None = File(None),
     h: Hazard = Depends(_transition_case),
     user: User = Depends(page_user),
@@ -1173,6 +1335,7 @@ async def close(
                 cause_note=cause_note,
                 source_action=source_action,
                 closure_evidence_note=closure_evidence_note,
+                residual_assessment_note=residual_assessment_note,
             )
     except (services.WorkflowError, services.PermissionDenied, PhotoRejected) as exc:
         db.rollback()
@@ -1210,8 +1373,15 @@ def notifications(request: Request, user: User = Depends(page_user), db: Session
 def photo(name: str, user: User = Depends(page_user), db: Session = Depends(get_session)):
     if not PHOTO_NAME.match(name):
         raise HTTPException(404, "Not found")
-    owner = db.scalar(select(Hazard).where((Hazard.photo_path == name) | (Hazard.closure_photo_path == name)))
+    owners = db.scalars(
+        select(Hazard).where(
+            (Hazard.photo_path == name)
+            | (Hazard.closure_photo_path == name)
+            | Hazard.events.any(HazardEvent.evidence_photo_path == name)
+        )
+    ).all()
+    visible = any(policy.can_view(user, case) for case in owners) if owners else policy.can_view_photo(user, None)
     path = photo_file(name)
-    if not policy.can_view_photo(user, owner) or not path.is_file():
+    if not visible or not path.is_file():
         raise HTTPException(404, "Not found")
     return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})

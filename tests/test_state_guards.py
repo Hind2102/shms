@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from shms import services
 from shms.models import HazardEvent, Role, Status, User
 from shms.services import Confirmation, WorkflowError
-from tests.conftest import CLOSE, login
+from tests.conftest import CLOSE, OPEN_RESPONSE, login
 from tests.test_api import OWNER_DIG, REPORTER, SUPERVISOR, create, h
 from tests.test_workflow import area, report, users
 
@@ -82,7 +82,7 @@ def _confirmed_via_api(client) -> int:
     client.post(
         f"/api/hazards/{hid}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_hard_hat", "consequence": 5, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_hard_hat", "consequence": 5, "likelihood": 1},
     )
     return hid
 
@@ -98,6 +98,7 @@ def test_api_reconfirm_returns_422_and_changes_nothing(client, uid):
     hid = _confirmed_via_api(client)
     before = _api_state(client, hid)
     body = {
+        "assessment_note": "Synthetic worker exposure before the correction.",
         "category_code": "no_gloves",
         "consequence": 1,
         "fixed_on_spot": True,
@@ -117,6 +118,7 @@ def test_page_reconfirm_redirects_with_message_and_changes_nothing(client, uid):
     r = client.post(
         f"/hazards/{hid}/confirm",
         data={
+            "assessment_note": "Synthetic worker exposure before the correction.",
             "category_code": "no_gloves",
             "consequence": 1,
             "fixed_on_spot": "true",

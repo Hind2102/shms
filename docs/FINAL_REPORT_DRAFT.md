@@ -4,27 +4,44 @@ Hind Alhmoudi
 
 ## Abstract
 
-The Site Hazard Management System links a photo observation to equipment, an accountable owner and an independently verified closure. Workers assess risk and can correct local detector suggestions. Synthetic refinery records support reproducible testing. On 1,620 SH17 images, the released PPE checks achieved precision of 0.959–0.965 against object-derived labels. External hard-hat precision fell to 0.281 on 5,000 images. The system therefore retains manual reporting and human review.
+SHMS links a refinery hazard observation to equipment, temporary protection, an accountable owner and independent verification of the repair. Workers assess risk and review local AI suggestions. Three PPE checks reached 0.959–0.965 precision against object-derived labels on 1,620 SH17 photographs. Hard-hat precision fell to 0.281 on 5,000 external images. The application retains manual classification and distinguishes possible repeats from confirmed occurrences.
 
 ## 1. Motivation and objectives
 
-Removing a reported obstruction requires an accountable owner, evidence of the repair and an independent verifier. Managers need to trace figures to cases. Investigators can consult verified actions when assessing a new case.
-
-The proposal called for photo assistance, risk scoring and a dashboard. SHMS evaluates three PPE checks and accepts physical conditions manually. Workers assess likelihood because report counts lack an exposure denominator. Verification, reopening and equipment history extend the proposal.
+A leaking connection can generate several reports before repair and another after a repair fails. Counting all reports as incidents obscures both the exposure and the effectiveness of the repair. The proposal sought a photo-based second look, evidence of how each hazard was closed and a refinery-wide view of outstanding risk. Its measurable targets were reporter acceptance of at least 80%, suggestions within 20 seconds and new reports visible on the dashboard and heat map within five minutes.
 
 ## 2. Architecture and implementation
 
-FastAPI serves HTML and a token-authenticated API. SQLite commits case state, verification fields, revision and audit event together. Stale reviewers must reload. A fingerprint of the original photo and fields identifies retries after equipment corrections. Alembic versions the schema. SHMS reads capture time and GPS before resizing. Reporters can correct observations, leave missing metadata unknown and continue manually if inference fails.
+FastAPI serves browser pages and an authenticated API. SQLAlchemy commits case revisions, decisions and audit events together in SQLite. Alembic manages schema changes. The reporter confirms equipment, location and time, reviews the whole photograph and records each distinct hazard as its own case. A shared reference preserves the photo event. A reporter who cannot photograph safely records the reason and follow-up. Capture metadata survives corrections, and request fingerprints distinguish retries from different submissions.
 
-Photo feedback records the original output, initial suggestion, current eligibility and operator’s selection. Historical displays can be unknown. A different supervisor approves, corrects or rejects each label. A private export groups approved labels, metadata-stripped photos and provenance. Conflicting approvals quarantine that photo and question for human adjudication. Label review collects future training examples and preserves case status.
+Figure 1. The shared workflow maintains the audit history and supplies the management views.
 
-All four roles can report against 130 mapped assets or scan an equipment label. Owners plan actions, supervisors verify closures and managers review trends. Cases retain controls, evidence and residual risk. Reopening removes a case from the verified library. The dashboard separates receipts, period-end backlog and verification events.
+The reporter selects both consequence and likelihood, explains the assessment and sees the product and risk band on the ADOSH-SF v4.0 matrix. The original proposal estimated likelihood from report history. Human assessment now accounts for exposure and existing controls. Recurrence remains a separate observation.
 
-## 3. Testing, evaluation and results
+A completed repair needs an after-photo or alternative evidence, residual consequence and likelihood, and independent verification. An incomplete repair goes to the Area Owner with the temporary measure or the reason no immediate action was safe. Supervisors review temporary risk and expiry. Each permanent action has an owner, deadline and completion evidence. Rejection and reopening retain earlier events and photographs.
 
-The Python suite covers migrations, competing decisions, retries after equipment corrections, permissions and export quarantine. Separate sessions exercise stale approvals after a case reopens. HTTP and Chromium checks follow a report through rejection, verification, reopening and feedback export. Independent case reconciliation checked date boundaries, carry-in and linked records. Synthetic operational records exercise the software; model evaluation uses separate image datasets.
+## 3. Proposal-to-delivery evaluation
 
-SH17 contains annotated PPE items and body parts. The image-level reference labels are derived using geometric rules; they are not independent human judgments about safe work. The table reports historical YOLOv9e results at the fixed 0.35 operating threshold. The earlier measured detector p95 was 0.15 seconds per image. That timing excludes the reporting and confirmation workflow.
+Table 1. Proposal objectives, implementation and evidence. Timings apply to the submitted local build.
+
+| Objective | Implemented | Test | Result | Limitation |
+|---|---|---|---|---|
+| Return a suggestion within 20 s | Local YOLOv9e PPE check | Time upload to first suggestion | Recorded in release timings | One photo, warm model |
+| Show report within 5 min | Dashboard count and heat map | Confirm report, check count, case pin and changed pixels | Recorded in release timings | Loopback and automated confirmation |
+| At least 80% accepted without change | Record the offered and chosen category | Simulation and assisted review | Field target unmeasured | Shared prefills cannot estimate reporter acceptance |
+| Identify and score hazards | Three released PPE checks, manual categories and human C × L | SH17 plus external photos and matrix tests | SH17 precision 0.959–0.965 | External hard-hat precision 0.281 |
+| Document closure and routing | Area Owner, controls, action evidence and separate verifier | Exercise closure, rejection, reopening and stale decisions | Case and prior evidence retained | Synthetic cases, physical repair untested |
+| Connect cases and show area history | Candidate and confirmed repeats, investigation, area map | Distinguish duplicates and distinct occurrences | Confirmed repeats linked to case history | Matching needs a human decision |
+
+Software verification covers missing evidence, self-verification, duplicate submissions, concurrent decisions, migrations, temporary controls, assigned work and audit downloads. Chromium also exercises authenticated photo-label review, keyboard navigation, a mobile view and export after restart.
+
+The real timing check uses an Apple M5 Pro with a 15-core CPU and 24 GB unified memory. After one warm-up call, it uploads the same labelled image three times. The table reports maxima. The dashboard and map clocks start immediately before the confirmation request. The dashboard count is checked first and the heat-map pixels are compared afterward. Cold start, human decision time and refinery-network latency remain unmeasured.
+
+## 4. Model evidence and limitations
+
+SH17 (Ahmad and Rahimi, 2024, CC BY-NC-SA 4.0) contains PPE objects and body parts. Geometric rules derive the image-level reference labels. Table 2 reports frozen YOLOv9e results at the 0.35 operating threshold. The historical detector-only p95 was 0.15 seconds per image. The project also compared YOLOv8s and a local Ollama vision-language model.
+
+Table 2. Image-level agreement with reference labels on SH17 and the external Hard Hat Workers dataset.
 
 | Image-level check | Precision | Recall | Specificity |
 |---|---:|---:|---:|
@@ -33,24 +50,26 @@ SH17 contains annotated PPE items and body parts. The image-level reference labe
 | Gloves, SH17 | 0.965 | 0.957 | 0.885 |
 | Hard hat, independent set | 0.281 | 0.977 | 0.445 |
 
-External hard-hat precision missed the 0.80 target. False alarms were common on the independent, lower-resolution images. Eyes and gloves lack external validation. The selected model and release decisions used held-out comparisons; the specificity criterion followed initial results. The vision-language prompt was revised after seeing the first prompt fail on test photos. Reusing the test split for these decisions limits estimates of generalisation. No detected file or near-duplicate overlap spanned the SH17 splits, but 1,487 of 1,620 test images shared a photographer with training. Pretraining overlap remains unknown.
+External hard-hat precision missed the 0.80 project target. Eyes and gloves lack external validation. Threshold and release choices used held-out comparisons, and the specificity criterion followed initial results. The vision-language prompt changed after inspection of test photos. No file or near-duplicate overlap was detected across SH17 splits. However, 1,487 of 1,620 test images shared a photographer with training. Pretraining overlap is unknown. Direct 17-class object detection also fell short of the published SH17 mAP50: YOLOv9e scored 63.6 against 70.9 and YOLOv8s scored 54.9 against 63.7. The discrepancy remains unexplained.
 
-The proposal’s target of 80% actual reporters accepting a suggestion remains unmeasured. The 97.2% simulation and shared-prefill reviews cannot measure it. The author’s earlier 100-photo audit found agreement of 81% for hard hats, 61% for eyes/face and 86% for gloves. The experimental spill model missed all five water-positive images in an external challenge with no dry controls. It remains disabled by default. Reviewing a floor-liquid label establishes neither chemical identity nor improved detector accuracy.
+A simulated reporter accepted 97.2% of suggestions. Actual field acceptance remains unmeasured. In a 100-photo author audit, agreement was 81% for hard hats, 61% for eyes/face and 86% for gloves. The experimental floor-liquid model missed all five water-positive external images. The challenge had no dry controls. The check remains off by default. A photograph cannot establish chemical identity, concentration or temperature.
 
-Hind Alhmoudi, the project author, states that she (R1) and two safety supervisors at her company (R2 and R3) each personally assessed the photographs, made their own manual judgements and confirmed every final response. She explains that the electronic forms were prefilled to save time. All three reviewers confirmed 60 photographs and 180 final responses each: 540 human-confirmed responses in total. R1 filled 26 blanks and corrected 2/154 ChatGPT suggestions. R2 and R3 changed 5/180 and 2/180 of R1’s prefilled answers. All three agreed on 175/180 questions (hard hat 59/60, eyes 56/60, gloves 60/60). Five answers differed across four photos. None selected “uncertain”. “Not assessable” counts were 20, 17 and 18 for R1–R3. Shared prefills limit agreement estimates. Blinded independence and detector accuracy remain unestablished by this study.
+Hind Alhmoudi, the project author, states that she (R1) and two safety supervisors at her company (R2 and R3) each personally assessed the photographs, made their own manual judgements and confirmed every final response. She explains that the electronic forms were prefilled to save time. All three reviewers confirmed 60 photographs and 180 final responses each: 540 human-confirmed responses in total. R1 filled 26 blanks and corrected 2/154 ChatGPT suggestions. R2 and R3 changed 5/180 and 2/180 of R1’s prefilled answers. All three agreed on 175/180 questions (hard hat 59/60, eyes 56/60, gloves 60/60). Five answers differed across four photos. None selected “uncertain”. “Not assessable” counts were 20, 17 and 18 for R1–R3. Shared prefills limit agreement estimates. Blinded independence and detector accuracy remain unestablished by this study. The separate blinded protocol has received no qualifying returns.
 
-## 4. Deliverables, setup and use
+## 5. Deliverables, setup and use
 
 Repository: https://github.com/Hind2102/shms
 
-The source ZIP includes the application, migrations, tests, sample photos, evaluation scripts and results. AI Monitoring opens Photo feedback. Normal-mode supervisors review and export examples there. The persona walkthrough and management view provide read access. The accompanying verification record identifies the source commit, archive checksum and commands used. Model weights and full image datasets are obtained separately under the terms documented in the README. The repository includes the assisted-review tables and pseudonymous evidence. The original blinded protocol and its blank form are preserved separately.
+The source ZIP includes the application, migrations, synthetic data, sample photographs, tests and evaluation records. Model weights and full datasets are obtained separately under the terms in the README. The verification record identifies the source revision, archive checksum and commands. The local walkthrough contains 644 synthetic cases and 130 equipment records. A fresh normal database starts with 254 demonstration cases.
 
-Use Python 3.11 or newer. In a virtual environment install the project with the dev and yolo extras plus matplotlib. Run `python scripts/download_models.py --all` for the documented weights. Start `python scripts/start_review.py` from the project root and open http://127.0.0.1:8766/welcome. The loopback walkthrough supplies a role selector and its own persistent synthetic history of 644 cases. Normal operation uses signed sessions for pages and bearer tokens for the API. On a fresh database the normal seed has 254 cases. Existing databases require a backup before `alembic upgrade head`.
+With Python 3.11 or newer, install the project in a virtual environment with the dev and yolo extras plus matplotlib. Use `python scripts/download_models.py --all` for the documented weights. From the project root, run `python scripts/start_review.py` and visit http://127.0.0.1:8766/welcome. The loopback walkthrough selects real YOLOv9e when available and labels mock suggestions otherwise. Back up an existing database and uploads before applying `alembic upgrade head`.
 
-The walkthrough selects local YOLOv9e when its weights exist and labels mock suggestions otherwise. Paid services are unnecessary. The optional Ollama backend requires a local service and model download. Use authenticated normal mode at a reachable address for phone labels; a loopback label demonstrates the flow on one device. The equipment coordinates and GPS fixture are illustrative. Actual refinery positioning and physical phone scanning remain unverified.
+A supervisor or area owner reviews candidate matches for the same equipment and hazard type. Area-only matches carry weaker evidence. A reviewer distinguishes another observation of the same event from a distinct recurrence. The academic trigger opens an investigation after three confirmed occurrences within 30 days or a confirmed return after independent verification. First-report High or Extreme risk still alerts the supervisor immediately. Investigation records distinguish findings, corrective actions and effectiveness review.
 
-## 5. Conclusion
+The dashboard separates reports received, outstanding cases at period end and verified closures. A manager or supervisor in the authenticated workspace can download a case or filtered-period audit package with a PDF summary, structured records, available evidence images and file checksums. Temporary-control decisions and closure verification remain separate from photo-label approval. Conflicting approved labels for one image and question stay out of the training export until reviewed.
 
-SHMS demonstrates a reproducible path from an equipment observation to a verified control and a visible history if the problem returns. Its management views distinguish confirmed reports, period-end backlog and verification events. Drill-down links preserve the selected cohort. Its largest empirical limitation is the gap between in-dataset PPE performance and external hard-hat precision. Refinery validation, human review of the synthetic scenarios and the independent annotations remain necessary before drawing broader conclusions.
+## 6. Conclusion
 
-Sources: H. M. Ahmad and A. Rahimi, SH17 (2024); ADPHC, Process of Risk Management, v4.0 (2024). Dataset terms, source links, operating thresholds and historical evaluation outputs are documented in the submitted repository.
+SHMS demonstrates traceable reporting, temporary protection, permanent repair and review of repeat hazards on synthetic refinery records. Local tests establish software behaviour and response times. External model performance, shared annotation prefills and the absence of a field acceptance study limit claims about refinery operation. The layout and GPS fixture are illustrative. Physical phone scanning and surveyed positioning remain unverified.
+
+Sources: H. M. Ahmad and A. Rahimi, SH17 (2024). Abu Dhabi Public Health Centre, Process of Risk Management, version 4.0 (2024). The repository records dataset terms, checksums and evaluation protocols.

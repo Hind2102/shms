@@ -145,6 +145,12 @@ class Hazard(Base):
     # Idempotency key sent by the client: a double-tap or retry on poor site Wi-Fi returns the same report.
     idem_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     intake_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    intake_context: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    photo_exception_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    photo_follow_up: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_case_id: Mapped[int | None] = mapped_column(ForeignKey("hazards.id"), nullable=True, index=True)
+    no_safe_action_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    residual_assessment_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     # NULL means no intake evidence exists. A recorded code of None means no preselection.
     initial_suggestion: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     area_id: Mapped[int] = mapped_column(ForeignKey("areas.id"))
@@ -236,7 +242,15 @@ class Hazard(Base):
 @event.listens_for(Hazard, "before_update")
 def _keep_intake_evidence(_mapper, _connection, hazard: Hazard) -> None:
     attrs = inspect(hazard).attrs
-    if attrs.intake_fingerprint.history.has_changes() or attrs.initial_suggestion.history.has_changes():
+    frozen = (
+        "intake_fingerprint",
+        "initial_suggestion",
+        "intake_context",
+        "source_case_id",
+        "photo_exception_reason",
+        "photo_follow_up",
+    )
+    if any(attrs[key].history.has_changes() for key in frozen):
         raise ValueError("Original intake evidence cannot be changed.")
 
 
@@ -332,6 +346,7 @@ class HazardEvent(Base):
     actor_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     kind: Mapped[str] = mapped_column(String(30))  # reported, confirmed, assigned, planned, closed, verified, ...
     note: Mapped[str] = mapped_column(Text, default="")
+    evidence_photo_path: Mapped[str | None] = mapped_column(String(300), nullable=True, index=True)
     # Set for every status change (state-machine transition); empty for events that do not change status.
     from_status: Mapped[str | None] = mapped_column(String(30), nullable=True)
     to_status: Mapped[str | None] = mapped_column(String(30), nullable=True)

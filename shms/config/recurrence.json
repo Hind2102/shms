@@ -1,0 +1,6 @@
+{
+  "distinct_occurrences": 3,
+  "window_days": 30,
+  "return_after_verification": true,
+  "investigation_due_days": 7
+}

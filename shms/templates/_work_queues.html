@@ -1,0 +1,37 @@
+{% if control_queues and (user.role in (Role.AREA_OWNER,Role.SUPERVISOR) or control_queues.rows) %}
+<section class="panel" id="response-queues">
+  <h2>Response queues</h2>
+  {% for key,label in [('urgent','New High and Extreme hazards'),('waiting','Temporary controls awaiting review'),('attention','Rejected, expired or overdue temporary controls'),('investigation','Confirmed recurrence requiring investigation'),('verification','Permanent repairs awaiting verification'),('actions','Assigned permanent action items')] %}
+    {% set rows=control_queues.groups[key] %}
+    <details id="queue-{{ key }}"><summary>{{ label }} ({{ rows|length }})</summary>
+      {% if rows %}<ul>{% for row in rows %}<li><a href="#work-case-{{ row.h.id }}">#{{ row.h.id }} · {{ row.h.area.code }} · {{ row.h.equipment_id or 'Area-level report' }} · {{ row.h.category_code|cat }}</a> · {{ row.next_step }}</li>{% endfor %}</ul>{% else %}<p>No cases in this queue.</p>{% endif %}
+    </details>
+  {% endfor %}
+</section>
+<section class="ops-response-board" id="accountable-work">
+  <h2>Immediate controls and permanent action</h2>
+  {% for row in control_queues.rows %}{% set h=row.h %}
+  <article id="work-case-{{ h.id }}">
+    <h3><a href="/hazards/{{ h.id }}">#{{ h.id }} · {{ h.area.name }} · {{ h.equipment_id or 'Area-level report' }}</a></h3>
+    <p>{{ h.category_code|cat }} · {{ h.risk_level }} ({{ h.risk_score }}) · {{ h.status.value.replace('_',' ') }}{% if row.overdue %} · <strong>Overdue</strong>{% endif %}</p>
+    <p>Case owner · {{ h.assignee.name if h.assignee else h.area.owner.name }}{% if h.due_at %} · target {{ h.due_at|dt }} UTC{% endif %}</p>
+    <div class="ops-response-columns">
+      <div><h4>Temporary control and decision</h4>
+      {% for c in row.controls %}<p><strong>{{ c.measure }}</strong> · {{ control_queues.decisions.get(c.decision,'Awaiting supervisor review') }}
+        {% if c.decisions %} · {{ c.decisions[-1].reason }}{% if c.decisions[-1].conditions %} · Conditions · {{ c.decisions[-1].conditions }}{% endif %}{% endif %}
+        <br>Review by {{ c.review_at|dt }} UTC · expires {{ c.expires_at|dt }} UTC
+        {% if c.expires_at <= control_queues.now %} · <strong>Expired</strong>{% elif not c.decisions and c.review_at <= control_queues.now %} · <strong>Review overdue</strong>{% endif %}</p>
+      {% else %}<p>{% if h.immediate_action %}Recorded at intake · {{ h.immediate_action }}. No current structured temporary control.{% else %}{{ h.no_safe_action_reason or 'No immediate action recorded.' }}{% endif %}</p>{% endfor %}</div>
+      <div><h4>Permanent work and accountability</h4>
+      {% for a in row.actions %}<p><strong>{{ a.description }}</strong> · {{ a.owner.name }}<br>Due {{ a.due_at|dt }} UTC · {{ a.status.replace('_',' ') }}{% if not a.completed_at and a.due_at < control_queues.now %} · <strong>Action overdue</strong>{% endif %}{% if a.evidence %}<br>Evidence · {{ a.evidence }}{% endif %}</p>
+      {% else %}<p>{{ h.planned_action or 'No permanent action plan recorded.' }}<br>{{ h.action_owner.name if h.action_owner else h.area.owner.name }} · due {{ (h.action_due_at or h.due_at)|dt }} UTC</p>{% endfor %}</div>
+      <div><h4>Related cases and investigation</h4>
+      {% if row.related %}<p>{% for id,decision in row.related %}<a href="/hazards/{{ id }}">#{{ id }}</a> ({{ 'same occurrence' if decision=='same' else 'confirmed repeat' }}) {% endfor %}</p>{% endif %}
+      {% for i in row.investigations %}<p><a href="/investigations/{{ i.id }}">Investigation #{{ i.id }}</a> · {{ i.status }} · due {{ i.due_at|dt }} UTC</p>
+      {% else %}<p>No active linked investigation.</p>{% endfor %}</div>
+    </div>
+    <p><strong>Latest update</strong> · {% if row.last %}{{ row.last.kind.replace('_',' ') }} · {{ row.last.at|dt }} UTC · {{ row.last.note }}{% else %}{{ h.created_at|dt }} UTC{% endif %}</p>
+    <p><strong>Next action</strong> · {{ row.next_step }}. <a href="/hazards/{{ h.id }}">Open case</a></p>
+  </article>{% else %}<p>No active work in your scope.</p>{% endfor %}
+</section>
+{% endif %}

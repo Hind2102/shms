@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Investigation #{{ inv.id }}{% endblock %}
+{% block content %}
+<header class="workspace-hero"><div><a href="/hazards/{{ h.id }}/recurrence">Occurrence review for case #{{ h.id }}</a>
+  <h1>Investigation #{{ inv.id }}</h1><p>{{ h.area.name }} · {{ h.equipment_id or 'Equipment unknown' }} · {{ h.category_code|cat }}</p></div></header>
+<section class="panel"><h2>{{ inv.status|title }} investigation</h2>
+  <p>Opened {{ inv.created_at|localtime|dt }} site time by {{ actor.name }}. Assigned to {{ owner.name }}. Due {{ inv.due_at|localtime|dt }} site time.</p>
+  {% if inv.merged_into_id %}<p>Work continues in <a href="/investigations/{{ inv.merged_into_id }}">investigation #{{ inv.merged_into_id }}</a>.</p>{% endif %}
+  {% set trigger = inv.trigger_snapshot %}
+  <h3>Why it opened</h3>
+  <p>Academic rule in force at opening · {{ trigger.rule.distinct_occurrences }} distinct occurrences within {{ trigger.rule.window_days }} days{% if trigger.rule.return_after_verification %}, or a return after a verified closure{% endif %}.</p>
+  {% for window in trigger.qualifying_windows %}<p>Qualifying occurrences · {% for id in window %}<a href="/hazards/{{ id }}">#{{ id }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endfor %}
+  {% for item in trigger.returns_after_closure %}<p><a href="/hazards/{{ item.return_case_id }}">Case #{{ item.return_case_id }}</a> followed the independent verification of <a href="/hazards/{{ item.verified_case_id }}">#{{ item.verified_case_id }}</a> on {{ item.verified_at[:16]|replace('T',' ') }} UTC.</p>{% endfor %}
+  {% for link in trigger.confirmed_links %}<p>#{{ link.left_id }} and #{{ link.right_id }} · {{ decisions[link.decision] }} · {{ link.reason }}</p>{% endfor %}
+  <p>Currently related reports · {% for id in summary.occurrence_case_ids %}<a href="/hazards/{{ id }}">#{{ id }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>
+</section>
+{% if can_review %}<form class="panel" method="post" action="/investigations/{{ inv.id }}"><h2>Record findings and follow-up</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="revision" value="{{ inv.revision }}">
+  {% for field, label in fields.items() %}<label for="inv-{{ field }}">{{ label }}</label><textarea id="inv-{{ field }}" name="{{ field }}" maxlength="4000">{{ facts.get(field,'') }}</textarea>{% endfor %}
+  <label for="inv-owner">Investigation owner</label><select id="inv-owner" name="owner_id" required>{% for u in owners %}<option value="{{ u.id }}" {% if inv.owner_id == u.id %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select>
+  <label for="inv-due">Deadline (site time)</label><input id="inv-due" type="datetime-local" step="1" name="due_at" value="{{ (inv.due_at|localtime).strftime('%Y-%m-%dT%H:%M:%S') }}" required>
+  <label for="inv-status">Investigation status</label><select id="inv-status" name="status" required>
+    {% for key,name in [('open','Investigating'),('monitoring','Awaiting effectiveness check'),('closed','Effectiveness checked and closed')] %}<option value="{{ key }}" {% if key == inv.status %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+  <button type="submit" class="btn primary">Save investigation</button>
+</form>{% else %}<section class="panel"><h2>Findings and follow-up</h2><dl>{% for field,label in fields.items() %}<dt>{{ label }}</dt><dd>{{ facts.get(field) or 'Not recorded' }}</dd>{% endfor %}</dl></section>{% endif %}
+<section class="panel"><h2>Investigation history</h2>
+  {% for rev in inv.history %}<details><summary>{{ rev.at|localtime|dt }} · {{ rev.record.status }} · revision {{ rev.revision }}</summary>
+    <p>Recorded by user #{{ rev.actor_id }} · Owner #{{ rev.record.owner_id }} · Due {{ rev.record.due_at[:16]|replace('T',' ') }} UTC</p><p>{{ rev.record.note }}</p>
+    <dl>{% for field,label in fields.items() %}{% if rev.record.findings.get(field) %}<dt>{{ label }}</dt><dd>{{ rev.record.findings[field] }}</dd>{% endif %}{% endfor %}</dl>
+  </details>{% endfor %}
+</section>
+{% endblock %}

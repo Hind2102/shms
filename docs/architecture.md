@@ -11,6 +11,10 @@ flowchart LR
         API["web/api.py<br/>JSON API (/docs)"]
         Svc["services.py<br/>workflow state machine · routing<br/>alerts · dashboard queries"]
         Risk["risk.py<br/>ADOSH-SF v4.0 5×5 matrix · likelihood<br/>assessed by reporter · alert reason"]
+        Work["work_controls.py<br/>temporary reviews and assigned actions"]
+        Occ["recurrence.py<br/>reviewed occurrences and investigations"]
+        Timer["shms.escalate<br/>scheduled due/expiry checks"]
+        Audit["audit_package.py<br/>authorized evidence/PDF/JSON"]
         Tax["taxonomy.py<br/>hazard categories"]
         Det["detection/<br/>HazardDetector interface"]
         Rules["rules.py<br/>boxes → PPE hazards"]
@@ -38,6 +42,15 @@ flowchart LR
     UI -. scripts/tests .-> API
     Pages --> Svc
     API --> Svc
+    Pages --> Work
+    Svc --> Work
+    Work --> DB
+    Pages --> Occ
+    Occ --> DB
+    Timer --> DB
+    Pages --> Audit
+    DB --> Audit
+    Files --> Audit
     Svc --> Risk
     Svc --> Tax
     Svc --> DB
@@ -147,3 +160,13 @@ The export reads the current approved binary decisions, checks their image refer
 Case actions claim the observed status and workflow revision in the database transaction that writes the verification fields and the transition event. A stale decision returns 409 and a reload prompt. Migration 0016 leaves old histories intact. See [case integrity and legacy requests](closure_integrity.md). Migration 0017 records the original area and initially displayed suggestion separately from the current area eligibility, detector evidence and operator selection. Missing historical evidence remains unknown.
 
 Photo export compares current approved binary decisions by normalized source-photo hash and observation category in a single database query. Opposite answers quarantine that pair until a supervisor revises a decision. Identical labels from distinct reports preserve each report’s provenance; other questions remain usable. A conflict-only group carries identifiers and no image payload. The queue, audit history and evaluation data are retained.
+
+## Field decisions and evidence
+
+The reporting form confirms location and time before calling the detector. Source capture metadata, the submitted context and the initial AI display are retained separately from explicit corrections. A reason and follow-up support the photography exception. Distinct hazards can share a photo through a common observation ID. The submission key still identifies a single request; neither a retry nor a shared photo establishes a repeat occurrence. Every submitted risk assessment records the actor, time, consequence, likelihood and rationale. Temporary and residual assessments are separate from the initial pair.
+
+A confirmed unfinished case routes to the Area Owner. Temporary controls have a recorded measure, implementer, residual risk, review and expiry times. Supervisor decisions retain conditions and justification. Additional accountable action items track owners, due dates and evidence. Case transitions, work updates and audit events share a database transaction and revision checks. Closure requires independent verification. The equipment timeline includes prior verification and reopening events.
+
+Occurrence review distinguishes duplicate reports, confirmed distinct occurrences and rejected relationships. Matching equipment/category supplies candidates; area/category provides weaker evidence when equipment is unknown. Investigation triggers retain the applicable rule, links, reasons and evidence. Investigators can document a suspected or established cause, an optional Five Whys analysis, corrective actions and an effectiveness review. These facts have separate identities from reports, and never contribute to the risk-score heat layer.
+
+Period snapshots and the map share site-local inclusive dates, an exclusive upper instant and explicit populations. Assignment time uses the first recorded assignment after confirmation. Temporary-control queues and action deadlines use decision times. Exported case histories extend through export time, even when a past period selected the cases. Embedded photo metadata and device coordinates are excluded from audit packages; recipients remain responsible for sensitive free text and visible evidence. The release uses local in-app notifications and an .eml test outbox. The scheduled process and walkthrough commands are documented in [Field workflow](field_workflow.md).

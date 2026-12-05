@@ -16,7 +16,7 @@ from urllib.parse import urlencode
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from . import equipment, risk, taxonomy
+from . import equipment, recurrence, risk, taxonomy, work_controls
 from .models import Area, Hazard, Status, utcnow
 from .reporting import confirmed_query, offset, received_at, site_date
 
@@ -28,6 +28,7 @@ PERIODS = {
     "month": "This month",
     "quarter": "This quarter",
     "halfyear": "This half-year",
+    "last6months": "Last six months",
     "year": "This year",
     "3years": "Last three years",
     "custom": "Custom dates",
@@ -70,6 +71,7 @@ class Selection:
             "month": today.replace(day=1),
             "quarter": today.replace(month=3 * ((today.month - 1) // 3) + 1, day=1),
             "halfyear": today.replace(month=1 if today.month <= 6 else 7, day=1),
+            "last6months": shift_month(today, -6) + timedelta(days=1),
             "year": today.replace(month=1, day=1),
             "3years": shift_month(today, -36),
             "custom": today.replace(day=1),
@@ -228,6 +230,7 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
     reopen_ids = {r["hazard"].id for r, e in event_pairs if e.kind == "reopened"}
     first_verified = []
     planned_delays = []
+    assignment_hours = []
     for row in rows:
         h = row["hazard"]
         verifications = [e for e in h.events if e.kind == "verified" and e.at <= now]
@@ -235,6 +238,16 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
         if first and selection.includes(first.at):
             first_verified.append((h, first))
         if row["new_in_period"]:
+            assigned = min(
+                (
+                    e.at
+                    for e in h.events
+                    if e.kind == "assigned" and received_at(h) <= e.at < selection.upper and e.at <= now
+                ),
+                default=None,
+            )
+            if assigned is not None:
+                assignment_hours.append((assigned - received_at(h)).total_seconds() / 3600)
             plan = next(
                 (
                     e
@@ -321,20 +334,45 @@ def compute(db: Session, selection: Selection, now: datetime | None = None) -> d
     recurring = Counter(r["hazard"].equipment_id for r in cohort if r["hazard"].equipment_id)
     initial_dates = [received_at(h) for h in hazards]
     catalogue = equipment.all_equipment()
+    exclusive_end = min(selection.upper, now + timedelta(microseconds=1))
+    indicators = work_controls.period_indicators(db, [r["hazard"].id for r in outstanding], exclusive_end)
+    indicators["effectiveness"] = recurrence.effectiveness_at(db, [r["hazard"].id for r in rows], exclusive_end)
+    groups = recurrence.confirmed_groups(db, [r["hazard"] for r in cohort], exclusive_end)
+    indicators["confirmed_recurrence"] = {i for group in groups for event in group for i in event}
+    indicators["prior_period_returns"] = recurrence.prior_period_returns(
+        db, [r["hazard"] for r in cohort], selection.lower, exclusive_end
+    )
+    by_id = {r["hazard"].id: r["hazard"] for r in cohort}
+    confirmed_repeats = [
+        {
+            "occurrences": len(group),
+            "case_ids": [i for event in group for i in event],
+            "equipment": sorted(
+                {by_id[i].equipment_id or f"{by_id[i].area.code} (area only)" for event in group for i in event}
+            ),
+            "category": taxonomy.name(by_id[group[0][0]].category_code),
+        }
+        for group in groups
+    ]
     return {
         "selection": selection,
         "now": now,
         "asof": cutoff,
+        "workflow_rows": {key: [r for r in rows if r["hazard"].id in ids] for key, ids in indicators.items()},
+        "confirmed_repeats": confirmed_repeats,
         "areas": areas,
         "rows": rows,
         "cohort": cohort,
         "outstanding": outstanding,
         "verified": [r for r in rows if r["hazard"].id in verified_ids],
         "map_rows": map_rows,
+        "reopened": [r for r in rows if r["hazard"].id in reopen_ids],
         "coverage_start": min(initial_dates) if initial_dates else None,
         "coverage_end": max(initial_dates) if initial_dates else None,
         "missing_history": missing,
         "kpis": {
+            "median_assignment_hours": med(assignment_hours),
+            "assignment_n": len(assignment_hours),
             "reported": len(cohort),
             "active": len(outstanding),
             "high": sum(r["level"] in ("High", "Extreme") for r in outstanding),

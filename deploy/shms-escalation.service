@@ -1,0 +1,8 @@
+[Unit]
+Description=Check SHMS action deadlines and temporary control reviews
+
+[Service]
+Type=oneshot
+User=shms
+WorkingDirectory=/opt/shms
+ExecStart=/opt/shms/.venv/bin/python -m shms.escalate

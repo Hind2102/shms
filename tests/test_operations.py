@@ -17,7 +17,7 @@ from shms import equipment
 from shms import operations as ops
 from shms import operations_map as plan
 from shms.models import Area, Hazard, HazardEvent, Status, User
-from tests.conftest import login
+from tests.conftest import OPEN_RESPONSE, login
 from tests.test_api import create, h
 
 NOW = datetime(2026, 12, 3, 12)
@@ -239,7 +239,7 @@ def test_map_first_home_role_workspace_and_reporting_available_to_all(client, us
     confirmed = client.post(
         f"/api/hazards/{report.json()['id']}/confirm",
         headers=h(user_id),
-        json={"category_code": "floor_liquid", "consequence": 3, "likelihood": 2},
+        json={**OPEN_RESPONSE, "category_code": "floor_liquid", "consequence": 3, "likelihood": 2},
     )
     assert confirmed.status_code == 200 and confirmed.json()["assignee_id"] == 4
 
@@ -265,7 +265,7 @@ def test_manager_cannot_complete_another_persons_case(client, db):
     client.post(
         f"/api/hazards/{value['id']}/confirm",
         headers=h(1),
-        json={"category_code": "floor_liquid", "consequence": 3, "likelihood": 2},
+        json={**OPEN_RESPONSE, "category_code": "floor_liquid", "consequence": 3, "likelihood": 2},
     )
     denied = client.post(
         f"/api/hazards/{value['id']}/close",

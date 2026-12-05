@@ -42,7 +42,7 @@ def _review_rows():
     )
 
 
-def _export_image(raw: bytes) -> bytes:
+def export_image(raw: bytes) -> bytes:
     """Strip all source metadata, including from older copies, before packing the pixels."""
     with Image.open(io.BytesIO(raw)) as source:
         image = ImageOps.exif_transpose(source).convert("RGB")
@@ -88,7 +88,7 @@ def _manifest(db: Session, archive: zipfile.ZipFile) -> dict:
                     f"Case #{hazard.id}, {sample.category}: {exc} Review feedback #{sample.id} before exporting."
                 ) from exc
             if photo["image"] is None:
-                data = _export_image(raw)
+                data = export_image(raw)
                 digest = hashlib.sha256(data).hexdigest()
                 name = f"images/{checksum}.jpg"
                 archive.writestr(name, data)

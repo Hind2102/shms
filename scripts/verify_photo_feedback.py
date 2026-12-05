@@ -92,11 +92,15 @@ def report(page: Page, base: str) -> int:
     page.locator("#photo").set_input_files(
         {"name": "fixture_no_hard_hat.png", "mimeType": "image/png", "buffer": b64decode(png)}
     )
-    page.get_by_role("button", name="Analyse photo and continue").click()
+    page.get_by_label("Observation time is unknown").check()
+    page.get_by_role("button", name="Confirm location and time, then review").click()
     page.wait_for_url("**/confirm")
     page.locator("#cat").select_option("floor_liquid")
     page.locator("input[name=consequence][value='2']").check()
     page.locator("#likelihood").select_option("2")
+    page.get_by_label("Assessment rationale").fill("Wet flooring on an access route could lead to injury.")
+    page.get_by_label("No, route to the Area Owner").check()
+    page.get_by_label("No immediate action could safely be taken").fill("The enclosure requires authorized access.")
     page.get_by_role("button", name="Submit report").click()
     page.get_by_role("link", name="Propose a photo label").click()
     case_id = int(page.url.split("/hazards/")[1].split("/")[0])

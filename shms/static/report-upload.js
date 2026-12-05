@@ -26,6 +26,7 @@
   form.addEventListener('submit', () => {
     if (!form.checkValidity()) return;
     const box = document.querySelector('#analysing');
+    document.getElementById('upload-progress').textContent = photo.files.length ? 'Analysing your photo…' : 'Preparing your report…';
     box.hidden = false;
     box.scrollIntoView({ block: 'center' });  // centre: on phones the bottom action bar covers the lower edge
   });
@@ -75,6 +76,7 @@
   const preview=document.getElementById('photo-preview'),context=document.getElementById('photo-context');
   let objectUrl,controller,sequence=0,areaEdited=false,timeEdited=false,photoHasGps=false;
   const when=document.getElementById('report-observed-at'),nearby=document.getElementById('nearby-equipment'),search=document.getElementById('equipment-search');
+  form.elements.time_unknown.addEventListener('change',()=>{timeEdited=true;});
   when?.addEventListener('input',()=>{timeEdited=true;});
   document.getElementById('report-now')?.addEventListener('click',()=>{when.value=new Date().toISOString();timeEdited=true;});
   function chooseCandidate(candidate){const option=[...area.options].find(o=>o.dataset.code===candidate.area_code);if(!option)return;areaEdited=true;search.value='';area.value=option.value;area.dispatchEvent(new Event('change'));equipment.value=candidate.id;equipment.dispatchEvent(new Event('change'));nearby.querySelectorAll('button').forEach(b=>b.classList.toggle('primary',b.dataset.asset===candidate.id));}
@@ -103,4 +105,28 @@
     }catch(error){if(error.name==='AbortError'||current!==sequence)return;context.textContent='Photo details could not be read yet. You can still upload and confirm them manually.';}
   });
   const drop=document.querySelector('.photo-drop');for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add('dragover');});for(const event of ['dragleave','drop'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.remove('dragover');});drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length===1){photo.files=e.dataTransfer.files;photo.dispatchEvent(new Event('change'));}});
+})();
+
+(() => {
+  const form = document.getElementById('hazard-report');
+  if (!form) return;
+  const {photo, photo_exception_reason: reason, photo_follow_up: followUp, observed_at: time, time_unknown: unknown} = form.elements;
+  function review() {
+    const exception = Boolean(reason.value.trim() || followUp.value.trim());
+    photo.required = !exception;
+    reason.required = followUp.required = exception;
+    unknown.setCustomValidity(unknown.checked && time.value.trim() ? 'Choose a time or mark it unknown.' : '');
+    time.required = !unknown.checked;
+  }
+  [photo, reason, followUp, time, unknown].forEach(field => field.addEventListener('input', review));
+  unknown.addEventListener('change', () => {
+    if (unknown.checked) time.value = '';
+    review();
+  });
+  document.getElementById('report-now').addEventListener('click', () => {
+    unknown.checked = false;
+    review();
+  });
+  form.addEventListener('submit', review);
+  review();
 })();

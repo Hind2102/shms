@@ -8,7 +8,7 @@ from PIL import Image
 
 from shms.detection.mock import MockDetector
 from shms.settings import get_settings
-from tests.conftest import jpeg_bytes, login
+from tests.conftest import OPEN_RESPONSE, jpeg_bytes, login
 from tests.test_api import REPORTER, h
 
 GPS = {1: "N", 2: (24.0, 46.0, 30.0), 3: "E", 4: (54.0, 42.0, 0.0)}  # 24.775 N, 54.7 E
@@ -31,7 +31,10 @@ def _heic(size=(1200, 900), gps: bool = True) -> bytes:
 
 def _api(client, name, data, mime="image/jpeg", **form):
     return client.post(
-        "/api/hazards", headers=h(REPORTER), data={"area_code": "DIG", **form}, files={"photo": (name, data, mime)}
+        "/api/hazards",
+        headers=h(REPORTER),
+        data={"time_unknown": True, "area_code": "DIG", **form},
+        files={"photo": (name, data, mime)},
     )
 
 
@@ -52,7 +55,10 @@ def _area_id(code="DIG") -> int:
 def _page_report(client, name, data, mime="image/jpeg", **form):
     login(client, REPORTER)
     return client.post(
-        "/report", data={"area_id": _area_id(), **form}, files={"photo": (name, data, mime)}, follow_redirects=False
+        "/report",
+        data={"time_unknown": True, "area_id": _area_id(), **form},
+        files={"photo": (name, data, mime)},
+        follow_redirects=False,
     )
 
 
@@ -152,7 +158,13 @@ def test_unusable_files_show_plain_messages(client, name, data, expected):
 
 def test_missing_area_shows_a_message_not_a_validation_dump(client):
     login(client, REPORTER)
-    r = client.post("/report", data={}, files={"photo": ("p.jpg", jpeg_bytes(), "image/jpeg")})
+    r = client.post(
+        "/report",
+        data={
+            "time_unknown": True,
+        },
+        files={"photo": ("p.jpg", jpeg_bytes(), "image/jpeg")},
+    )
     assert r.status_code == 422 and _is_page(r)
     assert "Choose the area where you saw the hazard." in r.text
 
@@ -284,6 +296,7 @@ def test_rejected_fixed_on_spot_photo_reshows_the_confirm_form(client):
     r = client.post(
         f"/hazards/{hid}/confirm",
         data={
+            "assessment_note": "Synthetic worker exposure before the correction.",
             "category_code": "no_hard_hat",
             "consequence": 2,
             "fixed_on_spot": "true",
@@ -307,7 +320,7 @@ def test_rejected_close_photo_shows_the_message_on_the_hazard_page(client):
     client.post(
         f"/api/hazards/{hid}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
+        json={**OPEN_RESPONSE, "category_code": "no_hard_hat", "consequence": 3, "likelihood": 1},
     )
     login(client, OWNER_DIG)
     r = client.post(

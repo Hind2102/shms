@@ -11,7 +11,10 @@ from tests.test_api import REPORTER, h
 
 def _upload(client, name, data, mime="image/jpeg"):
     return client.post(
-        "/api/hazards", headers=h(REPORTER), data={"area_code": "DIG"}, files={"photo": (name, data, mime)}
+        "/api/hazards",
+        headers=h(REPORTER),
+        data={"time_unknown": True, "area_code": "DIG"},
+        files={"photo": (name, data, mime)},
     )
 
 

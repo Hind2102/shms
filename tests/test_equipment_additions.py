@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from shms import equipment, heatmap, operations_map, site_layout
 from shms.models import Area, Hazard
-from tests.conftest import jpeg_bytes, login
+from tests.conftest import OPEN_RESPONSE, jpeg_bytes, login
 from tests.test_api import REPORTER, h
 
 
@@ -56,7 +56,7 @@ def test_new_tank_accepts_a_real_report_without_reassigning_existing_reports(cli
     assert 'value="DIG-TK003" data-area="DIG" data-x="268" data-y="489" selected' in form.text
     response = client.post(
         "/report",
-        data={"area_id": area.id, "equipment_id": asset.id},
+        data={"time_unknown": True, "area_id": area.id, "equipment_id": asset.id},
         files={"photo": ("spill.jpg", jpeg_bytes(), "image/jpeg")},
         follow_redirects=False,
     )
@@ -65,7 +65,7 @@ def test_new_tank_accepts_a_real_report_without_reassigning_existing_reports(cli
     result = client.post(
         f"/api/hazards/{report_id}/confirm",
         headers=h(REPORTER),
-        json={"category_code": "floor_liquid", "consequence": 3, "likelihood": 2},
+        json={**OPEN_RESPONSE, "category_code": "floor_liquid", "consequence": 3, "likelihood": 2},
     )
     assert result.status_code == 200
     assert result.json()["equipment_id"] == asset.id and result.json()["risk_score"] == 6
